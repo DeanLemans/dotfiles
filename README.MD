@@ -37,7 +37,7 @@ no keys/passwords/tokens in here, if there is one its a mistake
 
 - floorp: user.js, userChrome.css, bookmarks
 - addons installed by floorp policy file (`etc/floorp/policies.json`)
-	- script in `.chezmoiscripts/` copies it to `/etc/floorp/policies/`, needs root, only asks when file changed
+	- script in `home/.chezmoiscripts/` copies it to `/etc/floorp/policies/`, needs root, only asks when file changed
 	- downside: cant uninstall them from inside floorp anymore, only disable
 	- addon settings (ublock filters, violentmonkey scripts, sidebery ETC) not in here, floorp keeps them in own storage, export by hand
 
@@ -62,7 +62,7 @@ firefox based = more customizability, thats mostly it. other people use it so ch
 
 **ai agents**
 
-- memories + skills for ai agents, see [dot_agents/README.md](dot_agents/README.md)
+- memories + skills for ai agents, see [home/dot_agents/README.md](home/dot_agents/README.md)
 
 **background stuff (no systemd)**
 
@@ -76,7 +76,7 @@ firefox based = more customizability, thats mostly it. other people use it so ch
 
 ## Server (leftover pc)
 
-`machine = server` in chezmoi. gets everything except floorp, own kde in `.kde/server/`
+`machine = server` in chezmoi. gets everything except floorp, own kde in `home/.kde/server/`
 
 **minecraft**
 
@@ -204,10 +204,10 @@ chezmoi apply
 - [ ] install chezmoi
 - [ ] `chezmoi init deanlemans/dotfiles`, asks `main` or `server` (server = minecraft box, asks for the 2 mc secrets)
 - [ ] `chezmoi diff` then `chezmoi apply`
-- [ ] apps: `.chezmoiscripts/run_onchange_before_install-packages.sh` asks y/N per app thats missing (pacman + paru + flatpak + pipx), installs nothing without yes. ly only asked when theres no login manager yet, java only when theres no java 25+
+- [ ] apps: `home/.chezmoiscripts/run_onchange_before_install-packages.sh` asks y/N per app thats missing (pacman + paru + flatpak + pipx), installs nothing without yes. ly only asked when theres no login manager yet, java only when theres no java 25+
 	- said no + want it after all: `chezmoi state delete-bucket --bucket=entryState` then apply again
 	- ly/floorp config to /etc also asks first, only when the file changed
-- [ ] type pw in popup (scripts use run0/polkit, falls back to pkexec > doas > sudo, see `.lib/as_root.sh`)
+- [ ] type pw in popup (scripts use run0/polkit, falls back to pkexec > doas > sudo, see `home/.lib/as_root.sh`)
 - [ ] main only: restart floorp, check `about:policies` if addons are there
 - [ ] sign into mailbox.org in betterbird
 - [ ] redownload pixelorama extensions (discordrpc, timetracking), theyre binaries
@@ -217,6 +217,7 @@ chezmoi apply
 
 ## Updating
 
+- `home/` is the chezmoi source (`.chezmoiroot`), `etc/` + this readme are outside it so chezmoi doesnt see them
 - changed smth already tracked > `chezmoi re-add`, `chezmoi cd`, commit, push
 - new file > `chezmoi add <path>`
 - check > `chezmoi status` or `chezmoi diff --reverse`
@@ -226,7 +227,7 @@ chezmoi apply
 printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {}' ~/.config/equibop/settings/settings.json | string collect) > (chezmoi source-path)/dot_config/private_equibop/settings/.settings.base.json
 ```
 
-- kde per machine: `.kde/main/` + `.kde/server/`, picked by `machine` in chezmoi config (asked on `chezmoi init`). templates so re-add skips them, save w/ `sh (chezmoi source-path)/.kde/save.sh`
+- kde per machine: `home/.kde/main/` + `home/.kde/server/`, picked by `machine` in chezmoi config (asked on `chezmoi init`). templates so re-add skips them, save w/ `sh (chezmoi source-path)/.kde/save.sh`
 - server also skips floorp
 - kde/godot/pixelorama/betterbird/floorp bookmarks rewrite own files whenever -> `chezmoi status` never empty. idc, re-add when i want it saved
 - `chezmoi apply` always asks before rewriting local stuff
