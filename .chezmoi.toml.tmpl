@@ -1,14 +1,22 @@
+# zed is zeditor on arch, zed elsewhere. no zed = chezmoi defaults ($EDITOR, vimdiff)
+{{- $zed := or (lookPath "zeditor") (lookPath "zed") }}
+{{- if $zed }}
 [edit]
-    command = "zeditor"
+    command = {{ $zed | quote }}
     args = ["--wait"]
 
-[diff]
-    pager = "delta"
-    exclude = ["scripts"]
-
 [merge]
-    command = "zeditor"
+    command = {{ $zed | quote }}
     args = ["--wait", "--diff", "{{ "{{" }} .Destination {{ "}}" }}", "{{ "{{" }} .Target {{ "}}" }}"]
+{{- end }}
+
+# git-delta by full path, a plain delta can be the delta app cli in ~/.local/bin
+{{- $gitDelta := findExecutable "delta" (list "/usr/bin" "/usr/local/bin") }}
+[diff]
+{{- if $gitDelta }}
+    pager = {{ $gitDelta | quote }}
+{{- end }}
+    exclude = ["scripts"]
 
 [git]
     autoAdd = true
