@@ -91,10 +91,46 @@ firefox based = more customizability, thats mostly it. other people use it so ch
 
 **how it works**
 
-- players connect to velocity, velocity checks the account (or hyperzonelogin does for offline players) + sends them to purpur
-- purpur has `online-mode=false` bc velocity already did the login. velocity passes the player on with "modern forwarding", signed with the forwarding secret. purpur only trusts that ∴ joining purpur directly on 25565 gets you kicked
-- so purpur first, velocity after. velocity without purpur = everyone gets "server not found"
+```
+player > velocity :25566 > hyperzonelogin (login) > purpur 127.0.0.1:25565
+```
+
+- players only ever talk to velocity. velocity reaches purpur over 127.0.0.1 (`[servers]` in velocity.toml), purpur never needs to be reachable from outside
+- joining, step by step:
+	1. client connects to velocity on 25566
+	2. velocity itself doesnt check accounts (`online-mode = false`), hyperzonelogin does all of it: premium + skin site accounts via yggdrasil (`entry/`: mojang, ely.by, littleskin), offline accounts with `/register` + `/login` (password 6-64 chars, 5 wrong = 5 min lock, `/totp add` for 2fa)
+	3. till thats done the player waits on purpur itself (`fallback-auth-server=purpur`, theres no separate limbo server), cant switch servers + has a temp HZLxxxxxx name
+	4. logged in > `post-auth-default-server=purpur`, real name, playing
+- velocity hands the player to purpur with "modern forwarding": real name, uuid, ip + skin, signed with the forwarding secret. purpur has `online-mode=false` bc the login already happened on velocity, it only trusts that signed handoff ∴ connecting to 25565 directly gets you kicked
+- ∴ purpur first, velocity after. velocity without purpur = everyone gets "server not found"
+- offline players get recognized by `offlinematch.conf`: all-0 uuid (zalith launcher), standard offline uuid, pcl2 launcher uuids, + a host starting with `offline` / `o-` (docs dont explain that one, probb joining via an address like `offline.<ip>` (?))
+- email recovery is `delivery-mode=LOG`, no smtp set up ∴ the code probb lands in the velocity log instead of a mail (?)
+- `online-mode` has to be `false` in velocity.toml, server.properties + `proxies.velocity` in paper-global.yml, all 3 the same (hyperzonelogin docs). `true` in velocity = offline players cant get in
+- ⚠ not-logged-in players wait on the real server. docs warn the temp rename can get around ban plugins. their limbo mode (nanolimbo) would fix that, not set up
 - java 25 (`jre25-openjdk`). velocity 1G ram, purpur 6G (pc has 11)
+
+**who can reach it**
+
+- ufw on the server blocks everything incoming, no rule for 25566 ∴ for now only from the server itself
+- same network as the server: `sudo ufw allow 25566/tcp`
+- internet: needs a port forward on that router (cant), or smth like playit.gg / a vps in between. not set up
+- never open 25565, only velocity is meant for players
+
+**which file does what**
+
+- `velocity/velocity.toml`: port, server list, forwarding mode, online-mode (false, see above)
+- `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: the shared secret, must match
+- `velocity/plugins/hyperzonelogin/`
+	- `modules.conf`: which parts are on (offline auth, yggdrasil, safe, skins)
+	- `backend-server.conf`: where players wait + go after login
+	- `offline-auth.conf`: password rules, lockout, email recovery, totp
+	- `offlinematch.conf`: what counts as offline player
+	- `entry/*.conf`: yggdrasil services (mojang, ely.by, littleskin)
+	- `safe.conf`: rate limits against bots
+	- `data/`: the db with player passwords + totp, NOT in repo
+	- comments in these are chinese, docs at docs.h2l.icu (chinese too, english is a stub)
+	- this version uses `backend-server.conf`, current docs put that in `core.conf` ∴ check the version before copying stuff from the docs
+- `purpur-server/server.properties`, `purpur.yml`, `spigot.yml`, `bukkit.yml`, `config/paper-*.yml`: game settings
 
 **running it**
 
@@ -232,6 +268,7 @@ printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {}' ~/.config/
 - [Velocity](https://papermc.io/software/velocity)
 - [Purpur](https://purpurmc.org)
 - [Tor onion services setup](https://community.torproject.org/onion-services/setup/)
+- [HyperZoneLogin](https://github.com/HyperZoneLogin/HyperzoneLogin) + [docs](https://docs.h2l.icu/manual/zh/) (chinese)
 - [zoxide](https://github.com/ajeetdsouza/zoxide)
 - <https://explosion-mental.codeberg.page/wallust/>
 - [Emacs Bedrock](https://codeberg.org/ashton314/emacs-bedrock)
