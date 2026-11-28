@@ -1,7 +1,9 @@
 [user]
 	name = Dean Henny Anton Lemans Haar
 	email = deanlemans@mailbox.org
+{{- if eq .machine "main" }}
 	signingKey = 59C640C7FF5690CBA59957F74C7BD32EA0C2C15F
+{{- end }}
 [gui]
 	editor = zed
 [global]
@@ -9,5 +11,8 @@
 	defaultBranch = master
 [url "git@github.com:"]
 	insteadOf = https://github.com/
+{{- /* gpg key only on main, the server cant sign */}}
+{{- if eq .machine "main" }}
 [commit]
 	gpgsign = true
+{{- end }}

@@ -184,7 +184,7 @@ pcs on different networks + cant port forward on that router. tailscale would wo
 
 **updating the server**
 
-main pc pushes to github, server only pulls. repo is public -> no git login on server
+main pc pushes to github, server mostly pulls. server has own ssh key on github but no gpg key -> commits from there arent signed (gitconfig only signs on main)
 
 ```fish
 chezmoi update --apply=false
