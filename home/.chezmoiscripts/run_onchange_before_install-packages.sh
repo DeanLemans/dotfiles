@@ -36,7 +36,8 @@ python-pipx:for promnesia
 inotify-tools:instant link-agents-watch
 tmux:runs mc server consoles"
 aur="wallust:colors from wallpaper
-albert:launcher"
+albert:launcher
+chezmoi_modify_manager:kde configs, apply fails without it"
 flatpaks="com.obsproject.Studio:obs
 com.orama_interactive.Pixelorama:pixelorama"
 
