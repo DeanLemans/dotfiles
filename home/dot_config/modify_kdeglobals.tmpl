@@ -1,1 +1,8 @@
-{{- include (printf ".kde/%s/kdeglobals" (get . "machine" | default "main")) -}}
+#!/usr/bin/env chezmoi_modify_manager
+source "{{ .chezmoi.sourceDir }}/.kde/{{ get . "machine" | default "main" }}/kdeglobals"
+
+# docs example: dialog state + hash kde writes itself
+ignore "General" "ColorSchemeHash"
+ignore "KFileDialog Settings" "Show hidden files"
+ignore "KFileDialog Settings" "Show Inline Previews"
+ignore section "DirSelect Dialog"

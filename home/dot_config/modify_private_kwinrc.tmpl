@@ -1,1 +1,6 @@
-{{- include (printf ".kde/%s/kwinrc" (get . "machine" | default "main")) -}}
+#!/usr/bin/env chezmoi_modify_manager
+source "{{ .chezmoi.sourceDir }}/.kde/{{ get . "machine" | default "main" }}/kwinrc"
+
+# docs example: desktop uuids differ per install, tiling sections are named after them
+ignore regex "Desktops" "Id_.*"
+ignore regex "Tiling\\]\\[.*" ".*"

@@ -227,10 +227,10 @@ chezmoi apply
 printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {}' ~/.config/equibop/settings/settings.json | string collect) > (chezmoi source-path)/dot_config/private_equibop/settings/.settings.base.json
 ```
 
-- kde per machine: `home/.kde/main/` + `home/.kde/server/`, picked by `machine` in chezmoi config (asked on `chezmoi init`). templates so re-add skips them, save w/ `sh (chezmoi source-path)/.kde/save.sh`
+- kde per machine: `home/.kde/main/` + `home/.kde/server/`, picked by `machine` in chezmoi config (asked on `chezmoi init`). applied by [chezmoi_modify_manager](https://github.com/VorpalBlade/chezmoi_modify_manager) modify scripts (`home/dot_config/modify_*`), they skip keys kde keeps rewriting (uuids, popup sizes, icon positions ETC) so those dont show in `chezmoi status`. re-add skips them, save w/ `sh (chezmoi source-path)/.kde/save.sh`
 - server also skips floorp
-- kde/godot/pixelorama/betterbird/floorp bookmarks rewrite own files whenever -> `chezmoi status` never empty. idc, re-add when i want it saved
-- `chezmoi apply` always asks before rewriting local stuff
+- godot/pixelorama/betterbird/floorp bookmarks rewrite own files whenever -> `chezmoi status` never empty. idc, re-add when i want it saved
+- `chezmoi apply` always asks before rewriting local stuff, except kde files (modify scripts skip that check) -> `chezmoi diff` first
 - `chezmoi apply --exclude=scripts` = only files, no install scripts
 - source changed somewhere else (pull, agent edited it)? apply first, re-add after, otherwise re-add copies pc version over it
 - chezmoi doesnt delete files on other machines when deleted here -> empty remove_ files for that. delete those once every machine applied

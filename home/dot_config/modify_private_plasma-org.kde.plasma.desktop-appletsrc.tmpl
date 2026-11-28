@@ -1,1 +1,7 @@
-{{- include (printf ".kde/%s/plasma-org.kde.plasma.desktop-appletsrc" (get . "machine" | default "main")) -}}
+#!/usr/bin/env chezmoi_modify_manager
+source "{{ .chezmoi.sourceDir }}/.kde/{{ get . "machine" | default "main" }}/plasma-org.kde.plasma.desktop-appletsrc"
+
+# popup + dialog sizes and desktop icon positions, kde saves them on every resize
+ignore regex ".*" "popup(Width|Height)"
+ignore regex ".*" "Dialog(Width|Height)"
+ignore regex ".*" "ItemGeometries.*"
