@@ -1,7 +1,4 @@
-# cachyos only, other systems dont have it
-if test -f /usr/share/cachyos-fish-config/cachyos-config.fish
-    source /usr/share/cachyos-fish-config/cachyos-config.fish
-end
+source /usr/share/cachyos-fish-config/cachyos-config.fish
 
 # Dean's cool shell(fish) config
 
@@ -64,15 +61,6 @@ if status is-interactive
             duf $argv
         else
             command df $argv
-        end
-    end
-
-    # treat yay as paru (only one aur helper needed)
-    function yay --wraps paru
-        if type -q paru
-            paru $argv
-        else
-            command yay $argv
         end
     end
 end
