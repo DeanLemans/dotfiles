@@ -50,7 +50,8 @@ purpur-server/**
 
 {{- $machine := get . "machine" | default "main" }}
 {{ if ne $machine "main" }}
-# floorp only on main
+# floorp + the minecraft client forward only on main
+.local/bin/mc-forward
 .floorp
 .floorp/**
 .chezmoiscripts/install-floorp-policies.sh

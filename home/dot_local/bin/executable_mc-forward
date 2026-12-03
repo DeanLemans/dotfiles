@@ -1,0 +1,19 @@
+#!/bin/sh
+# forwards 127.0.0.1:25566 to the minipcs velocity over yggdrasil. the minecraft
+# client (neoforge) cant connect to ipv6 addresses by itself ∴ join 127.0.0.1:25566
+# POSIX sh, init system agnostic, started by start-user-daemons
+set -u
+. "$HOME/.local/lib/daemon-lock.sh"
+command -v socat >/dev/null 2>&1 || exit 0
+daemon_lock mc-forward || exit 0
+
+host=200:17a0:615a:fdab:1dcb:e0c5:b24a:c06f
+pid=
+trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' HUP INT TERM
+
+while :; do
+	socat TCP4-LISTEN:25566,bind=127.0.0.1,fork,reuseaddr "TCP6:[$host]:25566" &
+	pid=$!
+	wait "$pid"
+	sleep 5
+done
