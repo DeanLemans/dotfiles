@@ -24,6 +24,9 @@ start_server() { # name dir
 		return
 	fi
 	echo "starting $1..."
+	# a leftover EXITED session w/ the same name gets resurrected instead of
+	# running start.sh ∴ remove it first (not running, checked above)
+	zellij delete-session "$1" >/dev/null 2>&1 || :
 	touch "$2/.mc-started"
 	sleep 1   # ∴ the new log is strictly newer than the marker
 	zellij attach --create-background "$1" -- sh -c \
