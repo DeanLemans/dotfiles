@@ -15,6 +15,8 @@ set -q GHCUP_INSTALL_BASE_PREFIX[1]; or set -gx GHCUP_INSTALL_BASE_PREFIX $HOME
 
 fish_add_path -g $PNPM_HOME $BUN_INSTALL/bin $HOME/.cabal/bin $HOME/.ghcup/bin
 fish_add_path -ga $HOME/.radicle/bin
+# cachyos config adds it on main, guix has no cachyos config (mc ETC)
+fish_add_path -g $HOME/.local/bin
 
 if status is-interactive
     if type -q zoxide

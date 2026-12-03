@@ -31,7 +31,9 @@
   (specifications->packages '("diod" "netcat-openbsd")))
 
 (define %packages-enabled
-  %packages-base)
+  (append %packages-base
+          %packages-minecraft
+          %packages-files))
 
 ;; services by job. only the ones in %services-enabled run
 
@@ -99,6 +101,26 @@
                                                                 " >/dev/tty1 2>&1")))
                                           #t)))))))
 
+;; 9p file server. no auth + unencrypted ∴ nftables only lets the main pc in over
+;; yggdrasil (encrypted). everyone gets squashed to d1user.
+;; mc stuff on the minipc, music + photos once there are disks
+(define %services-files
+  (list (simple-service 'diod shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(diod))
+                               (requirement '(networking user-processes))
+                               (documentation "9p file server (diod).")
+                               (start #~(make-forkexec-constructor
+                                         (list #$(file-append (specification->package "diod") "/sbin/diod")
+                                               "--foreground" "--no-auth" "--no-hostname-lookup"
+                                               "--allsquash" "--squashuser" "d1user"
+                                               "--listen" "[::]:564"
+                                               "--export" "/srv/minecraft"
+                                               "--export" "/home/d1user/purpur-server"
+                                               "--export" "/home/d1user/velocity")
+                                         #:log-file "/var/log/diod.log"))
+                               (stop #~(make-kill-destructor)))))))
+
 (define %services-dns
   (list (service unbound-service-type)))
 
@@ -111,7 +133,8 @@
           %services-home
           %services-secrets
           %services-monitoring
-          %services-console))
+          %services-console
+          %services-files))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
