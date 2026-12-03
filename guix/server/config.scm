@@ -1,9 +1,74 @@
-;; first install of D1host (M93p), minimal: boots, network, ssh, user
+;; D1host (M93p), test box for the server
 (use-modules (gnu)
              (nongnu packages linux)
              (nongnu system linux-initrd)
              (nonguix transformations))
-(use-service-modules linux networking ssh sysctl)
+(use-service-modules dns linux mcron networking ssh sysctl)
+
+;; packages by job. only the ones in %packages-enabled get installed
+
+(define %packages-base
+  (specifications->packages '("btrfs-progs" "git" "smartmontools")))
+
+(define %packages-backup
+  (specifications->packages '("btrbk" "age")))
+
+(define %packages-shell
+  (specifications->packages '("fish")))
+
+(define %packages-minecraft
+  (specifications->packages '("openjdk@25")))
+
+(define %packages-networks
+  (specifications->packages '("i2pd" "gnunet" "python-meshtastic")))
+
+(define %packages-site
+  (specifications->packages '("quark" "gmid" "geomyidae" "inetutils" "pandoc")))
+
+(define %packages-files
+  (specifications->packages '("diod" "netcat-openbsd")))
+
+(define %packages-enabled
+  %packages-base)
+
+;; services by job. only the ones in %services-enabled run
+
+(define %services-base
+  (list (service dhcpcd-service-type)
+        (service openssh-service-type
+                 (openssh-configuration
+                  (password-authentication? #f)
+                  (permit-root-login #f)))
+        (service nftables-service-type
+                 (nftables-configuration
+                  (ruleset (local-file "nftables.conf"))))
+        (service openntpd-service-type)
+        (service zram-device-service-type
+                 (zram-device-configuration
+                  (size "4G")
+                  (compression-algorithm 'zstd)
+                  (priority 100)))))
+
+;; private key in /etc/yggdrasil-private.conf, never in the repo.
+;; no relay yet ∴ public NL peers, tls only
+(define %services-yggdrasil
+  (list (service yggdrasil-service-type
+                 (yggdrasil-configuration
+                  (json-config
+                   '((Peers . #("tls://cirno.nadeko.net:44442"
+                                "tls://5.252.118.13:443"
+                                "tls://nl1.route172.de:443?key=000000002643ae27bad63e2a81f1d30554ce9ea634f5990062a9e079e23593cd"))
+                     (MulticastInterfaces . #())))))))
+
+(define %services-dns
+  (list (service unbound-service-type)))
+
+(define %services-jobs
+  (list (service mcron-service-type)))
+
+(define %services-enabled
+  (append %services-base
+          %services-yggdrasil))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
@@ -50,23 +115,10 @@
                   (supplementary-groups '("wheel" "netdev")))
                 %base-user-accounts))
 
-   (packages (append (specifications->packages '("btrfs-progs" "git" "smartmontools"))
+   (packages (append %packages-enabled
                      %base-packages))
 
-   (services (append (list (service dhcpcd-service-type)
-                           (service openssh-service-type
-                                    (openssh-configuration
-                                     (password-authentication? #f)
-                                     (permit-root-login #f)))
-                           (service nftables-service-type
-                                    (nftables-configuration
-                                     (ruleset (local-file "nftables.conf"))))
-                           (service openntpd-service-type)
-                           (service zram-device-service-type
-                                    (zram-device-configuration
-                                     (size "4G")
-                                     (compression-algorithm 'zstd)
-                                     (priority 100))))
+   (services (append %services-enabled
                      (modify-services %base-services
                        (sysctl-service-type config =>
                                             (sysctl-configuration
