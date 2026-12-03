@@ -55,10 +55,10 @@
   (list (service yggdrasil-service-type
                  (yggdrasil-configuration
                   (json-config
-                   '((Peers . #("tls://cirno.nadeko.net:44442"
+                   '((peers . #("tls://cirno.nadeko.net:44442"
                                 "tls://5.252.118.13:443"
                                 "tls://nl1.route172.de:443?key=000000002643ae27bad63e2a81f1d30554ce9ea634f5990062a9e079e23593cd"))
-                     (MulticastInterfaces . #())))))))
+                     (multicast-interfaces . #())))))))
 
 (define %services-dns
   (list (service unbound-service-type)))
