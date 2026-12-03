@@ -3,7 +3,7 @@
              (nongnu packages linux)
              (nongnu system linux-initrd)
              (nonguix transformations))
-(use-service-modules dns guix linux mcron networking ssh sysctl)
+(use-service-modules desktop dns guix linux mcron networking ssh sysctl)
 
 ;; packages by job. only the ones in %packages-enabled get installed
 
@@ -35,6 +35,8 @@
 
 (define %services-base
   (list (service dhcpcd-service-type)
+        ;; creates /run/user/<uid> on login (also ssh), guix home needs it
+        (service elogind-service-type)
         (service openssh-service-type
                  (openssh-configuration
                   (password-authentication? #f)

@@ -1,4 +1,4 @@
-;; d1user home: user packages + nnn. deployed by config.scm (guix-home-service-type)
+;; d1user home: user packages, nnn, zellij. deployed by config.scm (guix-home-service-type)
 ;; rest of the user config (fish ETC) stays in chezmoi
 (use-modules (gnu)
              (gnu home)
@@ -6,12 +6,35 @@
              (gnu packages admin)
              (gnu packages base)
              (gnu packages compression)
-             (guix packages))
+             (guix packages)
+             (guix download)
+             (guix build-system copy)
+             ((guix licenses) #:prefix license:))
+
+;; not in guix. official static musl build, no-web = without zellijs web server
+(define zellij
+  (package
+    (name "zellij")
+    (version "0.46.1")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://github.com/zellij-org/zellij/releases/download/v"
+                                  version "/zellij-no-web-x86_64-unknown-linux-musl.tar.gz"))
+              (sha256
+               (base32 "1gzhcmsrnmkxgmi21rlpyw9vwfmzd0ql3448qr39n4pxv139k0gk"))))
+    (build-system copy-build-system)
+    (arguments (list #:install-plan #~'(("zellij" "bin/"))))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://zellij.dev")
+    (synopsis "Terminal workspace (multiplexer)")
+    (description "Official static musl release binary of zellij, without the web server.")
+    (license license:expat)))
 
 (define %home-packages
-  (specifications->packages
-   '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
-     "bombadillo" "w3m" "lynx")))
+  (cons zellij
+        (specifications->packages
+         '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
+           "bombadillo" "w3m" "lynx"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)
