@@ -44,16 +44,16 @@ start_server() { # name dir
 	echo "$1 up"
 }
 
-stop_server() { # name dir stopcommand
+stop_server() { # name dir jar
 	if ! server_session_running "$1"; then
 		echo "$1 not running"
 		return
 	fi
 	echo "stopping $1..."
 	touch "$2/.stop"
-	# terminal_0 = the server pane (the focused one can be zellijs welcome popup)
-	zellij --session "$1" action write-chars -p terminal_0 "$3"
-	zellij --session "$1" action write -p terminal_0 13
+	# SIGTERM = same clean shutdown as typing stop (world gets saved). typing it
+	# into the pane w/ zellij write-chars never arrived in background sessions
+	pkill -TERM -u "$(id -u)" -f -- "-jar $3"
 	i=0
 	while server_session_running "$1"; do
 		i=$((i + 1))
@@ -109,8 +109,8 @@ case ${1:-} in
 		start_server velocity "$VELOCITY_DIR"
 		;;
 	stop)
-		stop_server velocity "$VELOCITY_DIR" shutdown
-		stop_server purpur "$PURPUR_DIR" stop
+		stop_server velocity "$VELOCITY_DIR" velocity.jar
+		stop_server purpur "$PURPUR_DIR" purpur.jar
 		;;
 	restart)
 		"$0" stop
