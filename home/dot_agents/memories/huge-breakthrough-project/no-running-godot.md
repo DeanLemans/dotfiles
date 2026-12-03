@@ -14,4 +14,4 @@ Do not run Godot itself in this project: no `godot --headless`, `--editor`, `--c
 **How to apply:**
 - Verify by reading code and grepping.
 - Dean runs the tests in the editor. Tell Dean what to run and what might fail.
-- For reference, Deans editor binary is `~/Downloads/Godot_v4.8-beta4_linux.x86_64`.
+- Deans editor binary is `~/Downloads/Godot_v4.8-rc1_linux.x86_64` (4.8 rc1 since ~2026-11-27). He updates often: check `ls ~/Downloads/Godot_v4.8*` for the newest + ask which one he uses before running it.
