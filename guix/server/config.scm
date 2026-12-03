@@ -3,7 +3,7 @@
              (nongnu packages linux)
              (nongnu system linux-initrd)
              (nonguix transformations))
-(use-service-modules networking ssh)
+(use-service-modules linux networking ssh sysctl)
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
@@ -11,6 +11,10 @@
    (host-name "D1host")
    (timezone "Europe/Amsterdam")
    (locale "en_US.utf8")
+
+   ;; purpur needs one fast core
+   (kernel-arguments (cons "cpufreq.default_governor=performance"
+                           %default-kernel-arguments))
 
    (bootloader (bootloader-configuration
                 (bootloader grub-efi-bootloader)
@@ -46,12 +50,32 @@
                   (supplementary-groups '("wheel" "netdev")))
                 %base-user-accounts))
 
-   (packages (append (specifications->packages '("btrfs-progs" "git"))
+   (packages (append (specifications->packages '("btrfs-progs" "git" "smartmontools"))
                      %base-packages))
 
    (services (append (list (service dhcpcd-service-type)
                            (service openssh-service-type
                                     (openssh-configuration
-                                     (password-authentication? #t)
-                                     (permit-root-login #f))))
-                     %base-services))))
+                                     (password-authentication? #f)
+                                     (permit-root-login #f)))
+                           (service nftables-service-type
+                                    (nftables-configuration
+                                     (ruleset (local-file "nftables.conf"))))
+                           (service openntpd-service-type)
+                           (service zram-device-service-type
+                                    (zram-device-configuration
+                                     (size "4G")
+                                     (compression-algorithm 'zstd)
+                                     (priority 100))))
+                     (modify-services %base-services
+                       (sysctl-service-type config =>
+                                            (sysctl-configuration
+                                             (settings (append '(("kernel.yama.ptrace_scope" . "1")
+                                                                 ("kernel.kptr_restrict" . "2")
+                                                                 ("net.ipv4.conf.all.accept_redirects" . "0")
+                                                                 ("net.ipv4.conf.default.accept_redirects" . "0")
+                                                                 ("net.ipv4.conf.all.send_redirects" . "0")
+                                                                 ("net.ipv4.conf.default.send_redirects" . "0")
+                                                                 ("net.ipv6.conf.all.accept_redirects" . "0")
+                                                                 ("net.ipv6.conf.default.accept_redirects" . "0"))
+                                                               %default-sysctl-settings)))))))))
