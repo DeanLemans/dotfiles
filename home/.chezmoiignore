@@ -9,6 +9,27 @@ purpur-server/**
 {{ if stat (joinPath .chezmoi.homeDir ".guix-home") }}
 # guix home owns ~/.profile there
 .profile
+# guix server has no gui ∴ no desktop apps + kde
+.config/equibop
+.config/albert
+.config/kitty
+.config/zed
+.config/wallust
+.config/godot
+.config/autostart
+.config/gtk-3.0
+.config/xdg-desktop-portal
+.thunderbird
+.var
+.config/kdeglobals
+.config/kcminputrc
+.config/kglobalshortcutsrc
+.config/krunnerrc
+.config/kscreenlockerrc
+.config/kwinrc
+.config/plasma-org.kde.plasma.desktop-appletsrc
+.config/plasmashellrc
+.config/powerdevilrc
 {{ end }}
 
 {{- $machine := get . "machine" | default "main" }}
