@@ -3,7 +3,7 @@
              (nongnu packages linux)
              (nongnu system linux-initrd)
              (nonguix transformations))
-(use-service-modules dns linux mcron networking ssh sysctl)
+(use-service-modules dns guix linux mcron networking ssh sysctl)
 
 ;; packages by job. only the ones in %packages-enabled get installed
 
@@ -60,6 +60,10 @@
                                 "tls://nl1.route172.de:443?key=000000002643ae27bad63e2a81f1d30554ce9ea634f5990062a9e079e23593cd"))
                      (multicast-interfaces . #())))))))
 
+(define %services-home
+  (list (service guix-home-service-type
+                 `(("d1user" ,(load "home.scm"))))))
+
 (define %services-dns
   (list (service unbound-service-type)))
 
@@ -68,7 +72,8 @@
 
 (define %services-enabled
   (append %services-base
-          %services-yggdrasil))
+          %services-yggdrasil
+          %services-home))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
