@@ -34,7 +34,9 @@
   (cons zellij
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
-           "bombadillo" "w3m" "lynx"))))
+           "bombadillo" "w3m" "lynx"
+           ;; kittys terminfo for ssh from kitty, ncurses sets TERMINFO_DIRS
+           "kitty:terminfo" "ncurses"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)
