@@ -37,14 +37,14 @@ ask_yes_no() {
 	esac
 }
 
-# copy $1 to $2 as root, only if different + only after asking
+# copy $1 to $2 as root (mode $3, default 644), only if different + only after asking
 install_root_file() {
 	cmp -s "$1" "$2" && return 0
 	if ! ask_yes_no "copy $1 to $2 (needs root)?"; then
 		echo "skipped $2" >&2
 		return 0
 	fi
-	as_root sh -c 'mkdir -p "$(dirname "$2")" && cp "$1" "$2" && chmod 644 "$2"' sh "$1" "$2"
+	as_root sh -c 'mkdir -p "$(dirname "$2")" && cp "$1" "$2" && chmod "$3" "$2"' sh "$1" "$2" "${3:-644}"
 }
 
 # where the os keeps config of non-base software: linux /etc, bsds /usr/local/etc,

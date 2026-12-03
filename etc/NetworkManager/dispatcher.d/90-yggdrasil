@@ -1,0 +1,6 @@
+#!/bin/sh
+# yggdrasil keeps no peers for hours after a network switch (wifi > hotspot ETC)
+# ∴ restart it whenever an interface comes up. try-restart = only if its running
+case $2 in up) ;; *) exit 0 ;; esac
+case $1 in lo | tun*) exit 0 ;; esac
+systemctl try-restart --no-block yggdrasil
