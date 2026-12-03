@@ -3,12 +3,13 @@
 # run by the chezmoi apply script, the claude SessionStart hook, link-agents-watch
 # (new delta worktrees, memory edits) or by hand after installing an agent
 # POSIX.1-2024 sh, safe to rerun
-#   claude: CLAUDE.md imports each global memory (live), project memory dirs +
-#     skills are symlinks into ~/.agents
+#   claude: CLAUDE_CONFIG_DIR=~/.agents ∴ reads ~/.agents/skills + settings.json
+#     itself. ~/.agents/CLAUDE.md imports each global memory (live), project
+#     memory dirs are symlinks into memories/
 #   codex, opencode, gemini: read ~/.agents/skills themselves + get ~/.agents/AGENTS.md
 #     (generated copy of the globals + where the project memories are, no imports)
 set -u
-a=$HOME/.agents mem=$HOME/.agents/memories proj=$HOME/.claude/projects
+a=$HOME/.agents mem=$HOME/.agents/memories proj=$HOME/.agents/projects
 log=${XDG_STATE_HOME:-$HOME/.local/state}/link-agents.log
 
 # claude code names a project dir after its path, every non-alphanumeric as -
@@ -41,16 +42,8 @@ write_if_changed() {
 	if cmp -s "$1.tmp" "$1"; then rm -f "$1.tmp"; else mv "$1.tmp" "$1"; fi
 }
 
-# skills: only claude needs links, the others read ~/.agents/skills
-for s in "$a"/skills/*/; do
-	[ -d "$s" ] && make_symlink "${s%/}" "$HOME/.claude/skills/$(basename "$s")"
-done
-for t in "$HOME"/.claude/skills/*; do # links to removed skills
-	[ -L "$t" ] && [ ! -e "$t" ] && case $(readlink "$t") in "$a"/skills/*) rm -f "$t" ;; esac
-done
-
 # global memories (root memories/*.md)
-f=$HOME/.claude/CLAUDE.md
+f=$a/CLAUDE.md
 touch "$f"
 {
 	grep -v '^@~/.agents/memories/' "$f"

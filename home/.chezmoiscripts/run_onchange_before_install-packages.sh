@@ -34,7 +34,7 @@ betterbird-bin:mail
 flatpak:for obs + pixelorama
 python-pipx:for promnesia
 inotify-tools:instant link-agents-watch
-tmux:runs mc server consoles"
+zellij:terminal multiplexer, runs mc server consoles"
 aur="wallust:colors from wallpaper
 albert:launcher
 chezmoi_modify_manager:kde configs, apply fails without it"
