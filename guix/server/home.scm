@@ -38,7 +38,8 @@
            ;; kittys terminfo for ssh from kitty, ncurses sets TERMINFO_DIRS
            "kitty:terminfo" "ncurses"
            ;; fenv: fish login loads /etc/profile + ~/.profile (guix home) w/ it
-           "fish-foreign-env"))))
+           "fish-foreign-env"
+           "fastfetch"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)

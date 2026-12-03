@@ -82,6 +82,23 @@
                                               #~("/bin/sh" #$(local-file "status-check.sh"))
                                               #:requirement '(user-processes))))))
 
+;; fastfetch on the screen (tty1) once at boot, before the login prompt.
+;; always #t, a failed fastfetch must not block the console login
+(define %services-console
+  (list (simple-service 'fastfetch-console shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(fastfetch-console))
+                               (requirement '(user-processes host-name udev virtual-terminal))
+                               (one-shot? #t)
+                               (documentation "Print fastfetch on tty1 once at boot.")
+                               (start #~(lambda _
+                                          (spawn-command
+                                           (list "/bin/sh" "-c"
+                                                 (string-append #$(file-append (specification->package "fastfetch")
+                                                                               "/bin/fastfetch")
+                                                                " >/dev/tty1 2>&1")))
+                                          #t)))))))
+
 (define %services-dns
   (list (service unbound-service-type)))
 
@@ -93,7 +110,8 @@
           %services-yggdrasil
           %services-home
           %services-secrets
-          %services-monitoring))
+          %services-monitoring
+          %services-console))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
@@ -154,6 +172,16 @@
 
    (services (append %services-enabled
                      (modify-services %base-services
+                       ;; tty1 waits for fastfetch + doesnt clear the screen
+                       (mingetty-service-type config =>
+                                              (if (string=? (mingetty-configuration-tty config) "tty1")
+                                                  (mingetty-configuration
+                                                   (inherit config)
+                                                   (clear-on-logout? #f)
+                                                   (shepherd-requirement
+                                                    (cons 'fastfetch-console
+                                                          (mingetty-configuration-shepherd-requirement config))))
+                                                  config))
                        (sysctl-service-type config =>
                                             (sysctl-configuration
                                              (settings (append '(("kernel.yama.ptrace_scope" . "1")
