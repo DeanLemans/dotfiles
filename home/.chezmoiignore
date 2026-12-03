@@ -6,6 +6,11 @@ purpur-server/**
 .local/bin/mc
 {{ end }}
 
+{{ if stat (joinPath .chezmoi.homeDir ".guix-home") }}
+# guix home owns ~/.profile there
+.profile
+{{ end }}
+
 {{- $machine := get . "machine" | default "main" }}
 {{ if ne $machine "main" }}
 # floorp only on main

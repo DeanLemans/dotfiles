@@ -1,4 +1,5 @@
-source /usr/share/cachyos-fish-config/cachyos-config.fish
+test -f /usr/share/cachyos-fish-config/cachyos-config.fish
+and source /usr/share/cachyos-fish-config/cachyos-config.fish
 
 # Dean's cool shell(fish) config
 

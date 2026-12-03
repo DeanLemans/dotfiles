@@ -36,7 +36,9 @@
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"
            ;; kittys terminfo for ssh from kitty, ncurses sets TERMINFO_DIRS
-           "kitty:terminfo" "ncurses"))))
+           "kitty:terminfo" "ncurses"
+           ;; fenv: fish login loads /etc/profile + ~/.profile (guix home) w/ it
+           "fish-foreign-env"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)
@@ -64,7 +66,7 @@
                          `(("EDITOR" . "emacs")
                            ;; detail mode, hidden files, text in $EDITOR, cp/mv progress
                            ("NNN_OPTS" . "deHr")
-                           ("NNN_BMS" . "d:$HOME/dotfiles;m:/srv/minecraft;h:$HOME")
+                           ("NNN_BMS" . "d:$HOME/.local/share/chezmoi;m:/srv/minecraft;h:$HOME")
                            ("NNN_PLUG" . ,(literal-string "j:autojump;f:fzcd;o:fzopen;p:preview-tui;g:gitroot;c:chksum;x:!chmod +x \"$nnn\""))
                            ;; terminal palette (0-f) instead of fixed 256 colors ∴ follows the theme
                            ("NNN_COLORS" . "4236")

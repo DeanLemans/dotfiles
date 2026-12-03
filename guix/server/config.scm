@@ -2,8 +2,10 @@
 (use-modules (gnu)
              (nongnu packages linux)
              (nongnu system linux-initrd)
-             (nonguix transformations))
-(use-service-modules desktop dns guix linux mcron networking ssh sysctl)
+             (nonguix transformations)
+             (gnu packages shells)
+             (sops services sops))
+(use-service-modules desktop dns guix linux mcron networking shepherd ssh sysctl)
 
 ;; packages by job. only the ones in %packages-enabled get installed
 
@@ -66,6 +68,20 @@
   (list (service guix-home-service-type
                  `(("d1user" ,(load "home.scm"))))))
 
+;; decrypted to /run/secrets at boot. age key in /root/.config/sops/age/keys.txt
+;; (same key as main pc), encrypted files in guix/secrets/, recipients in .sops.yaml
+(define %services-secrets
+  (list (service sops-secrets-service-type
+                 (sops-service-configuration
+                  (secrets '())))))
+
+;; whats broken -> /var/lib/server-status/problems, fish shows it on login
+(define %services-monitoring
+  (list (simple-service 'status-check shepherd-root-service-type
+                        (list (shepherd-timer '(status-check) "*/15 * * * *"
+                                              #~("/bin/sh" #$(local-file "status-check.sh"))
+                                              #:requirement '(user-processes))))))
+
 (define %services-dns
   (list (service unbound-service-type)))
 
@@ -75,7 +91,9 @@
 (define %services-enabled
   (append %services-base
           %services-yggdrasil
-          %services-home))
+          %services-home
+          %services-secrets
+          %services-monitoring))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
@@ -93,7 +111,7 @@
                 (targets '("/boot/efi"))))
 
    ;; btrfs label guix: rootfs (/), rootfs/gnu/store (nested, no mount needed),
-   ;; home, world. no compression
+   ;; home, world, tmp. no compression
    (file-systems (append
                   (list (file-system
                           (mount-point "/")
@@ -110,6 +128,14 @@
                           (device (file-system-label "guix"))
                           (type "btrfs")
                           (options "subvol=world"))
+                        ;; on disk not tmpfs: guix builds in /tmp + minecraft = out of ram.
+                        ;; no noexec, breaks guix builds
+                        (file-system
+                          (mount-point "/tmp")
+                          (device (file-system-label "guix"))
+                          (type "btrfs")
+                          (options "subvol=tmp")
+                          (flags '(no-suid no-dev)))
                         (file-system
                           (mount-point "/boot/efi")
                           (device (file-system-label "EFI"))
@@ -119,6 +145,7 @@
    (users (cons (user-account
                   (name "d1user")
                   (group "users")
+                  (shell (file-append fish "/bin/fish"))
                   (supplementary-groups '("wheel" "netdev")))
                 %base-user-accounts))
 
