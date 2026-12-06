@@ -1,0 +1,110 @@
+# obsidian note > plain markdown for lowdown. POSIX awk.
+#   awk -v ext=html|gmi -v srcdir=<dir of the note below the content root> -v published=<file> -f prepare.awk note.md
+# drops the frontmatter + the first h1 (title comes from the frontmatter), callouts become a bold
+# title line, wikilinks + embeds + local images become text, links to notes get the absolute site
+# path (slug = same as build.sh) or just their text when that note does not exist
+function slug(s) {
+	s = tolower(s)
+	gsub(/ /, "-", s)
+	gsub(/[^a-z0-9._\/-]/, "", s)
+	return s
+}
+
+# relative note link > "/dir/name" (no extension), fragment in `fragment`
+function resolve(target,    path, n, parts, i, count, stack, out) {
+	fragment = ""
+	i = index(target, "#")
+	if (i) {
+		fragment = substr(target, i)
+		target = substr(target, 1, i - 1)
+	}
+	gsub(/%20/, " ", target)
+	path = (substr(target, 1, 1) == "/") ? target : srcdir "/" target
+	n = split(path, parts, "/")
+	count = 0
+	for (i = 1; i <= n; i++) {
+		if (parts[i] == "" || parts[i] == ".") continue
+		if (parts[i] == "..") { if (count > 0) count--; continue }
+		stack[++count] = parts[i]
+	}
+	out = ""
+	for (i = 1; i <= count; i++) out = out "/" stack[i]
+	sub(/\.md$/, "", out)
+	return slug(out)
+}
+
+function convert(link,    image, text, target, key) {
+	image = (substr(link, 1, 1) == "!")
+	if (image) link = substr(link, 2)
+	text = substr(link, 2, index(link, "](") - 2)
+	target = substr(link, index(link, "](") + 2)
+	sub(/\)$/, "", target)
+	sub(/^</, "", target)
+	sub(/>$/, "", target)
+	if (target ~ /^[a-z][a-z0-9+.-]*:/) return (image ? "!" : "") link
+	if (image || target ~ /^#/) return text
+	if (target ~ /\.md(#.*)?$/) {
+		key = resolve(target)
+		if (key in pages) return "[" text "](" key "." ext (ext == "html" ? fragment : "") ")"
+	}
+	return text
+}
+
+function rewrite(line,    out, whole) {
+	out = ""
+	while (match(line, /!?\[[^][]*\]\(<?[^)>]*>?\)/)) {
+		whole = substr(line, RSTART, RLENGTH)
+		out = out substr(line, 1, RSTART - 1) convert(whole)
+		line = substr(line, RSTART + RLENGTH)
+	}
+	return out line
+}
+
+# [[title]] [[page|title]] ![[embed]]
+function wikilinks(line,    out, inner, bar, start) {
+	out = ""
+	while (match(line, /!?\[\[[^]]*\]\]/)) {
+		start = RSTART
+		inner = substr(line, RSTART, RLENGTH)
+		out = out substr(line, 1, start - 1)
+		line = substr(line, start + RLENGTH)
+		if (substr(inner, 1, 1) == "!") continue
+		inner = substr(inner, 3, length(inner) - 4)
+		bar = index(inner, "|")
+		out = out (bar ? substr(inner, bar + 1) : inner)
+	}
+	return out line
+}
+
+BEGIN {
+	while ((getline page < published) > 0) pages[page] = 1
+}
+
+NR == 1 && $0 == "---" { frontmatter = 1; next }
+frontmatter { if ($0 == "---") frontmatter = 0; next }
+
+/^```/ { fenced = !fenced; print; next }
+fenced { print; next }
+
+# gemtext has no html
+ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
+
+!seen && $0 ~ /^[ \t]*$/ { next }
+!seen { seen = 1; if ($0 ~ /^# /) next }
+
+{
+	line = rewrite(wikilinks($0))
+	if (match(line, /^> *\[![A-Za-z]+\][+-]?/)) {
+		head = substr(line, RSTART, RLENGTH)
+		title = substr(line, RLENGTH + 1)
+		sub(/^ +/, "", title)
+		type = head
+		sub(/^> *\[!/, "", type)
+		sub(/\].*/, "", type)
+		if (title == "") title = toupper(substr(type, 1, 1)) substr(type, 2)
+		print "> **" title "**"
+		print ">"
+		next
+	}
+	print line
+}

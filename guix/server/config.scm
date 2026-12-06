@@ -253,8 +253,8 @@
                                                "ZELLIJ_SOCKET_DIR=/home/d1user/.cache/zellij-run"))))))))
 
 ;; the site on yggdrasil only for now (nftables): http quark 80, gemini gmid 1965,
-;; gopher geomyidae 70, finger inetd 79. content comes from the md converter (not
-;; written yet) into /srv/site/<protocol>, d1user needs to own /srv/site:
+;; gopher geomyidae 70, finger inetd 79, nex 1900 + spartan 300 (own scripts, serve the gemtext).
+;; content: site-update (chezmoi, site/build.sh) writes /srv/site/<protocol>, d1user needs to own /srv/site:
 ;; sudo chown -R d1user:users /srv/site
 (define %services-site
   (list (simple-service 'site-dirs activation-service-type
@@ -279,10 +279,31 @@
                                (documentation "gopher (geomyidae).")
                                (start #~(make-forkexec-constructor
                                          (list #$(file-append (specification->package "geomyidae") "/bin/geomyidae")
-                                               "-d" "-b" "/srv/site/gopher" "-p" "70" "-o" "70"
+                                               "-d" "-e" "-b" "/srv/site/gopher" "-p" "70" "-o" "70"
                                                "-u" "nobody" "-g" "nogroup")
                                          #:log-file "/var/log/geomyidae.log"))
                                (stop #~(make-kill-destructor)))
+                              ;; nex 1900 + spartan 300: sh scripts per connection, shepherd does the sockets
+                              (shepherd-service
+                               (provision '(nex))
+                               (requirement '(networking user-processes))
+                               (documentation "nex, see nex.sh.")
+                               (start #~(make-inetd-constructor
+                                         (list "/bin/sh" #$(local-file "nex.sh"))
+                                         (list (endpoint (make-socket-address AF_INET INADDR_ANY 1900))
+                                               (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY 1900)))
+                                         #:user "nobody" #:group "nogroup"))
+                               (stop #~(make-inetd-destructor)))
+                              (shepherd-service
+                               (provision '(spartan))
+                               (requirement '(networking user-processes))
+                               (documentation "spartan, see spartan.sh.")
+                               (start #~(make-inetd-constructor
+                                         (list "/bin/sh" #$(local-file "spartan.sh"))
+                                         (list (endpoint (make-socket-address AF_INET INADDR_ANY 300))
+                                               (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY 300)))
+                                         #:user "nobody" #:group "nogroup"))
+                               (stop #~(make-inetd-destructor)))
                               ;; gemini needs tls: self signed cert, made once
                               (shepherd-service
                                (provision '(gmid))

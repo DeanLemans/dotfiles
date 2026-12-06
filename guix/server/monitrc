@@ -50,6 +50,10 @@ check host finger with address 127.0.0.1
     if failed port 79 then alert
 check host gemini with address 127.0.0.1
     if failed port 1965 then alert
+check host nex with address 127.0.0.1
+    if failed port 1900 then alert
+check host spartan with address 127.0.0.1
+    if failed port 300 then alert
 
 # what players use: name > public ip > modem forward (external 25565) > firewall > velocity.
 # needs the modem to loop traffic back to its own public ip

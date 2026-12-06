@@ -29,6 +29,7 @@ purpur-server/**
 .config/arti
 .config/arti/**
 .local/bin/install-arti
+.local/bin/site-update
 {{ end }}
 
 {{ if stat (joinPath .chezmoi.homeDir ".guix-home") }}
