@@ -1,4 +1,4 @@
-;; arti is not in guix: ~/.local/bin/install-arti builds it, until then that service fails
+;; arti is not in guix: server-apply builds it, until then that service fails
 (use-modules (gnu))
 (use-service-modules shepherd)
 

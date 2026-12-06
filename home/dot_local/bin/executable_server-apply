@@ -1,19 +1,38 @@
 #!/bin/sh
-# server: pull the repo, install the scripts, reconfigure, then restart what a reconfigure leaves running with the old config.
+# server: pull the repo, install the scripts, build arti, reconfigure, restart what a reconfigure leaves running
+# with the old config, then put the minecraft files in place
 # shepherd disables a service after repeated failed starts ∴ enable first. site services = protocols.scm
 set -eu
 repo=$HOME/.local/share/chezmoi
 git -C "$repo" pull --ff-only
 chezmoi apply "$HOME/.local/bin"
-arti_before=$("$HOME/.local/bin/arti" --version 2>/dev/null || true)
-"$HOME/.local/bin/install-arti"
+
+# arti isnt in guix + needs the onion-service-service feature (not in the default build) ∴ built
+# into ~/.local/bin. a new version takes a while (rust, ~400 crates), 1.92+ rust needed for 2.9
+arti_version=2.9.0
+arti=$HOME/.local/bin/arti
+arti_before=$("$arti" --version 2>/dev/null || true)
+guix shell rust rust:cargo gcc-toolchain pkg-config openssl -- \
+	cargo install arti --version "$arti_version" --locked \
+	--features onion-service-service,static-sqlite \
+	--root "$HOME/.local"
+# built outside the system ∴ guix gc doesnt know about it. keep what the binary loads
+sudo rm -rf /var/guix/gcroots/arti
+sudo mkdir /var/guix/gcroots/arti
+grep -a -o '/gnu/store/[a-z0-9]\{32\}-[A-Za-z0-9._+-]*' "$arti" | sort -u |
+	while IFS= read -r path; do
+		sudo ln -s "$path" "/var/guix/gcroots/arti/${path##*/}"
+	done
+# fails here if the libraries are already gone
+arti_after=$("$arti" --version)
+
 sudo guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm"
 
-services="monit nftables diod mc-watch"
+services="sops-secrets monit nftables diod mc-watch"
 for service in $(sed -n "s/^[' (]*\\([a-z]*\\) [0-9][0-9]* .*/\\1/p" "$repo/guix/server/protocols.scm" | grep -vx nncp); do
 	services="$services $service"
 done
-[ "$arti_before" = "$("$HOME/.local/bin/arti" --version)" ] || services="$services arti"
+[ "$arti_before" = "$arti_after" ] || services="$services arti"
 
 failed=0
 for service in $services; do
@@ -26,4 +45,6 @@ for service in $services; do
 	fi
 	sudo herd enable "$service" && sudo herd restart "$service" || { echo "$service failed" >&2; failed=1; }
 done
+# after sops-secrets: it needs the secrets
+sudo -u minecraft /bin/sh /etc/minecraft/deploy || { echo "minecraft files failed" >&2; failed=1; }
 exit "$failed"

@@ -22,7 +22,8 @@ status_lines() {
 	if [ ! -f "$cache" ] || [ $(($(date +%s) - $(date -r "$cache" +%s))) -ge 60 ]; then
 		sh /etc/minecraft/mc status > "$cache" || echo "mc status failed" >> "$cache"
 	fi
-	grep -E '^(purpur |velocity |minecraft |updates:|mc status failed)|NEWER' "$cache"
+	# chat has no fixed width ∴ squeeze the columns
+	grep -E '^(minecraft |  purpur |  velocity |updates:|mc status failed)|NEWER' "$cache" | sed 's/^ *//; s/  */ /g'
 }
 
 backup_line() {

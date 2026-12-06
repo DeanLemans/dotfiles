@@ -14,38 +14,24 @@
 .agents/shell-snapshots
 .agents/telemetry
 
-{{ if not (get . "mcServer") }}
-velocity
-velocity/**
-purpur-server
-purpur-server/**
+{{- $server := eq (get . "machine" | default "main") "server" }}
+
+{{ if not $server }}
 .local/bin/mc
-{{ end }}
-
-{{ if and (stat (joinPath .chezmoi.homeDir ".guix-home")) (ne (env "MC_APPLY") "1") }}
-# guix server: these belong to the user minecraft, `mc apply` puts them there
-velocity
-velocity/**
-purpur-server
-purpur-server/**
-{{ end }}
-
-{{ if not (stat (joinPath .chezmoi.homeDir ".guix-home")) }}
 .reticulum
 .reticulum/**
 .config/gnunet.conf
 .config/arti
 .config/arti/**
-.local/bin/install-arti
 .local/bin/site-update
 .local/bin/server-apply
 .local/bin/server-status
 {{ end }}
 
-{{ if stat (joinPath .chezmoi.homeDir ".guix-home") }}
+{{ if $server }}
 # guix home owns ~/.profile there
 .profile
-# guix server has no gui ∴ no desktop apps + kde
+# server has no gui ∴ no desktop apps + kde
 .config/equibop
 .config/albert
 .config/kitty

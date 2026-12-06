@@ -2,7 +2,7 @@
 config-version = "2.9"
 
 # What port should the proxy be bound to? By default, we'll bind to all addresses on port 25565.
-bind = "0.0.0.0:25566"
+bind = "0.0.0.0:@MINECRAFT_PORT@"
 
 # What should be the MOTD? This gets displayed when the player adds your server to
 # their server list. Only MiniMessage format is accepted.
@@ -87,7 +87,7 @@ decompressed-bytes-per-second = 5242880
 [servers]
 # Configure your servers here. Each key represents the server's name, and the value
 # represents the IP address of the server to connect to.
-purpur = "127.0.0.1:25565"
+purpur = "127.0.0.1:@PURPUR_PORT@"
 #lobby = "127.0.0.1:30066"
 #factions = "127.0.0.1:30067"
 #minigames = "127.0.0.1:30068"

@@ -1782,8 +1782,8 @@
             "missingArt": "lastfmLogo",
             "showLastFmLogo": true,
             "statusName": "music",
-            "apiKey": "9cdecc31a2b65282b0857c606bc46025",
-            "username": "beyond_selfhood ",
+            "apiKey": "",
+            "username": "",
             "alwaysHideArt": false
         },
         "SurfaceClassesAPI": {

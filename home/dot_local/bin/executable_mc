@@ -7,20 +7,12 @@
 set -eu
 
 # guix server: the servers + their files belong to the user minecraft ∴ run the systems copy
-# of this script as them. `apply` is the one thing that runs as me
+# of this script as them
 if [ -f /etc/minecraft/mc ]; then
 	if [ "$(id -un)" = minecraft ]; then
 		. /etc/minecraft/env
 		mkdir -p "$ZELLIJ_SOCKET_DIR"
 		cd "$HOME"
-	elif [ "${1:-}" = apply ]; then
-		# repo configs (templates filled in) -> the servers, overwrites what changed there
-		archive=$(mktemp)
-		trap 'rm -f "$archive"' EXIT
-		MC_APPLY=1 chezmoi archive --format=tar "$HOME/purpur-server" "$HOME/velocity" > "$archive"
-		/run/privileged/bin/sudo -u minecraft tar -x -f - -C /home/minecraft < "$archive"
-		echo "configs applied, mc restart to load them"
-		exit 0
 	else
 		exec /run/privileged/bin/sudo -u minecraft /bin/sh /etc/minecraft/mc "$@"
 	fi
@@ -37,13 +29,6 @@ server_process_running() { # jar
 # up = log written after we started it + has the "Done (" line both servers print
 server_is_up() { # dir
 	[ "$1/logs/latest.log" -nt "$1/.mc-started" ] && grep -q 'Done (' "$1/logs/latest.log"
-}
-
-# own datapacks (folders in purpur-server/datapacks, from the repo) into the world
-copy_own_datapacks() {
-	[ -d "$PURPUR_DIR/datapacks" ] || return 0
-	mkdir -p "${MC_WORLD_DIR:-$PURPUR_DIR}/world/datapacks"
-	cp -R "$PURPUR_DIR/datapacks/." "${MC_WORLD_DIR:-$PURPUR_DIR}/world/datapacks/"
 }
 
 start_server() { # name dir jar
@@ -114,13 +99,39 @@ server_dir() {
 	esac
 }
 
-print_server_status() { # name dir jar
-	if server_process_running "$3"; then
-		if server_is_up "$2"; then s="running"; else s="starting (or crashed + restarting, see: mc log $1)"; fi
+server_state() { # dir jar
+	if ! server_process_running "$2"; then
+		echo stopped
+	elif server_is_up "$1"; then
+		echo running
 	else
-		s="stopped"
+		echo starting
 	fi
-	printf '%-9s %s\n' "$1" "$s"
+}
+
+# colors only on a screen, not into pipes or files (mc-watch reads the output)
+if [ -t 1 ]; then
+	esc=$(printf '\033')
+	bold="$esc[1m" dim="$esc[2m" red="$esc[31m" green="$esc[32m" yellow="$esc[33m" plain="$esc[0m"
+else
+	bold= dim= red= green= yellow= plain=
+fi
+
+print_title() {
+	printf '\n%s%s%s\n' "$bold" "$1" "$plain"
+}
+
+print_row() { # name version state
+	case $3 in
+		ok | own) color=$green ;;
+		NOT* | stopped) color=$red ;;
+		*) color=$yellow ;;
+	esac
+	printf '  %-40s%-26s%s%s%s\n' "$1" "$2" "$color" "$3" "$plain"
+}
+
+print_link() {
+	printf '      %s%s%s\n' "$dim" "$1" "$plain"
 }
 
 # versions come from the startup lines, in the newest log that has them
@@ -148,20 +159,19 @@ jar_version() { # file
 	echo "?"
 }
 
-# download page + source of the files modrinth doesnt know. a new one of those goes here
-other_links() { # file
+# download page of the files modrinth doesnt know. a new one of those goes here
+other_link() { # file
 	case $1 in
-		floodgate*) echo "https://geysermc.org/download  source: https://github.com/GeyserMC/Floodgate" ;;
-		hurricane*) echo "https://geysermc.org/download  source: https://github.com/GeyserMC/Hurricane" ;;
-		HyperZoneLogin*) echo "https://github.com/HyperZoneLogin/HyperzoneLogin/releases  source: https://github.com/HyperZoneLogin/HyperzoneLogin" ;;
-		*) echo "source unknown, add it to other_links in mc" ;;
+		floodgate* | hurricane*) echo "https://geysermc.org/download" ;;
+		HyperZoneLogin*) echo "https://github.com/HyperZoneLogin/HyperzoneLogin/releases" ;;
+		*) echo "download page unknown, add it to other_link in mc" ;;
 	esac
 }
 
 # lists the files + asks modrinth about them. it knows a file by its hash ∴ no list of versions
 # to keep. only reports, changes nothing. counts into $newer, $unknown, $failed
 print_installed() { # title dir extension loaders minecraft_version
-	echo "$1:"
+	print_title "$1"
 	hashes=$(cd "$2" 2>/dev/null && sha512sum -- *."$3" 2>/dev/null) || return 0
 	response=
 	if [ -n "$5" ] && command -v jq >/dev/null 2>&1; then
@@ -171,7 +181,7 @@ print_installed() { # title dir extension loaders minecraft_version
 		response=$(curl -fsS -m 15 -A mc-status -H 'Content-Type: application/json' -d "$request" \
 			https://api.modrinth.com/v2/version_files/update) || response=
 	fi
-	# what these files are (datapacks dont say their version inside) + their projects for the links
+	# what these files are (datapacks dont say their version inside) + their projects for the link
 	installed= projects=
 	if [ -n "$response" ]; then
 		installed=$(curl -fsS -m 15 -A mc-status -H 'Content-Type: application/json' -d "$request" \
@@ -201,25 +211,26 @@ print_installed() { # title dir extension loaders minecraft_version
 		else
 			have=$(jar_version "$2/$file")
 		fi
-		printf '  %-47s %-28s %s\n' "${file%.zip}" "${have:-?}" "$state"
+		# the file name without extension + version, the version without the build hash in ()
+		name=$(printf '%s' "${file%.*}" | sed 's/[-_][0-9].*//')
+		have=${have%% (*}
+		print_row "$name" "${have:-?}" "$state"
 		id=$(printf '%s' "$installed" | jq -r --arg hash "$hash" '.[$hash].project_id // empty')
 		if [ -n "$id" ]; then
-			links=$(printf '%s' "$projects" | jq -r --arg id "$id" '.[] | select(.id == $id)
-				| "https://modrinth.com/project/\(.slug)" + if .source_url then "  source: \(.source_url)" else "" end')
+			link=$(printf '%s' "$projects" | jq -r --arg id "$id" '.[] | select(.id == $id)
+				| "https://modrinth.com/project/\(.slug)"')
 		elif [ "$state" = "check by hand" ]; then
-			links=$(other_links "$file")
+			link=$(other_link "$file")
 		else
-			links=
+			link=
 		fi
-		printf '      %s\n' "${links:-links NOT CHECKED}"
+		print_link "${link:-link NOT CHECKED}"
 	done <<LIST
 $hashes
 LIST
 }
 
 print_status() {
-	print_server_status purpur "$PURPUR_DIR" purpur.jar
-	print_server_status velocity "$VELOCITY_DIR" velocity.jar
 	newer=0 unknown=0 failed=0
 	running=$(newest_log_match "$PURPUR_DIR" 's/.*Loading Purpur \([^-]*\)-\([0-9]*\)-.*/\1 \2/p')
 	velocity_version=$(newest_log_match "$VELOCITY_DIR" 's/.*Booting up Velocity \(.*\)\.\.\.$/\1/p')
@@ -238,11 +249,13 @@ print_status() {
 		purpur_state="NEWER: build $latest"
 		newer=$((newer + 1))
 	fi
-	printf '\nminecraft %s\n' "${version:-?}"
-	printf 'purpur    build %s: %s\n' "${build:-?}" "$purpur_state"
-	printf '      https://purpurmc.org/download/purpur  source: https://github.com/PurpurMC/Purpur\n'
-	printf 'velocity  %s (not checked)\n' "${velocity_version:-?}"
-	printf '      https://papermc.io/downloads/velocity  source: https://github.com/PaperMC/Velocity\n'
+	printf '%sminecraft %s%s\n' "$bold" "${version:-?}" "$plain"
+	purpur_running=$(server_state "$PURPUR_DIR" purpur.jar)
+	velocity_running=$(server_state "$VELOCITY_DIR" velocity.jar)
+	print_row "purpur $purpur_running" "build ${build:-?}" "$purpur_state"
+	print_link "https://purpurmc.org/download/purpur"
+	print_row "velocity $velocity_running" "${velocity_version:-?}" "not checked"
+	print_link "https://papermc.io/downloads/velocity"
 	print_installed "purpur plugins" "$PURPUR_DIR/plugins" jar '["purpur","paper","spigot","bukkit"]' "$version"
 	print_installed "velocity plugins" "$VELOCITY_DIR/plugins" jar '["velocity"]' "$version"
 	# enabled = in the worlds datapacks folder
@@ -250,8 +263,8 @@ print_status() {
 	for pack in "${MC_WORLD_DIR:-$PURPUR_DIR}"/world/datapacks/*/; do
 		[ -d "$pack" ] || continue
 		pack=${pack%/}
-		printf '  %-47s %-28s %s\n' "${pack##*/}" "" "own"
-		printf '      dotfiles repo: home/purpur-server/datapacks/%s\n' "${pack##*/}"
+		print_row "${pack##*/}" "" own
+		print_link "dotfiles repo: guix/server/minecraft/datapacks/${pack##*/}"
 	done
 	echo
 	if [ "$newer" -eq 0 ] && [ "$failed" -eq 0 ]; then
@@ -270,7 +283,6 @@ usage: mc <command>
   status              whats running, plugins, datapacks + if they are up to date
   console <server>    open its console (leave with ctrl+o then d, NOT ctrl+c)
   log <server>        follow its log file
-  apply               guix server: repo configs -> the servers
   <server> = purpur or velocity
 USAGE
 }
@@ -282,7 +294,6 @@ fi
 
 case ${1:-} in
 	start)
-		copy_own_datapacks
 		start_server purpur "$PURPUR_DIR" purpur.jar
 		start_server velocity "$VELOCITY_DIR" velocity.jar
 		;;

@@ -8,6 +8,19 @@
 (define %low-priority (load "low-priority.scm"))
 (define %smolnet-lib (local-file "smolnet-lib.sh"))
 
+;; key.pem + cert.pem in directory, made once
+(define (self-signed-cert directory)
+  (let ((key (string-append directory "/key.pem"))
+        (cert (string-append directory "/cert.pem")))
+    #~(unless (file-exists? #$cert)
+        (unless (file-exists? #$directory)
+          (mkdir #$directory))
+        (system* #$(file-append (specification->package "openssl") "/bin/openssl")
+                 "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
+                 "-subj" "/CN=localhost"
+                 "-keyout" #$key
+                 "-out" #$cert))))
+
 (lambda (protocol-port)
   (define (port-string name) (number->string (protocol-port name)))
 
@@ -79,14 +92,7 @@
            (documentation "gemini (gmid), self signed cert in /var/lib/gmid.")
            (respawn-delay 5)
            (start #~(lambda _
-                      (unless (file-exists? "/var/lib/gmid/cert.pem")
-                        (unless (file-exists? "/var/lib/gmid")
-                          (mkdir "/var/lib/gmid"))
-                        (system* #$(file-append (specification->package "openssl") "/bin/openssl")
-                                 "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
-                                 "-subj" "/CN=localhost"
-                                 "-keyout" "/var/lib/gmid/key.pem"
-                                 "-out" "/var/lib/gmid/cert.pem"))
+                      #$(self-signed-cert "/var/lib/gmid")
                       ((make-forkexec-constructor
                         (list #$@%low-priority #$(file-append (specification->package "gmid") "/bin/gmid")
                               "-f" "-c" #$(plain-file "gmid.conf"
@@ -111,14 +117,7 @@ server \"*\" {
            (one-shot? #t)
            (documentation "Self signed cert for the tls protocols, owned by nobody.")
            (start #~(lambda _
-                      (unless (file-exists? "/var/lib/smolnet-tls/cert.pem")
-                        (unless (file-exists? "/var/lib/smolnet-tls")
-                          (mkdir "/var/lib/smolnet-tls"))
-                        (system* #$(file-append (specification->package "openssl") "/bin/openssl")
-                                 "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
-                                 "-subj" "/CN=localhost"
-                                 "-keyout" "/var/lib/smolnet-tls/key.pem"
-                                 "-out" "/var/lib/smolnet-tls/cert.pem"))
+                      #$(self-signed-cert "/var/lib/smolnet-tls")
                       (let ((pw (getpwnam "nobody")))
                         (for-each (lambda (file) (chown file (passwd:uid pw) (passwd:gid pw)))
                                   '("/var/lib/smolnet-tls"

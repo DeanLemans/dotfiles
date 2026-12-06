@@ -1,11 +1,11 @@
 ---
 name: user-setup
-description: Deans machines + tools: CachyOS/KDE, fish, paru, nemo, zed, lazygit, public chezmoi dotfiles, Delta
+description: Deans machines + tools: CachyOS/KDE main + guix server, fish, paru, nemo, zed, lazygit, public chezmoi dotfiles, Delta
 metadata:
   type: user
 ---
 
-- Dean. Main machine + a server, both CachyOS (arch) + KDE Plasma. No COSMIC anymore.
+- Dean. Main machine is CachyOS (arch) + KDE Plasma, no COSMIC anymore. The server is Guix System without a desktop (dotfiles `guix/server/`): no pacman, no systemd there.
 - Shell is **fish**: every command given to Dean must work in fish (a glob w/ no match is an error, so dont mix optional globs into one `rm`).
 - AUR helper is **paru** (`yay` is aliased to it). File manager is nemo, not dolphin. Editor is zed (refuses to run as root, so no `sudo zeditor`). Git UI is lazygit.
 - Dotfiles: chezmoi, source `~/.local/share/chezmoi`, repo is **public**: never keys/tokens/passwords/ids in it.

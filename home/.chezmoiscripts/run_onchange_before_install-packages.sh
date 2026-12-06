@@ -5,10 +5,12 @@
 # names are arch ones ∴ on other systems (no pacman) it only prints the list
 # no terminal (apply from a hook ETC) = nothing installed
 # DOTFILES_MACHINE comes from [scriptEnv] in chezmoi config (main or server)
+# server = guix, its packages are in guix/server/
 set -eu
 . "$CHEZMOI_SOURCE_DIR/.lib/as_root.sh"
 
 machine=${DOTFILES_MACHINE:?"not set, run chezmoi init first"}
+[ "$machine" != server ] || exit 0
 
 if ! { : </dev/tty; } 2>/dev/null; then
 	echo "install-packages: no terminal, nothing asked or installed. to get asked:" >&2
@@ -34,15 +36,12 @@ betterbird-bin:mail
 flatpak:for obs + pixelorama
 python-pipx:for promnesia
 inotify-tools:instant link-agents-watch
-zellij:terminal multiplexer, runs mc server consoles"
+floorp-bin:browser"
 aur="wallust:colors from wallpaper
 albert:launcher
 chezmoi_modify_manager:kde configs, apply fails without it"
 flatpaks="com.obsproject.Studio:obs
 com.orama_interactive.Pixelorama:pixelorama"
-
-[ "$machine" = main ] && pkgs="$pkgs
-floorp-bin:browser"
 
 # ly only when theres no login manager yet (plasma-login, sddm ETC)
 has_login_manager() {
@@ -54,13 +53,6 @@ has_login_manager() {
 }
 has_login_manager || pkgs="$pkgs
 ly:login manager"
-
-# purpur needs java 25+, any java that new is fine
-if [ "$machine" = server ]; then
-	java_major=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)
-	[ "${java_major:-0}" -ge 25 ] || pkgs="$pkgs
-jre25-openjdk:java for the mc server"
-fi
 
 # prints names from "name:why" lines that $1 says are missing + got a yes
 ask_missing_packages() { # check-command lines

@@ -56,19 +56,19 @@ check process mc-watch matching "minecraft/mc-watch"
     group minecraft
 check host velocity with address 127.0.0.1
     group minecraft
-    if failed port 25566 then alert
+    if failed port @MINECRAFT_PORT@ then alert
 check host purpur with address 127.0.0.1
     group minecraft
-    if failed port 25565 then alert
+    if failed port @PURPUR_PORT@ then alert
 check host 9p with address 127.0.0.1
     group system
     if failed port 564 then alert
 @PROTOCOL_CHECKS@
-# what players use: name > public ip > modem forward (external 25565) > firewall > velocity.
+# what players use: name > public ip > modem forward (external @PUBLIC_PORT@) > firewall > velocity.
 # needs the modem to loop traffic back to its own public ip
 check host dynv6 with address de-deanste-dean-mc.v6.rocks
     group minecraft
-    if failed port 25565 then alert
+    if failed port @PUBLIC_PORT@ then alert
 check host duckdns with address de-deanste-dean-mc.duckdns.org
     group minecraft
-    if failed port 25565 then alert
+    if failed port @PUBLIC_PORT@ then alert

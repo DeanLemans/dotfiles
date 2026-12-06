@@ -4,9 +4,10 @@
 # as the user: root must not run a script the user can write to
 PATH=/run/current-system/profile/bin:/run/current-system/profile/sbin
 user=$1
+port=$2
 
 i=0
-while ! ss -tln | grep -q ':25566 ' && [ "$i" -lt 72 ]; do
+while ! ss -tln | grep -q ":$port " && [ "$i" -lt 72 ]; do
 	sleep 5
 	i=$((i + 1))
 done

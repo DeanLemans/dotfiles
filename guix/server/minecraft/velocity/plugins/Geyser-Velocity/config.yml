@@ -19,7 +19,7 @@ bedrock:
 
   # The port that Geyser will listen on for incoming Bedrock connections.
   # Built-in signaling uses this port over TCP (and UDP if "webrtc-port" is not set), and RakNet uses it over UDP.
-  port: 19132
+  port: @BEDROCK_PORT@
 
   # The UDP port used for NetherNet connections. When set to 0, Geyser uses the "port" value set above.
   # Players connect to it directly, so forward it when behind a router. With "nxs" signaling and

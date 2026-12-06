@@ -7,12 +7,32 @@
              (gnu packages shells)
              (gnu packages admin)
              (guix packages)
+             (guix utils)
+             (ice-9 rdelim)
+             (ice-9 regex)
              (sops secrets)
              (sops services sops))
-(use-service-modules desktop dns guix linux mcron networking shepherd ssh sysctl)
+(use-service-modules desktop guix linux networking shepherd ssh sysctl)
 
-;; this machine: what differs between boxes, change it here and nowhere else
-(define %user "d1user")
+;; shared w/ chezmoi: user, addresses, ports
+(define %shared
+  (call-with-input-file (string-append (current-source-directory) "/../../home/.chezmoidata.toml")
+    (lambda (port)
+      (let loop ((entries '()))
+        (let ((line (read-line port)))
+          (if (eof-object? line)
+              entries
+              (let ((found (string-match "^([A-Za-z]+) *= *\"?([^\"# ]+)" line)))
+                (loop (if found
+                          (acons (match:substring found 1) (match:substring found 2) entries)
+                          entries)))))))))
+
+(define (shared name)
+  (or (assoc-ref %shared name)
+      (error "not in home/.chezmoidata.toml:" name)))
+
+;; this machine: what differs between boxes, change it here (+ home/.chezmoidata.toml)
+(define %user (shared "serverUser"))
 (define %host-name "D1host")
 (define %disk-label "guix")               ; btrfs with the subvolumes rootfs, home, world, tmp
 (define %efi? #t)                         ; #f = bios
@@ -20,7 +40,6 @@
 (define %boot-target "/boot/efi")         ; efi: the mount point. bios: the disk, e.g. "/dev/sda"
 (define %smart-device "/dev/sda")         ; monit checks its smart status
 (define %lan-subnet "192.168.178.0/24")   ; may ssh in
-(define %main-pc-yggdrasil "202:fef6:236d:c7b:4f56:66e3:a73a:f81b") ; may ssh in + use 9p, netcat, minecraft
 
 ;; site ports (protocols.scm): same port twice = error
 (define %protocols (load "protocols.scm"))
@@ -61,7 +80,9 @@
   (file-with-substitutions
    "nftables.conf" (local-file "nftables.conf")
    (list (cons "@LAN_SUBNET@" %lan-subnet)
-         (cons "@MAIN_PC@" %main-pc-yggdrasil)
+         (cons "@MAIN_PC@" (shared "mainPcAddress"))
+         (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
+         (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
          (cons "@SITE_RULES@"
                (string-append "ip6 saddr 200::/7 tcp dport { " (protocol-ports 'tcp) " } accept\n"
                               "    ip6 saddr 200::/7 udp dport { " (protocol-ports 'udp) " } accept")))))
@@ -70,6 +91,9 @@
   (file-with-substitutions
    "monitrc" (local-file "monitrc")
    (list (cons "@SMART_DEVICE@" %smart-device)
+         (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
+         (cons "@PURPUR_PORT@" (shared "purpurPort"))
+         (cons "@PUBLIC_PORT@" (shared "publicPort"))
          (cons "@PROTOCOL_CHECKS@"
                (apply string-append
                       (filter-map
@@ -90,18 +114,9 @@
 (define %packages-backup
   (specifications->packages '("btrbk" "age")))
 
-(define %packages-shell
-  (specifications->packages '("fish")))
-
 (define %packages-minecraft
   (cons (load "zellij.scm")
         (specifications->packages '("openjdk@25" "jq" "unzip"))))
-
-(define %packages-networks
-  (specifications->packages '("i2pd" "gnunet" "python-meshtastic")))
-
-(define %packages-site
-  (specifications->packages '("quark" "gmid" "geomyidae" "inetutils" "pandoc")))
 
 (define %packages-files
   (specifications->packages '("diod" "netcat-openbsd")))
@@ -126,11 +141,23 @@
                  (nftables-configuration
                   (ruleset %nftables-ruleset)))
         (service openntpd-service-type)
+        ;; ram runs low: asks the biggest process to quit (java saves the world, start.sh restarts it),
+        ;; the kernel would just kill it. never what i need to get back in
+        (service earlyoom-service-type
+                 (earlyoom-configuration
+                  (avoid-regexp "^(shepherd|sshd.*|yggdrasil)$")))
         (service zram-device-service-type
                  (zram-device-configuration
                   (size "4G")
                   (compression-algorithm 'zstd)
-                  (priority 100)))))
+                  (priority 100)))
+        ;; 1st of the month: drops generations older than a month + what nothing uses anymore.
+        ;; arti is built outside the system, server-apply keeps its libraries
+        (simple-service 'guix-gc shepherd-root-service-type
+                        (list (shepherd-timer '(guix-gc) "0 12 1 * *"
+                                              #~("/run/current-system/profile/bin/guix"
+                                                 "gc" "--delete-generations=1m")
+                                              #:requirement '(user-processes guix-daemon))))))
 
 ;; private key in /etc/yggdrasil-private.conf, never in the repo.
 ;; no relay yet ∴ public NL peers, tls only
@@ -150,14 +177,18 @@
 ;; decrypted to /run/secrets at boot. age key in /root/.config/sops/age/keys.txt
 ;; (same key as main pc), encrypted file guix/secrets/secrets.yaml (sops guix/secrets/secrets.yaml),
 ;; recipients in .sops.yaml. a missing file stops the reconfigure
-(define (secret name)
+(define* (secret name #:optional (group "root"))
   (sops-secret (key (list name))
-               (file (local-file "../secrets/secrets.yaml"))))
+               (file (local-file "../secrets/secrets.yaml"))
+               (group group)))
 
 (define %services-secrets
   (list (service sops-secrets-service-type
                  (sops-service-configuration
-                  (secrets (map secret '("dynv6-token" "duckdns-token")))))))
+                  (secrets (list (secret "dynv6-token")
+                                 (secret "duckdns-token")
+                                 (secret "mc-forwarding-secret" "minecraft")
+                                 (secret "mc-management-secret" "minecraft")))))))
 
 ;; monit refuses a config thats readable by others ∴ copy out of the store, 0700
 (define %services-monitoring
@@ -217,17 +248,11 @@
                                (one-shot? #t)
                                (documentation "Print the status checks on tty1 after boot.")
                                (start #~(make-forkexec-constructor
-                                         (list "/bin/sh" #$(local-file "boot-report.sh") #$%user))))))))
+                                         (list "/bin/sh" #$(local-file "boot-report.sh") #$%user #$(shared "minecraftPort")))))))))
 
-(define %services-minecraft (load "minecraft.scm"))
+(define %services-minecraft ((load "minecraft.scm") shared))
 (define %services-networks ((load "networks.scm") %user))
 (define %services-site ((load "site.scm") protocol-port))
-
-(define %services-dns
-  (list (service unbound-service-type)))
-
-(define %services-jobs
-  (list (service mcron-service-type)))
 
 (define %services-enabled
   (append %services-base
@@ -250,9 +275,16 @@
    (timezone "Europe/Amsterdam")
    (locale "en_US.utf8")
 
-   ;; purpur needs one fast core
-   (kernel-arguments (cons "cpufreq.default_governor=performance"
-                           %default-kernel-arguments))
+   ;; purpur needs one fast core. rest is hardening: zeroed + shuffled memory, no old vsyscall,
+   ;; unused network protocols off
+   (kernel-arguments (cons* "cpufreq.default_governor=performance"
+                            "init_on_alloc=1"
+                            "slab_nomerge"
+                            "page_alloc.shuffle=1"
+                            "randomize_kstack_offset=on"
+                            "vsyscall=none"
+                            "module_blacklist=dccp,sctp,rds,tipc"
+                            %default-kernel-arguments))
 
    (bootloader (bootloader-configuration
                 (bootloader (if %efi? grub-efi-bootloader grub-bootloader))
@@ -339,5 +371,17 @@
                                                                  ("net.ipv4.conf.all.send_redirects" . "0")
                                                                  ("net.ipv4.conf.default.send_redirects" . "0")
                                                                  ("net.ipv6.conf.all.accept_redirects" . "0")
-                                                                 ("net.ipv6.conf.default.accept_redirects" . "0"))
+                                                                 ("net.ipv6.conf.default.accept_redirects" . "0")
+                                                                 ("net.ipv4.conf.all.secure_redirects" . "0")
+                                                                 ("net.ipv4.conf.default.secure_redirects" . "0")
+                                                                 ("net.ipv4.conf.all.accept_source_route" . "0")
+                                                                 ("net.ipv4.conf.default.accept_source_route" . "0")
+                                                                 ("net.ipv6.conf.all.accept_source_route" . "-1")
+                                                                 ("net.ipv6.conf.default.accept_source_route" . "-1")
+                                                                 ("net.core.bpf_jit_harden" . "2")
+                                                                 ("fs.protected_fifos" . "2")
+                                                                 ("fs.protected_regular" . "2")
+                                                                 ;; bbr: better for players on bad connections (?)
+                                                                 ("net.core.default_qdisc" . "fq")
+                                                                 ("net.ipv4.tcp_congestion_control" . "bbr"))
                                                                %default-sysctl-settings)))))))))
