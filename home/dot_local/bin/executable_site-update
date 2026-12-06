@@ -1,5 +1,5 @@
 #!/bin/sh
-# server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet + ipfs.
+# server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet (+ ipfs, off).
 # first time: git clone --depth 1 git@github.com:DeanLemans/deanlemans.github.io.git ~/vault
 # a failing publish does not stop the other one, the exit status says if any failed
 set -eu
@@ -31,7 +31,8 @@ publish_ipfs() {
 }
 
 failed=0
-for publish in publish_gnunet publish_ipfs; do
+# ipfs is off (shepherd service ipfs not started): add publish_ipfs here to publish on it again
+for publish in publish_gnunet; do
 	"$publish" || { echo "$publish failed" >&2; failed=1; }
 done
 exit "$failed"

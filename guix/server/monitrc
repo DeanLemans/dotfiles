@@ -43,8 +43,6 @@ check process arti matching "arti proxy"
     group networks
 check process gnunet matching "gnunet-service-arm"
     group networks
-check process ipfs matching "ipfs daemon"
-    group networks
 check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
     group system
     if status != 0 then alert

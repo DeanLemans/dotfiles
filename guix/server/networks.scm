@@ -97,6 +97,8 @@
                       (list (shepherd-service
                              (provision '(ipfs))
                              (requirement '(networking user-processes user-homes))
+                             ;; off for now. on: sudo herd start ipfs, the monit check + site-update step are in git history
+                             (auto-start? #f)
                              (documentation "ipfs (kubo) as d1user.")
                              (start #~(make-forkexec-constructor
                                        (list #$@%low-priority "/bin/sh" "-c"
