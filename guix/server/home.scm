@@ -30,8 +30,45 @@
     (description "Official static musl release binary of zellij, without the web server.")
     (license license:expat)))
 
+;; not in guix. official static go builds
+(define lazygit
+  (package
+    (name "lazygit")
+    (version "0.67.0")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://github.com/jesseduffield/lazygit/releases/download/v"
+                                  version "/lazygit_" version "_linux_x86_64.tar.gz"))
+              (sha256
+               (base32 "11rzk91arl1lzqzihqrnlpy62hbs4501mnz62bs6gl6crrcb0iq3"))))
+    (build-system copy-build-system)
+    (arguments (list #:install-plan #~'(("lazygit" "bin/"))))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://github.com/jesseduffield/lazygit")
+    (synopsis "Terminal UI for git")
+    (description "Official static release binary of lazygit.")
+    (license license:expat)))
+
+(define duf
+  (package
+    (name "duf")
+    (version "0.9.1")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://github.com/muesli/duf/releases/download/v"
+                                  version "/duf_" version "_linux_x86_64.tar.gz"))
+              (sha256
+               (base32 "1rrdhd9z2l8xyfpr15180qnzl52dbrq69dmb75lybib2f0g8bpas"))))
+    (build-system copy-build-system)
+    (arguments (list #:install-plan #~'(("duf" "bin/"))))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://github.com/muesli/duf")
+    (synopsis "Disk usage utility")
+    (description "Official static release binary of duf.")
+    (license license:expat)))
+
 (define %home-packages
-  (cons zellij
+  (cons* zellij lazygit duf
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"
@@ -77,5 +114,6 @@
          (simple-service 'minecraft-env
                          home-environment-variables-service-type
                          '(("PURPUR_RAM" . "3G")
+                           ("ZELLIJ_SOCKET_DIR" . "$HOME/.cache/zellij-run")
                            ("MC_WORLD_DIR" . "/srv/minecraft"))))
    %base-home-services)))

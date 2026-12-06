@@ -1,7 +1,7 @@
 #!/bin/sh
 # runs as root from a shepherd timer. keeps the A record of both names on the
 # current public ipv4. each name is its own try, one failing doesnt skip the other
-# (status-check.sh compares what dns says vs the real ip, so a failure shows on login)
+# (monit checks that both names answer on the minecraft port, so a failure shows on login)
 # dynv6: ipv4. host = never an ipv6 address, ipv6=- keeps AAAA empty (the minipc has
 # no public ipv6 + dynv6 once filled in my main pcs)
 # tokens: /etc/dynv6-token + /etc/duckdns-token (root only, not in the repo)

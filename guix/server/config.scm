@@ -10,7 +10,7 @@
 ;; packages by job. only the ones in %packages-enabled get installed
 
 (define %packages-base
-  (specifications->packages '("btrfs-progs" "curl" "git" "smartmontools")))
+  (specifications->packages '("btrfs-progs" "curl" "git" "monit" "smartmontools")))
 
 (define %packages-backup
   (specifications->packages '("btrbk" "age")))
@@ -77,12 +77,25 @@
                  (sops-service-configuration
                   (secrets '())))))
 
-;; whats broken -> /var/lib/server-status/problems, fish shows it on login
+;; monit checks disk, services, ports + dns every 30s (guix/server/monitrc).
+;; `monit summary` shows it, fish prints it on login when smth is not ok.
+;; monit refuses a config thats readable by others ∴ copy out of the store, 0700
 (define %services-monitoring
-  (list (simple-service 'status-check shepherd-root-service-type
-                        (list (shepherd-timer '(status-check) "*/15 * * * *"
-                                              #~("/bin/sh" #$(local-file "status-check.sh"))
-                                              #:requirement '(user-processes))))))
+  (list (simple-service 'monit shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(monit))
+                               (requirement '(user-processes networking))
+                               (documentation "monit, see guix/server/monitrc.")
+                               (start #~(lambda _
+                                          (unless (file-exists? "/var/lib/monit")
+                                            (mkdir "/var/lib/monit"))
+                                          (copy-file #$(local-file "monitrc") "/var/lib/monit/monitrc")
+                                          (chmod "/var/lib/monit/monitrc" #o700)
+                                          ((make-forkexec-constructor
+                                            (list #$(file-append (specification->package "monit") "/bin/monit")
+                                                  "-I" "-c" "/var/lib/monit/monitrc")
+                                            #:log-file "/var/log/monit-daemon.log"))))
+                               (stop #~(make-kill-destructor)))))))
 
 ;; public ipv4 -> dynv6 zone, so players use the name when the ip changes
 (define %services-dns-update
@@ -128,6 +141,111 @@
                                          #:log-file "/var/log/diod.log"))
                                (stop #~(make-kill-destructor)))))))
 
+;; mc start as d1user at boot (zellij sessions, same as by hand). waits until both
+;; servers are up. no stop here: at shutdown java gets sigterm = clean save, `mc stop` before reboots is nicer
+;; mc + zellij come from chezmoi + guix home, so after a broken chezmoi this just fails + monit shows velocity down
+(define %services-minecraft
+  (list (simple-service 'minecraft shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(minecraft))
+                               (requirement '(networking user-processes user-homes guix-home-d1user))
+                               (one-shot? #t)
+                               (documentation "Start purpur + velocity (mc start) at boot.")
+                               (start #~(make-forkexec-constructor
+                                         (list "/bin/sh" "-c"
+                                               "mkdir -p \"$ZELLIJ_SOCKET_DIR\" && exec \"$HOME/.local/bin/mc\" start")
+                                         #:user "d1user" #:group "users"
+                                         #:directory "/home/d1user"
+                                         #:log-file "/var/log/minecraft.log"
+                                         #:environment-variables
+                                         (list "HOME=/home/d1user" "USER=d1user" "LOGNAME=d1user"
+                                               "PATH=/home/d1user/.guix-home/profile/bin:/run/current-system/profile/bin"
+                                               "PURPUR_RAM=3G" "MC_WORLD_DIR=/srv/minecraft"
+                                               "ZELLIJ_SOCKET_DIR=/home/d1user/.cache/zellij-run"))))))))
+
+;; the site on yggdrasil only for now (nftables): http quark 80, gemini gmid 1965,
+;; gopher geomyidae 70, finger inetd 79. content comes from the md converter (not
+;; written yet) into /srv/site/<protocol>, d1user needs to own /srv/site:
+;; sudo chown -R d1user:users /srv/site
+(define %services-site
+  (list (simple-service 'site-dirs activation-service-type
+                        #~(begin
+                            (use-modules (guix build utils))
+                            (for-each mkdir-p '("/srv/site/http" "/srv/site/gemini"
+                                                "/srv/site/gopher" "/srv/site/finger"))))
+        (simple-service 'site-servers shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(quark))
+                               (requirement '(networking user-processes))
+                               (documentation "http (quark), no tls.")
+                               (start #~(make-forkexec-constructor
+                                         (list #$(file-append (specification->package "quark") "/bin/quark")
+                                               "-p" "80" "-h" "::" "-u" "nobody" "-g" "nogroup"
+                                               "-d" "/srv/site/http")
+                                         #:log-file "/var/log/quark.log"))
+                               (stop #~(make-kill-destructor)))
+                              (shepherd-service
+                               (provision '(geomyidae))
+                               (requirement '(networking user-processes))
+                               (documentation "gopher (geomyidae).")
+                               (start #~(make-forkexec-constructor
+                                         (list #$(file-append (specification->package "geomyidae") "/bin/geomyidae")
+                                               "-d" "-b" "/srv/site/gopher" "-p" "70" "-o" "70"
+                                               "-u" "nobody" "-g" "nogroup")
+                                         #:log-file "/var/log/geomyidae.log"))
+                               (stop #~(make-kill-destructor)))
+                              ;; gemini needs tls: self signed cert, made once
+                              (shepherd-service
+                               (provision '(gmid))
+                               (requirement '(networking user-processes))
+                               (documentation "gemini (gmid), self signed cert in /var/lib/gmid.")
+                               (start #~(lambda _
+                                          (unless (file-exists? "/var/lib/gmid/cert.pem")
+                                            (unless (file-exists? "/var/lib/gmid")
+                                              (mkdir "/var/lib/gmid"))
+                                            (system* #$(file-append (specification->package "openssl") "/bin/openssl")
+                                                     "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
+                                                     "-subj" "/CN=localhost"
+                                                     "-keyout" "/var/lib/gmid/key.pem"
+                                                     "-out" "/var/lib/gmid/cert.pem"))
+                                          ((make-forkexec-constructor
+                                            (list #$(file-append (specification->package "gmid") "/bin/gmid")
+                                                  "-f" "-c" #$(plain-file "gmid.conf"
+                                                                          "user \"nobody\"
+server \"*\" {
+	listen on * port 1965
+	root \"/srv/site/gemini\"
+	cert \"/var/lib/gmid/cert.pem\"
+	key \"/var/lib/gmid/key.pem\"
+	auto index on
+}
+"))
+                                            #:log-file "/var/log/gmid.log"))))
+                               (stop #~(make-kill-destructor)))))
+        ;; finger: every request gets the plan file, nothing parsed from the client
+        (service inetd-service-type
+                 (inetd-configuration
+                  (entries (list (inetd-entry
+                                  (name "finger")
+                                  (socket-type 'stream)
+                                  (protocol "tcp6")
+                                  (wait? #f)
+                                  (user "nobody")
+                                  (program "/run/current-system/profile/bin/cat")
+                                  (arguments '("cat" "/srv/site/finger/plan")))))))))
+
+;; monit summary on tty1 once everything had time to start
+(define %services-boot-report
+  (list (simple-service 'boot-report shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(boot-report))
+                               (requirement '(user-processes))
+                               (one-shot? #t)
+                               (documentation "Print the status checks on tty1 after boot.")
+                               (start #~(make-forkexec-constructor
+                                         (list "/bin/sh" #$(local-file "boot-report.sh")
+                                               #$(file-append (specification->package "monit") "/bin/monit")))))))))
+
 (define %services-dns
   (list (service unbound-service-type)))
 
@@ -142,7 +260,10 @@
           %services-monitoring
           %services-dns-update
           %services-console
-          %services-files))
+          %services-files
+          %services-minecraft
+          %services-site
+          %services-boot-report))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))

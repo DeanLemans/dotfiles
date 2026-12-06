@@ -1,0 +1,49 @@
+# monit, run as root by config.scm (copied to /var/lib/monit/monitrc, monit wants 0700).
+# alert = only shows in `monit summary` + the log, no mail. checks every 30s
+set daemon 30
+set log /var/log/monit.log
+set pidfile /var/run/monit.pid
+set idfile /var/lib/monit/id
+set statefile /var/lib/monit/state
+set httpd port 2812
+    use address 127.0.0.1
+    allow localhost
+
+# disk
+check filesystem rootfs with path /
+    if space usage > 90% then alert
+check program smart-sda with path "/run/current-system/profile/sbin/smartctl -H /dev/sda"
+    if status != 0 then alert
+
+# system services
+check process sshd matching "sshd"
+check process yggdrasil matching "yggdrasil"
+check process ntpd matching "ntpd"
+check process elogind matching "elogind"
+check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
+    if status != 0 then alert
+
+# listening: minecraft velocity (public) + purpur (behind it), 9p, the site
+check host ssh with address 127.0.0.1
+    if failed port 22 then alert
+check host velocity with address 127.0.0.1
+    if failed port 25566 then alert
+check host purpur with address 127.0.0.1
+    if failed port 25565 then alert
+check host 9p with address 127.0.0.1
+    if failed port 564 then alert
+check host http with address 127.0.0.1
+    if failed port 80 then alert
+check host gopher with address 127.0.0.1
+    if failed port 70 then alert
+check host finger with address 127.0.0.1
+    if failed port 79 then alert
+check host gemini with address 127.0.0.1
+    if failed port 1965 then alert
+
+# what players use: name > public ip > modem forward (external 25565) > firewall > velocity.
+# needs the modem to loop traffic back to its own public ip
+check host dynv6 with address de-deanste-dean-mc.v6.rocks
+    if failed port 25565 then alert
+check host duckdns with address de-deanste-dean-mc.duckdns.org
+    if failed port 25565 then alert

@@ -22,6 +22,10 @@ purpur-server/**
 .local/bin/mc
 {{ end }}
 
+{{ if not (stat (joinPath .chezmoi.homeDir ".guix-home")) }}
+.monitrc
+{{ end }}
+
 {{ if stat (joinPath .chezmoi.homeDir ".guix-home") }}
 # guix home owns ~/.profile there
 .profile
