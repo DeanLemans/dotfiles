@@ -52,6 +52,8 @@ check program nftables with path "/run/current-system/profile/sbin/nft list rule
 check host ssh with address 127.0.0.1
     group system
     if failed port 22 then alert
+check process mc-watch matching "minecraft/mc-watch"
+    group minecraft
 check host velocity with address 127.0.0.1
     group minecraft
     if failed port 25566 then alert

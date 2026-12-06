@@ -223,6 +223,8 @@ server runs guix system now, all of it is in `guix/server/`. so the arch stuff i
 - login prints the table when smth is failing, tty1 prints `server-status` once after boot
 - shepherd disables a service that fails to start a few times in a row, and then `herd start` does nothing, so `sudo herd enable <name>` first. site services retry every 5 sec so probb wont happen anymore
 - `mc status|log|console|restart`. plugin jars are not in the repo
+- minecraft runs as its own user `minecraft` (files in `/home/minecraft`) so a bad plugin cant touch my account. `mc` switches to it on its own, `mc apply` puts the repo configs there (`server-apply` doesnt)
+- in game: `!status` + `!backup` in chat, `mc-watch.sh` answers only who asked
 
 **site**
 

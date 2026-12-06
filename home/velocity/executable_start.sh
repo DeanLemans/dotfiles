@@ -11,8 +11,8 @@ if ! command -v java >/dev/null 2>&1; then
 	echo "start.sh: no java (needs 25+)" >&2
 	exit 1
 fi
-# guix has no system libcrypto, geysers bedrock library wants one (link made by home.scm)
-[ ! -d "$HOME/.local/lib/openssl" ] || export LD_LIBRARY_PATH="$HOME/.local/lib/openssl"
+# guix has no system libcrypto, geysers bedrock library wants one (set in minecraft.scm)
+[ -z "${MC_OPENSSL_LIB:-}" ] || export LD_LIBRARY_PATH="$MC_OPENSSL_LIB"
 trap 'rm -f .stop; exit 0' INT TERM
 rm -f .stop
 

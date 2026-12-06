@@ -6,6 +6,26 @@
 # stop the other way round ∴ velocity kicks players first
 set -eu
 
+# guix server: the servers + their files belong to the user minecraft ∴ run the systems copy
+# of this script as them. `apply` is the one thing that runs as me
+if [ -f /etc/minecraft/mc ]; then
+	if [ "$(id -un)" = minecraft ]; then
+		. /etc/minecraft/env
+		mkdir -p "$ZELLIJ_SOCKET_DIR"
+		cd "$HOME"
+	elif [ "${1:-}" = apply ]; then
+		# repo configs (templates filled in) -> the servers, overwrites what changed there
+		archive=$(mktemp)
+		trap 'rm -f "$archive"' EXIT
+		MC_APPLY=1 chezmoi archive --format=tar "$HOME/purpur-server" "$HOME/velocity" > "$archive"
+		/run/privileged/bin/sudo -u minecraft tar -x -f - -C /home/minecraft < "$archive"
+		echo "configs applied, mc restart to load them"
+		exit 0
+	else
+		exec /run/privileged/bin/sudo -u minecraft /bin/sh /etc/minecraft/mc "$@"
+	fi
+fi
+
 PURPUR_DIR=$HOME/purpur-server
 VELOCITY_DIR=$HOME/velocity
 TIMEOUT=${MC_TIMEOUT:-300}   # seconds to wait for start/stop
@@ -250,12 +270,13 @@ usage: mc <command>
   status              whats running, plugins, datapacks + if they are up to date
   console <server>    open its console (leave with ctrl+o then d, NOT ctrl+c)
   log <server>        follow its log file
+  apply               guix server: repo configs -> the servers
   <server> = purpur or velocity
 USAGE
 }
 
 if ! command -v zellij >/dev/null 2>&1; then
-	echo "needs zellij: sudo pacman -S zellij (guix: in home.scm)" >&2
+	echo "needs zellij: sudo pacman -S zellij (guix: zellij.scm)" >&2
 	exit 1
 fi
 
@@ -270,8 +291,8 @@ case ${1:-} in
 		stop_server purpur "$PURPUR_DIR" purpur.jar
 		;;
 	restart)
-		"$0" stop
-		"$0" start
+		sh "$0" stop
+		sh "$0" start
 		;;
 	status)
 		print_status

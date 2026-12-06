@@ -22,6 +22,14 @@ purpur-server/**
 .local/bin/mc
 {{ end }}
 
+{{ if and (stat (joinPath .chezmoi.homeDir ".guix-home")) (ne (env "MC_APPLY") "1") }}
+# guix server: these belong to the user minecraft, `mc apply` puts them there
+velocity
+velocity/**
+purpur-server
+purpur-server/**
+{{ end }}
+
 {{ if not (stat (joinPath .chezmoi.homeDir ".guix-home")) }}
 .reticulum
 .reticulum/**

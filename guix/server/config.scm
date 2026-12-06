@@ -5,6 +5,7 @@
              (nongnu system linux-initrd)
              (nonguix transformations)
              (gnu packages shells)
+             (gnu packages admin)
              (guix packages)
              (sops secrets)
              (sops services sops))
@@ -93,7 +94,8 @@
   (specifications->packages '("fish")))
 
 (define %packages-minecraft
-  (specifications->packages '("openjdk@25")))
+  (cons (load "zellij.scm")
+        (specifications->packages '("openjdk@25" "jq" "unzip"))))
 
 (define %packages-networks
   (specifications->packages '("i2pd" "gnunet" "python-meshtastic")))
@@ -217,7 +219,7 @@
                                (start #~(make-forkexec-constructor
                                          (list "/bin/sh" #$(local-file "boot-report.sh") #$%user))))))))
 
-(define %services-minecraft ((load "minecraft.scm") %user))
+(define %services-minecraft (load "minecraft.scm"))
 (define %services-networks ((load "networks.scm") %user))
 (define %services-site ((load "site.scm") protocol-port))
 
@@ -289,12 +291,29 @@
                       '())
                   %base-file-systems))
 
-   (users (cons (user-account
-                  (name %user)
-                  (group "users")
-                  (shell (file-append fish "/bin/fish"))
-                  (supplementary-groups '("wheel" "netdev")))
-                %base-user-accounts))
+   (groups (cons (user-group (name "minecraft") (system? #t))
+                 %base-groups))
+
+   ;; minecraft runs the servers: a bad plugin only gets those, not my account
+   (users (cons* (user-account
+                   (name %user)
+                   (group "users")
+                   (shell (file-append fish "/bin/fish"))
+                   ;; minecraft: read its files
+                   (supplementary-groups '("wheel" "netdev" "minecraft")))
+                 (user-account
+                   (name "minecraft")
+                   (group "minecraft")
+                   (system? #t)
+                   (home-directory "/home/minecraft")
+                   (shell (file-append shadow "/sbin/nologin")))
+                 %base-user-accounts))
+
+   ;; mc runs itself as minecraft, without a password: thats less rights than i have
+   (sudoers-file (plain-file "sudoers"
+                             (string-append "root ALL=(ALL) ALL\n"
+                                            "%wheel ALL=ALL\n"
+                                            %user " ALL=(minecraft) NOPASSWD: ALL\n")))
 
    (packages (append %packages-enabled
                      %base-packages))

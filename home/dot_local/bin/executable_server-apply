@@ -9,7 +9,7 @@ arti_before=$("$HOME/.local/bin/arti" --version 2>/dev/null || true)
 "$HOME/.local/bin/install-arti"
 sudo guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm"
 
-services="monit nftables"
+services="monit nftables diod mc-watch"
 for service in $(sed -n "s/^[' (]*\\([a-z]*\\) [0-9][0-9]* .*/\\1/p" "$repo/guix/server/protocols.scm" | grep -vx nncp); do
 	services="$services $service"
 done
