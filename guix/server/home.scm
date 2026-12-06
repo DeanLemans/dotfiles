@@ -99,7 +99,10 @@
  (packages %home-packages)
  (services
   (append
-   (list (simple-service 'nnn-files
+   (list (simple-service 'velocity-libcrypto
+                         home-files-service-type
+                         `((".local/lib/openssl" ,(file-append (specification->package "openssl") "/lib"))))
+         (simple-service 'nnn-files
                          home-xdg-configuration-files-service-type
                          `(("nnn/plugins" ,%nnn-plugins)
                            ("fish/functions/n.fish" ,(file-append %nnn-quitcd "/quitcd.fish"))))
