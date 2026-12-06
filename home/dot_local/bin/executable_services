@@ -1,0 +1,10 @@
+#!/bin/sh
+# server: what is running. no argument = monit's table, `services networks` (or protocols, minecraft,
+# system) = one group, `services herd` = every shepherd service, `services log <name>` = follow its log
+monitrc=/var/lib/monit/monitrc
+case ${1:-} in
+	'') exec sudo monit -c "$monitrc" summary ;;
+	herd) exec sudo herd status ;;
+	log) exec sudo tail -n 50 -f "/var/log/${2:?usage: services log <name>}.log" ;;
+	*) exec sudo monit -c "$monitrc" -g "$1" summary ;;
+esac

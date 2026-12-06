@@ -36,13 +36,18 @@ start_server() { # name dir jar
 	until server_is_up "$2"; do
 		# java needs a moment to show up as a process
 		if [ "$i" -ge 10 ] && ! server_process_running "$3"; then
-			echo "$1 died while starting, see: mc log $1"
+			echo "$1 died while starting, last log lines:"
+			tail -n 5 "$2/logs/latest.log"
 			exit 1
 		fi
 		i=$((i + 1))
 		if [ "$i" -ge "$TIMEOUT" ]; then
-			echo "$1 not up after ${TIMEOUT}s, see: mc console $1"
+			echo "$1 not up after ${TIMEOUT}s, last log lines:"
+			tail -n 5 "$2/logs/latest.log"
 			exit 1
+		fi
+		if [ $((i % 15)) -eq 0 ]; then
+			echo "  $1 still starting (${i}s), mc log $1 shows what its doing"
 		fi
 		sleep 1
 	done

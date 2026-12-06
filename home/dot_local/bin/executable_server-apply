@@ -1,9 +1,10 @@
 #!/bin/sh
-# server: pull the repo, reconfigure, then restart what a reconfigure leaves running with the old config.
+# server: pull the repo, install the scripts, reconfigure, then restart what a reconfigure leaves running with the old config.
 # shepherd disables a service after repeated failed starts ∴ enable first. site services = protocols.scm
 set -eu
 repo=$HOME/.local/share/chezmoi
 git -C "$repo" pull --ff-only
+chezmoi apply "$HOME/.local/bin"
 arti_before=$("$HOME/.local/bin/arti" --version 2>/dev/null || true)
 "$HOME/.local/bin/install-arti"
 sudo guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm"

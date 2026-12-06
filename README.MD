@@ -199,6 +199,56 @@ chezmoi apply
 
 ---
 
+## Server (guix)
+
+the server runs guix system now, all of it in `guix/server/`. the arch stuff in the section above (tmux, ufw, pacman, tor torrc) is old, `mc` runs in zellij + the firewall is nftables
+
+**files**
+
+- `config.scm`: the system. top block = whatever differs per machine (user, host name, disks, boot, smart device, lan subnet, main pc address). change it there, nowhere else
+- `protocols.scm`: every site port. services, firewall + monit checks get made from it ∴ a port exists once, same port twice = error. `nftables.conf` + `monitrc` are templates for that (`@NAME@`)
+- `site.scm`, `networks.scm`, `minecraft.scm`: the services by job. `home.scm`: user packages
+- `channels.scm`: pinned guix + nonguix + sops-guix. `guix/update-channels.sh` makes a new pin, read the diff before reconfigure
+- `guix/check.sh`: syntax check of every scm + sh file, takes seconds. a reconfigure takes minutes and only shows eval errors at the end, idc to wait for that
+
+**changing smth**
+
+1. edit on main, `guix/check.sh`, commit, push
+2. on the server `server-apply`: pull, installs the scripts, install-arti, reconfigure, restarts what a reconfigure leaves on the old config
+3. smth that got new names needs a reboot, shepherd cant swap those while running
+
+**looking at it**
+
+- `services` = monit table. `services networks` (or protocols, minecraft, system) = one group, `services herd` = every shepherd service, `services log <name>` = its log
+- login prints the table when smth is failing, tty1 prints it once after boot
+- shepherd disables a service that fails to start a few times in a row, then `herd start` does nothing -> `sudo herd enable <name>` first. site services retry every 5 sec so probb wont happen anymore
+- `mc status|log|console|plugins|restart`. plugin jars are not in the repo
+
+**site**
+
+- `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts the html on gnunet
+- ipfs is off bc 240mb ram for nothing. back on = `sudo herd start ipfs` + `publish_ipfs` in the loop of `site-update`
+- converter is `site/`: sh + awk + lowdown, no pandoc
+
+**secrets**
+
+- `sops guix/secrets/secrets.yaml`, recipient in `.sops.yaml` (post-quantum age key, same key on main + `/root/.config/sops/age/keys.txt` on the server)
+- in there for now: dynv6 + duckdns token
+- not yet: yggdrasil key, ssh host keys, velocity secret. didnt want to break remote access on a guess
+- by hand till then: yggdrasil key, onion + i2p keys (`~/.local/share/arti`, `/var/lib/i2pd`), gnunet + nncp keys, the world, hyperzonelogin db. all in the backup
+
+**new machine**
+
+1. boot the guix image, `sh guix/server/format-disk.sh /dev/sdX` (erases it, makes the layout config.scm wants), `guix system init` with the pinned channels
+2. `sudo passwd root`, age key in `/root/.config/sops/age/keys.txt`
+3. clone the vault: `git clone git@github.com:DeanLemans/deanlemans.github.io.git ~/vault`, then `sudo chown -R <user>:users /srv/site`
+4. `install-arti` (server-apply does it), `nncp-cfgnew > ~/.config/nncp.hjson` if i want nncp
+5. copy the by hand things from the backup
+
+not tested on a brand new machine either, format-disk.sh especially
+
+---
+
 ## New machine (not tested on a brand new machine yet, cant be bothered)
 
 - [ ] install chezmoi

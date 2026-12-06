@@ -6,8 +6,20 @@
              (nonguix transformations)
              (gnu packages shells)
              (guix packages)
+             (sops secrets)
              (sops services sops))
 (use-service-modules desktop dns guix linux mcron networking shepherd ssh sysctl)
+
+;; this machine: what differs between boxes, change it here and nowhere else
+(define %user "d1user")
+(define %host-name "D1host")
+(define %disk-label "guix")               ; btrfs with the subvolumes rootfs, home, world, tmp
+(define %efi? #t)                         ; #f = bios
+(define %efi-label "EFI")                 ; only for efi
+(define %boot-target "/boot/efi")         ; efi: the mount point. bios: the disk, e.g. "/dev/sda"
+(define %smart-device "/dev/sda")         ; monit checks its smart status
+(define %lan-subnet "192.168.178.0/24")   ; may ssh in
+(define %main-pc-yggdrasil "202:fef6:236d:c7b:4f56:66e3:a73a:f81b") ; may ssh in + use 9p, netcat, minecraft
 
 ;; site ports (protocols.scm): same port twice = error
 (define %protocols (load "protocols.scm"))
@@ -47,14 +59,17 @@
 (define %nftables-ruleset
   (file-with-substitutions
    "nftables.conf" (local-file "nftables.conf")
-   (list (cons "@SITE_RULES@"
+   (list (cons "@LAN_SUBNET@" %lan-subnet)
+         (cons "@MAIN_PC@" %main-pc-yggdrasil)
+         (cons "@SITE_RULES@"
                (string-append "ip6 saddr 200::/7 tcp dport { " (protocol-ports 'tcp) " } accept\n"
                               "    ip6 saddr 200::/7 udp dport { " (protocol-ports 'udp) " } accept")))))
 
 (define %monitrc
   (file-with-substitutions
    "monitrc" (local-file "monitrc")
-   (list (cons "@PROTOCOL_CHECKS@"
+   (list (cons "@SMART_DEVICE@" %smart-device)
+         (cons "@PROTOCOL_CHECKS@"
                (apply string-append
                       (filter-map
                        (lambda (entry)
@@ -128,14 +143,19 @@
 
 (define %services-home
   (list (service guix-home-service-type
-                 `(("d1user" ,(load "home.scm"))))))
+                 `((,%user ,(load "home.scm"))))))
 
 ;; decrypted to /run/secrets at boot. age key in /root/.config/sops/age/keys.txt
-;; (same key as main pc), encrypted files in guix/secrets/, recipients in .sops.yaml
+;; (same key as main pc), encrypted file guix/secrets/secrets.yaml (sops guix/secrets/secrets.yaml),
+;; recipients in .sops.yaml. a missing file stops the reconfigure
+(define (secret name)
+  (sops-secret (key (list name))
+               (file (local-file "../secrets/secrets.yaml"))))
+
 (define %services-secrets
   (list (service sops-secrets-service-type
                  (sops-service-configuration
-                  (secrets '())))))
+                  (secrets (map secret '("dynv6-token" "duckdns-token")))))))
 
 ;; monit refuses a config thats readable by others ∴ copy out of the store, 0700
 (define %services-monitoring
@@ -169,7 +189,7 @@
   (list (simple-service 'dns-update shepherd-root-service-type
                         (list (shepherd-timer '(dns-update) "*/5 * * * *"
                                               #~("/bin/sh" #$(local-file "dns-update.sh"))
-                                              #:requirement '(networking user-processes))))))
+                                              #:requirement '(networking user-processes sops-secrets))))))
 
 ;; always #t, a failed fastfetch must not block the console login
 (define %services-console
@@ -198,8 +218,8 @@
                                          (list "/bin/sh" #$(local-file "boot-report.sh")
                                                #$(file-append (specification->package "monit") "/bin/monit")))))))))
 
-(define %services-minecraft (load "minecraft.scm"))
-(define %services-networks (load "networks.scm"))
+(define %services-minecraft ((load "minecraft.scm") %user))
+(define %services-networks ((load "networks.scm") %user))
 (define %services-site ((load "site.scm") protocol-port))
 
 (define %services-dns
@@ -225,7 +245,7 @@
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
  (operating-system
-   (host-name "D1host")
+   (host-name %host-name)
    (timezone "Europe/Amsterdam")
    (locale "en_US.utf8")
 
@@ -234,43 +254,44 @@
                            %default-kernel-arguments))
 
    (bootloader (bootloader-configuration
-                (bootloader grub-efi-bootloader)
-                (targets '("/boot/efi"))))
+                (bootloader (if %efi? grub-efi-bootloader grub-bootloader))
+                (targets (list %boot-target))))
 
-   ;; btrfs label guix: rootfs (/), rootfs/gnu/store (nested, no mount needed),
-   ;; home, world, tmp. no compression
+   ;; rootfs (/), rootfs/gnu/store (nested, no mount needed), home, world, tmp. no compression
    (file-systems (append
                   (list (file-system
                           (mount-point "/")
-                          (device (file-system-label "guix"))
+                          (device (file-system-label %disk-label))
                           (type "btrfs")
                           (options "subvol=rootfs"))
                         (file-system
                           (mount-point "/home")
-                          (device (file-system-label "guix"))
+                          (device (file-system-label %disk-label))
                           (type "btrfs")
                           (options "subvol=home"))
                         (file-system
                           (mount-point "/srv/minecraft")
-                          (device (file-system-label "guix"))
+                          (device (file-system-label %disk-label))
                           (type "btrfs")
                           (options "subvol=world"))
                         ;; on disk not tmpfs: guix builds in /tmp + minecraft = out of ram.
                         ;; no noexec, breaks guix builds
                         (file-system
                           (mount-point "/tmp")
-                          (device (file-system-label "guix"))
+                          (device (file-system-label %disk-label))
                           (type "btrfs")
                           (options "subvol=tmp")
-                          (flags '(no-suid no-dev)))
-                        (file-system
-                          (mount-point "/boot/efi")
-                          (device (file-system-label "EFI"))
-                          (type "vfat")))
+                          (flags '(no-suid no-dev))))
+                  (if %efi?
+                      (list (file-system
+                              (mount-point %boot-target)
+                              (device (file-system-label %efi-label))
+                              (type "vfat")))
+                      '())
                   %base-file-systems))
 
    (users (cons (user-account
-                  (name "d1user")
+                  (name %user)
                   (group "users")
                   (shell (file-append fish "/bin/fish"))
                   (supplementary-groups '("wheel" "netdev")))

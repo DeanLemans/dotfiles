@@ -1,5 +1,5 @@
 ;; the site on every protocol, ports from protocols.scm. a procedure: (protocol-port name) > the services
-;; site-update writes /srv/site/<protocol>, d1user needs to own it: sudo chown -R d1user:users /srv/site
+;; site-update writes /srv/site/<protocol>, the server user needs to own it: sudo chown -R <user>:users /srv/site
 (use-modules (gnu)
              (guix packages))
 (use-service-modules networking shepherd)
@@ -30,6 +30,7 @@
        (provision (list name))
        (requirement '(networking user-processes smolnet-tls))
        (documentation (format #f "~a on tls ~a (socat)" name port))
+       (respawn-delay 5)
        (start #~(make-forkexec-constructor
                  (list #$@%low-priority #$(file-append (specification->package "socat") "/bin/socat")
                        #$(format #f "OPENSSL-LISTEN:~a,pf=ip6,reuseaddr,fork,cert=/var/lib/smolnet-tls/cert.pem,key=/var/lib/smolnet-tls/key.pem,verify=0" port)
@@ -53,6 +54,7 @@
            (provision '(http quark))
            (requirement '(networking user-processes))
            (documentation "http (quark), no tls.")
+           (respawn-delay 5)
            (start #~(make-forkexec-constructor
                      (list #$@%low-priority #$(file-append (specification->package "quark") "/bin/quark")
                            "-p" #$(port-string 'http) "-h" "::" "-u" "nobody" "-g" "nogroup"
@@ -63,6 +65,7 @@
            (provision '(gopher geomyidae))
            (requirement '(networking user-processes))
            (documentation "gopher (geomyidae).")
+           (respawn-delay 5)
            (start #~(make-forkexec-constructor
                      (list #$@%low-priority #$(file-append (specification->package "geomyidae") "/bin/geomyidae")
                            "-d" "-e" "-b" "/srv/site/gopher"
@@ -74,6 +77,7 @@
            (provision '(gemini gmid))
            (requirement '(networking user-processes))
            (documentation "gemini (gmid), self signed cert in /var/lib/gmid.")
+           (respawn-delay 5)
            (start #~(lambda _
                       (unless (file-exists? "/var/lib/gmid/cert.pem")
                         (unless (file-exists? "/var/lib/gmid")
@@ -134,6 +138,7 @@ server \"*\" {
            (provision '(guppy))
            (requirement '(networking user-processes))
            (documentation "guppy (udp), chroots into /srv/site/gemini + drops to nobody.")
+           (respawn-delay 5)
            (start #~(make-forkexec-constructor
                      (list #$@%low-priority #$(file-append %guppys "/bin/guppys"))
                      #:directory "/srv/site/gemini"

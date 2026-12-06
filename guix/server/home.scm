@@ -1,4 +1,4 @@
-;; d1user home: user packages, nnn, zellij. deployed by config.scm (guix-home-service-type)
+;; the server users home: user packages, nnn, zellij. deployed by config.scm (guix-home-service-type)
 ;; rest of the user config (fish ETC) stays in chezmoi
 (use-modules (gnu)
              (gnu home)

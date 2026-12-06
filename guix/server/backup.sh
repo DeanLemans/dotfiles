@@ -3,7 +3,7 @@
 # btrbk.conf), then the newest snapshot of each subvolume goes as a full btrfs
 # send stream > zstd > age (post-quantum, backup-recipient.txt) into /var/backups.
 # encrypted before it leaves the server, the private key is only on my main pc
-# fetch: scp -r d1user@<server>:/var/backups/ . ; restore:
+# fetch: scp -r <user>@<server>:/var/backups/ . ; restore:
 #   age -d -i ~/.config/age/backup.key f.age | zstd -d | btrfs receive <dir>
 set -eu
 PATH=/run/current-system/profile/bin:/run/current-system/profile/sbin
@@ -30,7 +30,7 @@ for entry in home:/home/.snapshots world:/srv/minecraft/.snapshots; do
 	zstd -q -f -o "$work/$name.zst" "$work/$name.stream"
 	age -R "$recipient" -o "$file.new" "$work/$name.zst"
 	rm -f "$work/$name.stream" "$work/$name.zst"
-	# only encrypted data is readable by others, so the main pc can fetch it as d1user
+	# only encrypted data is readable by others, so the main pc can fetch it as the server user
 	chmod 644 "$file.new"
 	mv "$file.new" "$file"
 
