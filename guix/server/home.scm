@@ -67,11 +67,12 @@
     (description "Official static release binary of duf.")
     (license license:expat)))
 
-;; the user side of the networks: nomadnet tui (reticulum), gnunet cli. daemons in config.scm
+;; the user side of the networks: nomadnet tui (reticulum), nncp commands, gnunet cli. daemons in config.scm
 (define %nomadnet (load "reticulum.scm"))
+(define %nncp (load "nncp.scm"))
 
 (define %home-packages
-  (cons* zellij lazygit duf %nomadnet
+  (cons* zellij lazygit duf %nomadnet %nncp
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"

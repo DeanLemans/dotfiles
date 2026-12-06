@@ -189,9 +189,11 @@
 ;; more small internet protocols, all serve the gemtext tree (/srv/site/gemini), yggdrasil only (nftables).
 ;; plain tcp (shepherd does the sockets, the script runs as nobody per connection): mercury 1958, text 1961,
 ;; scorpion 1517. tls (socat in front of a script, own self signed cert): scroll 5699, molerat 2693,
-;; gophers 7070 (tls in front of geomyidae). udp: guppy 6775 (guppy.scm). not done: titan (gmid has no
+;; gophers 7070 (tls in front of geomyidae). udp: guppy 6775 (guppy.scm). nncp-daemon 5400 (own keys,
+;; see the nncp service). not done: titan (gmid has no
 ;; upload side), terse (no spec found), fsp (not in guix)
 (define %guppys (load "guppy.scm"))
+(define %nncp (load "nncp.scm"))
 (define %smolnet-lib (local-file "smolnet-lib.sh"))
 
 (define (inetd-service name port command)
@@ -254,6 +256,21 @@
                               (tls-service 'scroll 5699 (script-address (local-file "scroll.sh")))
                               (tls-service 'molerat 2693 (script-address (local-file "molerat.sh")))
                               (tls-service 'gophers 7070 #~"TCP:127.0.0.1:70")
+                              ;; needs ~/.config/nncp.hjson = keys, made by hand ∴ not started at boot:
+                              ;; nncp-cfgnew > ~/.config/nncp.hjson, add the neighbours, sudo herd start nncp
+                              (shepherd-service
+                               (provision '(nncp))
+                               (requirement '(networking user-processes user-homes))
+                               (auto-start? #f)
+                               (documentation "nncp-daemon (tcp 5400) as d1user.")
+                               (start #~(make-forkexec-constructor
+                                         (list #$(file-append %nncp "/bin/nncp-daemon")
+                                               "-cfg" "/home/d1user/.config/nncp.hjson")
+                                         #:user "d1user" #:group "users"
+                                         #:directory "/home/d1user"
+                                         #:environment-variables '#$%networks-env
+                                         #:log-file "/var/log/nncp.log"))
+                               (stop #~(make-kill-destructor)))
                               (shepherd-service
                                (provision '(guppy))
                                (requirement '(networking user-processes))
