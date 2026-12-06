@@ -153,10 +153,9 @@ usage: mc <command>
   start               start purpur, wait till its up, then velocity
   stop                stop velocity, then purpur (saves the world)
   restart             stop + start
-  status              whats running
+  status              whats running, plugins + enabled datapacks
   console <server>    open its console (leave with ctrl+o then d, NOT ctrl+c)
   log <server>        follow its log file
-  plugins             installed plugins of both servers + enabled datapacks
   updates             newer purpur build / plugins for this minecraft version
   <server> = purpur or velocity
 USAGE
@@ -183,8 +182,7 @@ case ${1:-} in
 	status)
 		print_server_status purpur "$PURPUR_DIR" purpur.jar
 		print_server_status velocity "$VELOCITY_DIR" velocity.jar
-		;;
-	plugins)
+		echo
 		print_plugins purpur "$PURPUR_DIR"
 		print_plugins velocity "$VELOCITY_DIR"
 		print_datapacks

@@ -15,8 +15,6 @@ case ${1:-} in
 		fi
 		echo
 		"$HOME/.local/bin/mc" status
-		echo
-		"$HOME/.local/bin/mc" plugins
 		;;
 	herd) exec sudo herd status ;;
 	log) exec sudo tail -n 50 -f "/var/log/${2:?usage: server-status log <name>}.log" ;;
