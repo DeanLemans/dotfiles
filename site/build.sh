@@ -112,6 +112,7 @@ done
 # pass 2: convert
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+: > "$work/assets"
 notes | while IFS= read -r file; do
 	page=$(page_of "$file")
 	dir=$(dirname "${file#"$content"/}")
@@ -121,7 +122,7 @@ notes | while IFS= read -r file; do
 		mkdir -p "$out/$tree/$(dirname "$page")"
 	done
 
-	awk -v ext=html -v srcdir="$dir" -v published="$published" -f "$here/prepare.awk" "$file" |
+	awk -v ext=html -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
 		lowdown -Thtml --html-no-skiphtml --html-no-escapehtml > "$work/body.html"
 	awk -v current="$page" -f "$here/explorer.awk" "$pages" > "$work/explorer.html"
 	html_page "$title" "$(meta "$file" created)" "$(meta "$file" modified)" "$(meta "$file" description)" \
@@ -129,9 +130,30 @@ notes | while IFS= read -r file; do
 
 	{
 		printf '# %s\n\n' "$title"
-		awk -v ext=gmi -v srcdir="$dir" -v published="$published" -f "$here/prepare.awk" "$file" |
+		awk -v ext=gmi -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
 			lowdown -Tgemini --gemini-link-noref
 	} > "$out/gemini/$page.gmi"
 
 	awk -f "$here/gph.awk" "$out/gemini/$page.gmi" > "$out/gopher/$page.gph"
 done
+
+# pass 3: the images the notes use. one copy, hard linked into every tree (each server is
+# chroot'd in its own). a referenced image that is not in the vault is an error
+find "$content" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \
+	-o -iname '*.gif' -o -iname '*.svg' -o -iname '*.avif' \) \
+	-not -path '*/.*' -not -path '*/private/*' -not -path '*/templates/*' \
+	-not -path '*/Plugin data/*' -not -path '*/@Plugin sync data*' |
+	while IFS= read -r file; do
+		printf '/%s\t%s\n' "$(slug "${file#"$content"/}")" "$file"
+	done > "$work/images.map"
+tab=$(printf '\t')
+sort -u "$work/assets" |
+	awk -F"$tab" 'NR == FNR { source[$1] = $2; next } $0 in source { print $0 "\t" source[$0]; next } { print "missing image " $0 > "/dev/stderr" }' "$work/images.map" - |
+	while IFS=$tab read -r key file; do
+		for tree in http gemini gopher; do
+			mkdir -p "$out/$tree$(dirname "$key")"
+		done
+		cp "$file" "$out/http$key"
+		ln -f "$out/http$key" "$out/gemini$key"
+		ln -f "$out/http$key" "$out/gopher$key"
+	done

@@ -14,6 +14,10 @@ pre { info($0); next }
 	if (url ~ /^[a-z][a-z0-9+.-]*:/) {
 		print "[h|" text "|URL:" url "|server|port]"
 	} else {
+		if (url ~ /\.(png|jpe?g|webp|gif|svg|avif)$/) {
+			print "[I|" text "|" url "|server|port]"
+			next
+		}
 		sub(/\.gmi$/, ".gph", url)
 		print "[1|" text "|" url "|server|port]"
 	}

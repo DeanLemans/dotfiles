@@ -1,8 +1,10 @@
 # obsidian note > plain markdown for lowdown. POSIX awk.
-#   awk -v ext=html|gmi -v srcdir=<dir of the note below the content root> -v published=<file> -f prepare.awk note.md
+#   awk -v ext=html|gmi -v srcdir=<dir of the note below the content root> -v published=<file> \
+#       -v assets=<file> -f prepare.awk note.md
 # drops the frontmatter + the first h1 (title comes from the frontmatter), callouts become a bold
-# title line, wikilinks + embeds + local images become text, links to notes get the absolute site
-# path (slug = same as build.sh) or just their text when that note does not exist
+# title line, wikilinks + embeds become text, links to notes get the absolute site path (slug = same
+# as build.sh) or just their text when that note does not exist. local images get their site path
+# and are appended to the assets file (build.sh copies those files)
 function slug(s) {
 	s = tolower(s)
 	gsub(/ /, "-", s)
@@ -33,6 +35,33 @@ function resolve(target,    path, n, parts, i, count, stack, out) {
 	return slug(out)
 }
 
+function isimage(path) {
+	return tolower(path) ~ /\.(png|jpe?g|webp|gif|svg|avif)$/
+}
+
+function assetpath(target,    key) {
+	key = resolve(target)
+	print key >> assets
+	return key
+}
+
+# <img src="..."> in raw html
+function srcs(line,    out, start, length_, value) {
+	out = ""
+	while (match(line, /src="[^"]*"/)) {
+		start = RSTART
+		length_ = RLENGTH
+		value = substr(line, start + 5, length_ - 6)
+		out = out substr(line, 1, start - 1)
+		if (value !~ /^[a-z][a-z0-9+.-]*:/ && isimage(value))
+			out = out "src=\"" assetpath(value) "\""
+		else
+			out = out substr(line, start, length_)
+		line = substr(line, start + length_)
+	}
+	return out line
+}
+
 function convert(link,    image, text, target, key) {
 	image = (substr(link, 1, 1) == "!")
 	if (image) link = substr(link, 2)
@@ -42,6 +71,8 @@ function convert(link,    image, text, target, key) {
 	sub(/^</, "", target)
 	sub(/>$/, "", target)
 	if (target ~ /^[a-z][a-z0-9+.-]*:/) return (image ? "!" : "") link
+	if (image && target !~ /^[a-z][a-z0-9+.-]*:/ && isimage(target))
+		return "![" text "](" assetpath(target) ")"
 	if (image || target ~ /^#/) return text
 	if (target ~ /\.md(#.*)?$/) {
 		key = resolve(target)
@@ -94,6 +125,7 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 
 {
 	line = rewrite(wikilinks($0))
+	if (ext == "html") line = srcs(line)
 	if (match(line, /^> *\[![A-Za-z]+\][+-]?/)) {
 		head = substr(line, RSTART, RLENGTH)
 		title = substr(line, RLENGTH + 1)

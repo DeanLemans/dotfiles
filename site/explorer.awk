@@ -66,6 +66,8 @@ function emit(parent,    n, i, j, order, key, node, tmp, open) {
 BEGIN { FS = "\t" }
 {
 	n = split($1, seg, "/")
+	# static_files = attachments, not for browsing
+	for (i = 1; i <= n; i++) if (seg[i] == "static_files") next
 	split($3, rawseg, "/")
 	parent = ""
 	for (i = 1; i < n; i++) {
