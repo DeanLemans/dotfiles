@@ -300,7 +300,7 @@
                                           ((make-forkexec-constructor
                                             (list #$(file-append (specification->package "gmid") "/bin/gmid")
                                                   "-f" "-c" #$(plain-file "gmid.conf"
-                                                                          ";; chroot defaults to the home of user = /nonexistent for nobody. paths are relative to it, cert + key not
+                                                                          "# chroot defaults to the home of user = /nonexistent for nobody. paths are relative to it, cert + key not
 user \"nobody\"
 chroot \"/srv/site/gemini\"
 server \"*\" {

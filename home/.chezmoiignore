@@ -23,7 +23,6 @@ purpur-server/**
 {{ end }}
 
 {{ if not (stat (joinPath .chezmoi.homeDir ".guix-home")) }}
-.monitrc
 .reticulum
 .reticulum/**
 .config/gnunet.conf
