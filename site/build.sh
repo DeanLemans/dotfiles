@@ -1,6 +1,7 @@
 #!/bin/sh
 # site/build.sh <content dir> <out dir>
-# obsidian vault > one tree per protocol, every note (publish: is ignored).
+# obsidian vault > one tree per protocol, only notes with `publish: true` (also "true", same as
+# quartz explicit-publish). links to anything else become plain text, images only when used.
 #   out/http    html: lowdown + the page template below (microformats + ARIA, no js),
 #               with the explorer tree on the left (explorer.awk) + footer.html
 #   out/gemini  gemtext (lowdown), also served by nex + spartan
@@ -12,10 +13,17 @@ out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 sitename="Dean's amazing site"
 
-# same ignorePatterns as quartz.config.yaml: vault internals are not content
+is_published() {
+	sed -n '2,/^---$/p' "$1" | grep -q "^publish: *[\"']\{0,1\}true[\"']\{0,1\} *\$"
+}
+
+# the published notes. same ignorePatterns as quartz.config.yaml: vault internals are not content
 notes() {
 	find "$content" -name '*.md' -not -path '*/.*' -not -path '*/private/*' -not -path '*/templates/*' \
-		-not -path '*/Plugin data/*' -not -path '*/@Plugin sync data*'
+		-not -path '*/Plugin data/*' -not -path '*/@Plugin sync data*' |
+		while IFS= read -r file; do
+			is_published "$file" && echo "$file"
+		done
 }
 
 slug() { printf '%s' "$1" | tr 'A-Z ' 'a-z-' | tr -cd 'a-z0-9._/-'; }
@@ -189,7 +197,7 @@ find "$content" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -
 	done > "$work/images.map"
 tab=$(printf '\t')
 sort -u "$work/assets" |
-	awk -F"$tab" 'NR == FNR { source[$1] = $2; next } $0 in source { print $0 "\t" source[$0]; next } { print "missing image " $0 > "/dev/stderr" }' "$work/images.map" - |
+	awk -F"$tab" 'FILENAME == ARGV[1] { source[$1] = $2; next } $0 in source { print $0 "\t" source[$0]; next } { print "missing image " $0 > "/dev/stderr" }' "$work/images.map" - |
 	while IFS=$tab read -r key file; do
 		for tree in http gemini gopher; do
 			mkdir -p "$out/$tree$(dirname "$key")"
