@@ -1,7 +1,7 @@
 #!/bin/sh
 # new pin in channels.scm: latest guix + nonguix combo nonguix cuirass evaluated
 # (∴ no compiling from source bc ci is behind) + latest sops-guix commit.
-# check w/ git diff before reconfigure
+# then syntax check + lazygit to look at the diff before commit
 set -eu
 cd "$(dirname "$0")"
 
@@ -24,3 +24,7 @@ $nonguix
           (openpgp-fingerprint
            "8D10 60B9 6BB8 292E 829B  7249 AED4 1CC1 93B7 01E2"))))))
 EOF
+
+./check.sh
+cd ..
+exec lazygit

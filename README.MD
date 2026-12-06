@@ -222,7 +222,7 @@ server runs guix system now, all of it is in `guix/server/`. so the arch stuff i
 - `server-status` = monit table + mc status + plugins. `server-status networks` (or protocols, minecraft, system) is just one group, `server-status herd` is every shepherd service, `server-status log <name>` is its log
 - login prints the table when smth is failing, tty1 prints `server-status` once after boot
 - shepherd disables a service that fails to start a few times in a row, and then `herd start` does nothing, so `sudo herd enable <name>` first. site services retry every 5 sec so probb wont happen anymore
-- `mc status|log|console|updates|restart`. plugin jars are not in the repo
+- `mc status|log|console|restart`. plugin jars are not in the repo
 
 **site**
 

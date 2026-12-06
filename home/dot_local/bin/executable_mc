@@ -96,55 +96,81 @@ print_server_status() { # name dir jar
 	printf '%-9s %s\n' "$1" "$s"
 }
 
-print_plugins() { # name dir
+# purpur version + build, from "Loading Purpur 26.3-2661-..." in the newest log that has it
+purpur_version() {
+	for log in $(ls -t "$PURPUR_DIR"/logs/* 2>/dev/null); do
+		found=$(zcat -f "$log" | sed -n 's/.*Loading Purpur \([^-]*\)-\([0-9]*\)-.*/\1 \2/p' | tail -n 1)
+		if [ -n "$found" ]; then
+			echo "$found"
+			return
+		fi
+	done
+}
+
+# lists the files + asks modrinth about them. it knows a file by its hash ∴ no list of versions
+# to keep. only reports, changes nothing. counts into $newer, $unknown, $failed
+print_installed() { # title dir extension loaders minecraft_version
 	echo "$1:"
-	for jar in "$2"/plugins/*.jar; do
-		[ -e "$jar" ] || continue
-		echo "  ${jar##*/}"
-	done
+	hashes=$(cd "$2" 2>/dev/null && sha512sum -- *."$3" 2>/dev/null) || return 0
+	response=
+	if [ -n "$5" ] && command -v jq >/dev/null 2>&1; then
+		request=$(printf '%s\n' "$hashes" | jq -R 'split(" ")[0]' |
+			jq -s --argjson loaders "$4" --arg version "$5" \
+				'{hashes: ., algorithm: "sha512", loaders: $loaders, game_versions: [$version]}')
+		response=$(curl -fsS -m 15 -A mc-status -H 'Content-Type: application/json' -d "$request" \
+			https://api.modrinth.com/v2/version_files/update) || response=
+	fi
+	while read -r hash file; do
+		if [ -z "$response" ]; then
+			state="NOT CHECKED"
+			failed=$((failed + 1))
+		else
+			state=$(printf '%s' "$response" | jq -r --arg hash "$hash" '.[$hash]
+				| if . == null then "check by hand"
+				  elif any(.files[]; .hashes.sha512 == $hash) then "ok"
+				  else "NEWER: \(.version_number) (\(.version_type))" end')
+			case $state in
+				NEWER*) newer=$((newer + 1)) ;;
+				"check by hand") unknown=$((unknown + 1)) ;;
+			esac
+		fi
+		printf '  %-48s %s\n' "${file%.zip}" "$state"
+	done <<LIST
+$hashes
+LIST
 }
 
-# enabled = in the worlds datapacks folder
-print_datapacks() {
-	echo "datapacks:"
-	for pack in "${MC_WORLD_DIR:-$PURPUR_DIR}"/world/datapacks/*; do
-		[ -e "$pack" ] || continue
-		pack=${pack##*/}
-		echo "  ${pack%.zip}"
-	done
-}
-
-# modrinth knows a jar by its hash ∴ no list of versions to keep. only reports, changes nothing
-print_plugin_updates() { # name dir loaders minecraft_version
-	echo "$1:"
-	hashes=$(cd "$2/plugins" && sha512sum -- *.jar)
-	request=$(printf '%s\n' "$hashes" | jq -R 'split(" ")[0]' |
-		jq -s --argjson loaders "$3" --arg version "$4" \
-			'{hashes: ., algorithm: "sha512", loaders: $loaders, game_versions: [$version]}')
-	response=$(curl -fsS -A mc-updates -H 'Content-Type: application/json' -d "$request" \
-		https://api.modrinth.com/v2/version_files/update)
-	printf '%s\n' "$hashes" | while read -r hash jar; do
-		state=$(printf '%s' "$response" | jq -r --arg hash "$hash" '.[$hash]
-			| if . == null then "not on modrinth, check by hand"
-			  elif any(.files[]; .hashes.sha512 == $hash) then "up to date"
-			  else "NEWER: \(.version_number) (\(.version_type))" end')
-		printf '  %-50s %s\n' "$jar" "$state"
-	done
-}
-
-print_updates() {
-	command -v jq >/dev/null 2>&1 || { echo "needs jq (guix: in home.scm)" >&2; exit 1; }
-	# "Loading Purpur 26.3-2661-..." from the newest log that has it
-	running=$(ls -tr "$PURPUR_DIR"/logs/* | xargs zcat -f |
-		sed -n 's/.*Loading Purpur \([^-]*\)-\([0-9]*\)-.*/\1 \2/p' | tail -n 1)
-	[ -n "$running" ] || { echo "no purpur version in $PURPUR_DIR/logs" >&2; exit 1; }
+print_status() {
+	print_server_status purpur "$PURPUR_DIR" purpur.jar
+	print_server_status velocity "$VELOCITY_DIR" velocity.jar
+	newer=0 unknown=0 failed=0
+	running=$(purpur_version)
 	version=${running% *}
 	build=${running#* }
-	latest=$(curl -fsS "https://api.purpurmc.org/v2/purpur/$version" | jq -r .builds.latest)
-	echo "minecraft $version, purpur build $build, latest $latest"
-	print_plugin_updates purpur "$PURPUR_DIR" '["purpur","paper","spigot","bukkit"]' "$version"
-	print_plugin_updates velocity "$VELOCITY_DIR" '["velocity"]' "$version"
-	echo "velocity.jar is not checked"
+	latest=
+	if [ -n "$running" ]; then
+		latest=$(curl -fsS -m 15 "https://api.purpurmc.org/v2/purpur/$version" | jq -r .builds.latest) || latest=
+	fi
+	if [ -z "$latest" ]; then
+		purpur_state="NOT CHECKED"
+		failed=$((failed + 1))
+	elif [ "$latest" = "$build" ]; then
+		purpur_state=ok
+	else
+		purpur_state="NEWER: build $latest"
+		newer=$((newer + 1))
+	fi
+	printf '\nminecraft %s, purpur build %s: %s\n' "${version:-?}" "${build:-?}" "$purpur_state"
+	print_installed "purpur plugins" "$PURPUR_DIR/plugins" jar '["purpur","paper","spigot","bukkit"]' "$version"
+	print_installed "velocity plugins" "$VELOCITY_DIR/plugins" jar '["velocity"]' "$version"
+	# enabled = in the worlds datapacks folder
+	print_installed datapacks "${MC_WORLD_DIR:-$PURPUR_DIR}/world/datapacks" zip '["datapack"]' "$version"
+	echo
+	if [ "$newer" -eq 0 ] && [ "$failed" -eq 0 ]; then
+		echo "updates: up to date ($unknown to check by hand, + velocity.jar)"
+	else
+		echo "updates: $newer NEWER, $failed NOT CHECKED, $unknown to check by hand, + velocity.jar"
+	fi
 }
 
 print_usage() {
@@ -153,10 +179,9 @@ usage: mc <command>
   start               start purpur, wait till its up, then velocity
   stop                stop velocity, then purpur (saves the world)
   restart             stop + start
-  status              whats running, plugins + enabled datapacks
+  status              whats running, plugins, datapacks + if they are up to date
   console <server>    open its console (leave with ctrl+o then d, NOT ctrl+c)
   log <server>        follow its log file
-  updates             newer purpur build / plugins for this minecraft version
   <server> = purpur or velocity
 USAGE
 }
@@ -180,15 +205,7 @@ case ${1:-} in
 		"$0" start
 		;;
 	status)
-		print_server_status purpur "$PURPUR_DIR" purpur.jar
-		print_server_status velocity "$VELOCITY_DIR" velocity.jar
-		echo
-		print_plugins purpur "$PURPUR_DIR"
-		print_plugins velocity "$VELOCITY_DIR"
-		print_datapacks
-		;;
-	updates)
-		print_updates
+		print_status
 		;;
 	console)
 		server_dir "${2:-}" >/dev/null

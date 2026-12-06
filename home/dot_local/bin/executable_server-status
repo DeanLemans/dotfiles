@@ -13,6 +13,12 @@ case ${1:-} in
 		else
 			echo "monit not answering, see: sudo herd status monit" >&2
 		fi
+		# touched by backup.sh when a run worked
+		if made=$(date -r /var/backups/last-success '+%F %R' 2>/dev/null); then
+			echo "last backup: $made"
+		else
+			echo "last backup: NEVER (sudo herd trigger backup)"
+		fi
 		echo
 		"$HOME/.local/bin/mc" status
 		;;

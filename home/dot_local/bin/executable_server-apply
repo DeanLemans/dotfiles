@@ -17,6 +17,13 @@ done
 
 failed=0
 for service in $services; do
+	if ! sudo herd status "$service" > /dev/null 2>&1; then
+		# renamed while the old one runs: shepherd keeps the old one. site.scm has (provision '(new old))
+		old=$(sed -n "s/.*(provision '($service \([a-z-]*\))).*/\1/p" "$repo/guix/server/site.scm")
+		echo "$service not loaded: sudo herd stop ${old:-<its old name>}, then server-apply again (or reboot)" >&2
+		failed=1
+		continue
+	fi
 	sudo herd enable "$service" && sudo herd restart "$service" || { echo "$service failed" >&2; failed=1; }
 done
 exit "$failed"
