@@ -116,11 +116,11 @@
                            ;; terminal palette (0-f) instead of fixed 256 colors ∴ follows the theme
                            ("NNN_COLORS" . "4236")
                            ("NNN_FCOLORS" . "0b0e04020005060801030d09")))
-         ;; read by purpur-server/start.sh. test box has 7.7G ∴ 3G, not the default 6G.
+         ;; read by purpur-server/start.sh. test box has 7.7G ∴ 4.5G, not the default 6G.
          ;; worlds in the btrfs world subvolume (snapshots)
          (simple-service 'minecraft-env
                          home-environment-variables-service-type
-                         '(("PURPUR_RAM" . "3G")
+                         '(("PURPUR_RAM" . "4608M")
                            ("ZELLIJ_SOCKET_DIR" . "$HOME/.cache/zellij-run")
                            ("MC_WORLD_DIR" . "/srv/minecraft"))))
    %base-home-services)))

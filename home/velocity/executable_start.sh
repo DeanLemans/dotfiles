@@ -17,7 +17,7 @@ trap 'rm -f .stop; exit 0' INT TERM
 rm -f .stop
 
 while :; do
-	java -Xms1G -Xmx1G \
+	java -Xms512M -Xmx512M \
 		-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions \
 		-XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch -XX:MaxInlineLevel=15 \
 		-jar velocity.jar

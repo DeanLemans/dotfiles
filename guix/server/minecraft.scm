@@ -38,5 +38,5 @@
                                          #:environment-variables
                                          (list #$(string-append "HOME=" home) #$(string-append "USER=" user) #$(string-append "LOGNAME=" user)
                                                #$(string-append "PATH=" home "/.guix-home/profile/bin:/run/current-system/profile/bin")
-                                               "PURPUR_RAM=3G" "MC_WORLD_DIR=/srv/minecraft"
+                                               "PURPUR_RAM=4608M" "MC_WORLD_DIR=/srv/minecraft"
                                                #$(string-append "ZELLIJ_SOCKET_DIR=" home "/.cache/zellij-run")))))))))
