@@ -300,10 +300,12 @@
                                           ((make-forkexec-constructor
                                             (list #$(file-append (specification->package "gmid") "/bin/gmid")
                                                   "-f" "-c" #$(plain-file "gmid.conf"
-                                                                          "user \"nobody\"
+                                                                          ";; chroot defaults to the home of user = /nonexistent for nobody. paths are relative to it, cert + key not
+user \"nobody\"
+chroot \"/srv/site/gemini\"
 server \"*\" {
 	listen on * port 1965
-	root \"/srv/site/gemini\"
+	root \"/\"
 	cert \"/var/lib/gmid/cert.pem\"
 	key \"/var/lib/gmid/key.pem\"
 	auto index on
@@ -311,17 +313,20 @@ server \"*\" {
 "))
                                             #:log-file "/var/log/gmid.log"))))
                                (stop #~(make-kill-destructor)))))
-        ;; finger: every request gets the plan file, nothing parsed from the client
+        ;; finger: every request gets the plan file, nothing parsed from the client.
+        ;; tcp6 only listens on ipv6, so ipv4 (monit, lan) needs its own entry
         (service inetd-service-type
                  (inetd-configuration
-                  (entries (list (inetd-entry
-                                  (name "finger")
-                                  (socket-type 'stream)
-                                  (protocol "tcp6")
-                                  (wait? #f)
-                                  (user "nobody")
-                                  (program "/run/current-system/profile/bin/cat")
-                                  (arguments '("cat" "/srv/site/finger/plan")))))))))
+                  (entries (map (lambda (protocol)
+                                  (inetd-entry
+                                   (name "finger")
+                                   (socket-type 'stream)
+                                   (protocol protocol)
+                                   (wait? #f)
+                                   (user "nobody")
+                                   (program "/run/current-system/profile/bin/cat")
+                                   (arguments '("cat" "/srv/site/finger/plan"))))
+                                '("tcp" "tcp6")))))))
 
 ;; monit summary on tty1 once everything had time to start
 (define %services-boot-report

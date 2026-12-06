@@ -1,4 +1,6 @@
 # monit client config: lets `monit summary` talk to the daemon from guix/server/monitrc
+# pidfile too, else the client looks in ~/.monit.pid and says the daemon is not running
+set pidfile /var/run/monit.pid
 set httpd port 2812
     use address 127.0.0.1
     allow localhost
