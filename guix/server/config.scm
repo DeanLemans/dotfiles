@@ -10,7 +10,7 @@
 ;; packages by job. only the ones in %packages-enabled get installed
 
 (define %packages-base
-  (specifications->packages '("btrfs-progs" "git" "smartmontools")))
+  (specifications->packages '("btrfs-progs" "curl" "git" "smartmontools")))
 
 (define %packages-backup
   (specifications->packages '("btrbk" "age")))
@@ -84,6 +84,13 @@
                                               #~("/bin/sh" #$(local-file "status-check.sh"))
                                               #:requirement '(user-processes))))))
 
+;; public ipv4 -> dynv6 zone, so players use the name when the ip changes
+(define %services-dns-update
+  (list (simple-service 'dns-update shepherd-root-service-type
+                        (list (shepherd-timer '(dns-update) "*/5 * * * *"
+                                              #~("/bin/sh" #$(local-file "dns-update.sh"))
+                                              #:requirement '(networking user-processes))))))
+
 ;; fastfetch on the screen (tty1) once at boot, before the login prompt.
 ;; always #t, a failed fastfetch must not block the console login
 (define %services-console
@@ -133,6 +140,7 @@
           %services-home
           %services-secrets
           %services-monitoring
+          %services-dns-update
           %services-console
           %services-files))
 

@@ -29,5 +29,22 @@ herd status | sed -n '/Failed to start:/,/^[A-Z]/s/^ *! */failed: /p' | while re
 	problem "service: $line"
 done
 
+# minecraft: velocity (public) + purpur (behind it) listening
+for port in 25566 25565; do
+	ss -tln | grep -q ":$port " || problem "minecraft: nothing listens on $port (mc start)"
+done
+
+# dns: both names must point at the real public ip, else dns-update failed.
+# only checks dns, a real "can players join" test needs a machine outside the house
+ip=$(curl -4 -fsS -m 20 https://ipv4.icanhazip.com | tr -d '[:space:]')
+if [ -z "$ip" ]; then
+	problem "dns: could not get the public ip (no internet?)"
+else
+	for name in de-deanste-dean-mc.v6.rocks de-deanste-dean-mc.duckdns.org; do
+		getent ahostsv4 "$name" | awk '{ print $1 }' | grep -qx "$ip" \
+			|| problem "dns: $name does not point at $ip (herd status dns-update)"
+	done
+fi
+
 chmod 644 "$tmp"
 mv "$tmp" "$dir/problems"
