@@ -10,7 +10,7 @@ git -C "$vault" pull --ff-only
 # copies it into the datastore (indexing would point at files the next build deletes), the keyword
 # makes it findable with `gnunet-search deanlemans`. needs the gnunet node (shepherd service gnunet)
 output=$(gnunet-publish --noindex --disable-extractor -k deanlemans /srv/site/http)
-uri=$(printf '%s\n' "$output" | grep '^URI is' | tail -n 1 | tr -d "\`'" | sed 's/^URI is //')
+uri=$(printf '%s\n' "$output" | grep '^URI is' | tail -n 1 | sed "s/^URI is \`\\([^']*\\)'.*/\\1/")
 state=${XDG_STATE_HOME:-$HOME/.local/state}
 mkdir -p "$state"
 printf '%s\n' "$uri" > "$state/site-gnunet-uri"
