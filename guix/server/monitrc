@@ -15,6 +15,10 @@ check filesystem rootfs with path /
 check program smart-sda with path "/run/current-system/profile/sbin/smartctl -H /dev/sda"
     if status != 0 then alert
 
+# backups: backup.sh touches this on success, daily 04:30. missing = none yet
+check file backup with path /var/backups/last-success
+    if timestamp > 2 days then alert
+
 # system services
 check process sshd matching "sshd"
 check process yggdrasil matching "yggdrasil"

@@ -32,6 +32,7 @@
 
 (define %packages-enabled
   (append %packages-base
+          %packages-backup
           %packages-minecraft
           %packages-files))
 
@@ -96,6 +97,15 @@
                                                   "-I" "-c" "/var/lib/monit/monitrc")
                                             #:log-file "/var/log/monit-daemon.log"))))
                                (stop #~(make-kill-destructor)))))))
+
+;; daily 04:30: snapshots + age encrypted full streams in /var/backups, see backup.sh
+(define %services-backup
+  (list (simple-service 'backup shepherd-root-service-type
+                        (list (shepherd-timer '(backup) "30 4 * * *"
+                                              #~("/bin/sh" #$(local-file "backup.sh")
+                                                 #$(local-file "btrbk.conf")
+                                                 #$(local-file "backup-recipient.txt"))
+                                              #:requirement '(user-processes))))))
 
 ;; public ipv4 -> dynv6 zone, so players use the name when the ip changes
 (define %services-dns-update
@@ -263,7 +273,8 @@ server \"*\" {
           %services-files
           %services-minecraft
           %services-site
-          %services-boot-report))
+          %services-boot-report
+          %services-backup))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
