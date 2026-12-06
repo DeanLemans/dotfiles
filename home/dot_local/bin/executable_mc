@@ -19,6 +19,13 @@ server_is_up() { # dir
 	[ "$1/logs/latest.log" -nt "$1/.mc-started" ] && grep -q 'Done (' "$1/logs/latest.log"
 }
 
+# own datapacks (folders in purpur-server/datapacks, from the repo) into the world
+copy_own_datapacks() {
+	[ -d "$PURPUR_DIR/datapacks" ] || return 0
+	mkdir -p "${MC_WORLD_DIR:-$PURPUR_DIR}/world/datapacks"
+	cp -R "$PURPUR_DIR/datapacks/." "${MC_WORLD_DIR:-$PURPUR_DIR}/world/datapacks/"
+}
+
 start_server() { # name dir jar
 	if server_process_running "$3"; then
 		echo "$1 already running"
@@ -96,15 +103,30 @@ print_server_status() { # name dir jar
 	printf '%-9s %s\n' "$1" "$s"
 }
 
-# purpur version + build, from "Loading Purpur 26.3-2661-..." in the newest log that has it
-purpur_version() {
-	for log in $(ls -t "$PURPUR_DIR"/logs/* 2>/dev/null); do
-		found=$(zcat -f "$log" | sed -n 's/.*Loading Purpur \([^-]*\)-\([0-9]*\)-.*/\1 \2/p' | tail -n 1)
+# versions come from the startup lines, in the newest log that has them
+newest_log_match() { # dir sed_script
+	for log in $(ls -t "$1"/logs/* 2>/dev/null); do
+		found=$(zcat -f "$log" | sed -n "$2" | tail -n 1)
 		if [ -n "$found" ]; then
 			echo "$found"
 			return
 		fi
 	done
+}
+
+# the version a plugin says it is, from its own metadata. empty for datapacks (they have none)
+jar_version() { # file
+	case $1 in *.jar) ;; *) return 0 ;; esac
+	command -v unzip >/dev/null 2>&1 || { echo "needs unzip"; return 0; }
+	for meta in paper-plugin.yml plugin.yml velocity-plugin.json; do
+		found=$(unzip -p "$1" "$meta" 2>/dev/null | tr -d '\r' |
+			sed -n "s/^version: *['\"]*\([^'\" ]*\).*/\1/p; s/.*\"version\" *: *\"\([^\"]*\)\".*/\1/p" | head -n 1)
+		if [ -n "$found" ]; then
+			echo "$found"
+			return 0
+		fi
+	done
+	echo "?"
 }
 
 # lists the files + asks modrinth about them. it knows a file by its hash ∴ no list of versions
@@ -134,7 +156,7 @@ print_installed() { # title dir extension loaders minecraft_version
 				"check by hand") unknown=$((unknown + 1)) ;;
 			esac
 		fi
-		printf '  %-48s %s\n' "${file%.zip}" "$state"
+		printf '  %-47s %-28s %s\n' "${file%.zip}" "$(jar_version "$2/$file")" "$state"
 	done <<LIST
 $hashes
 LIST
@@ -144,7 +166,8 @@ print_status() {
 	print_server_status purpur "$PURPUR_DIR" purpur.jar
 	print_server_status velocity "$VELOCITY_DIR" velocity.jar
 	newer=0 unknown=0 failed=0
-	running=$(purpur_version)
+	running=$(newest_log_match "$PURPUR_DIR" 's/.*Loading Purpur \([^-]*\)-\([0-9]*\)-.*/\1 \2/p')
+	velocity_version=$(newest_log_match "$VELOCITY_DIR" 's/.*Booting up Velocity \(.*\)\.\.\.$/\1/p')
 	version=${running% *}
 	build=${running#* }
 	latest=
@@ -160,16 +183,23 @@ print_status() {
 		purpur_state="NEWER: build $latest"
 		newer=$((newer + 1))
 	fi
-	printf '\nminecraft %s, purpur build %s: %s\n' "${version:-?}" "${build:-?}" "$purpur_state"
+	printf '\nminecraft %s\n' "${version:-?}"
+	printf 'purpur    build %s: %s\n' "${build:-?}" "$purpur_state"
+	printf 'velocity  %s (not checked)\n' "${velocity_version:-?}"
 	print_installed "purpur plugins" "$PURPUR_DIR/plugins" jar '["purpur","paper","spigot","bukkit"]' "$version"
 	print_installed "velocity plugins" "$VELOCITY_DIR/plugins" jar '["velocity"]' "$version"
 	# enabled = in the worlds datapacks folder
 	print_installed datapacks "${MC_WORLD_DIR:-$PURPUR_DIR}/world/datapacks" zip '["datapack"]' "$version"
+	for pack in "${MC_WORLD_DIR:-$PURPUR_DIR}"/world/datapacks/*/; do
+		[ -d "$pack" ] || continue
+		pack=${pack%/}
+		printf '  %-47s %-28s %s\n' "${pack##*/}" "" "own"
+	done
 	echo
 	if [ "$newer" -eq 0 ] && [ "$failed" -eq 0 ]; then
-		echo "updates: up to date ($unknown to check by hand, + velocity.jar)"
+		echo "updates: up to date ($unknown to check by hand, + velocity)"
 	else
-		echo "updates: $newer NEWER, $failed NOT CHECKED, $unknown to check by hand, + velocity.jar"
+		echo "updates: $newer NEWER, $failed NOT CHECKED, $unknown to check by hand, + velocity"
 	fi
 }
 
@@ -193,6 +223,7 @@ fi
 
 case ${1:-} in
 	start)
+		copy_own_datapacks
 		start_server purpur "$PURPUR_DIR" purpur.jar
 		start_server velocity "$VELOCITY_DIR" velocity.jar
 		;;
