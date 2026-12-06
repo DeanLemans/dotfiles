@@ -31,7 +31,7 @@ purpur-server/**
 .local/bin/install-arti
 .local/bin/site-update
 .local/bin/server-apply
-.local/bin/services
+.local/bin/server-status
 {{ end }}
 
 {{ if stat (joinPath .chezmoi.homeDir ".guix-home") }}

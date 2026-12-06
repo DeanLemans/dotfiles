@@ -219,10 +219,10 @@ the server runs guix system now, all of it in `guix/server/`. the arch stuff in 
 
 **looking at it**
 
-- `services` = monit table. `services networks` (or protocols, minecraft, system) = one group, `services herd` = every shepherd service, `services log <name>` = its log
-- login prints the table when smth is failing, tty1 prints it once after boot
+- `server-status` = monit table + mc status + plugins. `server-status networks` (or protocols, minecraft, system) = one group, `server-status herd` = every shepherd service, `server-status log <name>` = its log
+- login prints the table when smth is failing, tty1 prints `server-status` once after boot
 - shepherd disables a service that fails to start a few times in a row, then `herd start` does nothing -> `sudo herd enable <name>` first. site services retry every 5 sec so probb wont happen anymore
-- `mc status|log|console|plugins|restart`. plugin jars are not in the repo
+- `mc status|log|console|plugins|updates|restart`. plugin jars are not in the repo
 
 **site**
 

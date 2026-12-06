@@ -1,8 +1,9 @@
 #!/bin/sh
 # runs as root once at boot. waits until minecraft is up (slowest thing, or 6 min)
-# + one monit cycle, then prints monits summary on tty1
+# + one monit cycle, then prints server-status on tty1.
+# as the user: root must not run a script the user can write to
 PATH=/run/current-system/profile/bin:/run/current-system/profile/sbin
-monit=$1
+user=$1
 
 i=0
 while ! ss -tln | grep -q ':25566 ' && [ "$i" -lt 72 ]; do
@@ -14,6 +15,6 @@ sleep 40
 {
 	echo
 	echo "boot report $(date '+%F %R')"
-	"$monit" -c /var/lib/monit/monitrc summary
+	/run/privileged/bin/su -l "$user" -c '$HOME/.local/bin/server-status'
 	echo
-} > /dev/tty1
+} > /dev/tty1 2>&1

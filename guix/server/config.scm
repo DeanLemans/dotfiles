@@ -215,8 +215,7 @@
                                (one-shot? #t)
                                (documentation "Print the status checks on tty1 after boot.")
                                (start #~(make-forkexec-constructor
-                                         (list "/bin/sh" #$(local-file "boot-report.sh")
-                                               #$(file-append (specification->package "monit") "/bin/monit")))))))))
+                                         (list "/bin/sh" #$(local-file "boot-report.sh") #$%user))))))))
 
 (define %services-minecraft ((load "minecraft.scm") %user))
 (define %services-networks ((load "networks.scm") %user))

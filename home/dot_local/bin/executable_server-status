@@ -1,0 +1,22 @@
+#!/bin/sh
+# server: everything at a glance (also printed on tty1 after boot) = services, minecraft, plugins.
+# `server-status networks` (or protocols, minecraft, system) = one group,
+# `server-status herd` = every shepherd service, `server-status log <name>` = follow its log
+PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
+case ${1:-} in
+	'')
+		# monits web page, not its cli: needs no sudo. box lines cut ∴ it fits a screen
+		if summary=$(curl -fsS -m 5 http://127.0.0.1:2812/_summary); then
+			printf '%s\n' "$summary" | sed '/[┌├└]/d'
+		else
+			echo "monit not answering, see: sudo herd status monit" >&2
+		fi
+		echo
+		"$HOME/.local/bin/mc" status
+		echo
+		"$HOME/.local/bin/mc" plugins
+		;;
+	herd) exec sudo herd status ;;
+	log) exec sudo tail -n 50 -f "/var/log/${2:?usage: server-status log <name>}.log" ;;
+	*) exec sudo monit -c /var/lib/monit/monitrc -g "$1" summary ;;
+esac
