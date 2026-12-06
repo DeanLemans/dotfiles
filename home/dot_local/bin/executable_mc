@@ -104,6 +104,16 @@ print_plugins() { # name dir
 	done
 }
 
+# enabled = in the worlds datapacks folder
+print_datapacks() {
+	echo "datapacks:"
+	for pack in "${MC_WORLD_DIR:-$PURPUR_DIR}"/world/datapacks/*; do
+		[ -e "$pack" ] || continue
+		pack=${pack##*/}
+		echo "  ${pack%.zip}"
+	done
+}
+
 # modrinth knows a jar by its hash ∴ no list of versions to keep. only reports, changes nothing
 print_plugin_updates() { # name dir loaders minecraft_version
 	echo "$1:"
@@ -146,7 +156,7 @@ usage: mc <command>
   status              whats running
   console <server>    open its console (leave with ctrl+o then d, NOT ctrl+c)
   log <server>        follow its log file
-  plugins             installed plugins of both servers
+  plugins             installed plugins of both servers + enabled datapacks
   updates             newer purpur build / plugins for this minecraft version
   <server> = purpur or velocity
 USAGE
@@ -177,6 +187,7 @@ case ${1:-} in
 	plugins)
 		print_plugins purpur "$PURPUR_DIR"
 		print_plugins velocity "$VELOCITY_DIR"
+		print_datapacks
 		;;
 	updates)
 		print_updates

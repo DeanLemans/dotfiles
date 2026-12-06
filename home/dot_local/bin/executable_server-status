@@ -3,6 +3,8 @@
 # `server-status networks` (or protocols, minecraft, system) = one group,
 # `server-status herd` = every shepherd service, `server-status log <name>` = follow its log
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
+# not set when the boot report runs this
+export MC_WORLD_DIR="${MC_WORLD_DIR:-/srv/minecraft}"
 case ${1:-} in
 	'')
 		# monits web page, not its cli: needs no sudo. box lines cut ∴ it fits a screen
