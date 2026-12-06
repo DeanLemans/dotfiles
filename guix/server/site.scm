@@ -5,6 +5,7 @@
 (use-service-modules networking shepherd)
 
 (define %guppys (load "guppy.scm"))
+(define %low-priority (load "low-priority.scm"))
 (define %smolnet-lib (local-file "smolnet-lib.sh"))
 
 (lambda (protocol-port)
@@ -17,7 +18,7 @@
        (requirement '(networking user-processes))
        (documentation (format #f "~a on tcp ~a" name port))
        (start #~(make-inetd-constructor
-                 (list #$@command)
+                 (list #$@%low-priority #$@command)
                  (list (endpoint (make-socket-address AF_INET INADDR_ANY #$port))
                        (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY #$port)))
                  #:user "nobody" #:group "nogroup"))
@@ -30,7 +31,7 @@
        (requirement '(networking user-processes smolnet-tls))
        (documentation (format #f "~a on tls ~a (socat)" name port))
        (start #~(make-forkexec-constructor
-                 (list #$(file-append (specification->package "socat") "/bin/socat")
+                 (list #$@%low-priority #$(file-append (specification->package "socat") "/bin/socat")
                        #$(format #f "OPENSSL-LISTEN:~a,pf=ip6,reuseaddr,fork,cert=/var/lib/smolnet-tls/cert.pem,key=/var/lib/smolnet-tls/key.pem,verify=0" port)
                        #$target)
                  #:user "nobody" #:group "nogroup"
@@ -53,7 +54,7 @@
            (requirement '(networking user-processes))
            (documentation "http (quark), no tls.")
            (start #~(make-forkexec-constructor
-                     (list #$(file-append (specification->package "quark") "/bin/quark")
+                     (list #$@%low-priority #$(file-append (specification->package "quark") "/bin/quark")
                            "-p" #$(port-string 'http) "-h" "::" "-u" "nobody" "-g" "nogroup"
                            "-d" "/srv/site/http")
                      #:log-file "/var/log/quark.log"))
@@ -63,7 +64,7 @@
            (requirement '(networking user-processes))
            (documentation "gopher (geomyidae).")
            (start #~(make-forkexec-constructor
-                     (list #$(file-append (specification->package "geomyidae") "/bin/geomyidae")
+                     (list #$@%low-priority #$(file-append (specification->package "geomyidae") "/bin/geomyidae")
                            "-d" "-e" "-b" "/srv/site/gopher"
                            "-p" #$(port-string 'gopher) "-o" #$(port-string 'gopher)
                            "-u" "nobody" "-g" "nogroup")
@@ -83,7 +84,7 @@
                                  "-keyout" "/var/lib/gmid/key.pem"
                                  "-out" "/var/lib/gmid/cert.pem"))
                       ((make-forkexec-constructor
-                        (list #$(file-append (specification->package "gmid") "/bin/gmid")
+                        (list #$@%low-priority #$(file-append (specification->package "gmid") "/bin/gmid")
                               "-f" "-c" #$(plain-file "gmid.conf"
                                                       (format #f "# chroot defaults to the home of user = /nonexistent for nobody. paths are relative to it, cert + key not
 user \"nobody\"
@@ -134,7 +135,7 @@ server \"*\" {
            (requirement '(networking user-processes))
            (documentation "guppy (udp), chroots into /srv/site/gemini + drops to nobody.")
            (start #~(make-forkexec-constructor
-                     (list #$(file-append %guppys "/bin/guppys"))
+                     (list #$@%low-priority #$(file-append %guppys "/bin/guppys"))
                      #:directory "/srv/site/gemini"
                      #:log-file "/var/log/guppy.log"))
            (stop #~(make-kill-destructor)))))))

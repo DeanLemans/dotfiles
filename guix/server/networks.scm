@@ -4,6 +4,7 @@
 
 (define %nomadnet (load "reticulum.scm"))
 (define %nncp (load "nncp.scm"))
+(define %low-priority (load "low-priority.scm"))
 
 (define %networks-env
   (list "HOME=/home/d1user" "USER=d1user" "LOGNAME=d1user"
@@ -29,7 +30,7 @@
                                         (let ((pw (getpwnam "i2pd")))
                                           (chown "/var/lib/i2pd" (passwd:uid pw) (passwd:gid pw)))
                                         ((make-forkexec-constructor
-                                          (list #$(file-append (specification->package "i2pd") "/bin/i2pd")
+                                          (list #$@%low-priority #$(file-append (specification->package "i2pd") "/bin/i2pd")
                                                 "--datadir" "/var/lib/i2pd"
                                                 "--conf" #$(local-file "i2pd.conf")
                                                 "--tunconf" #$(local-file "i2pd-tunnels.conf")
@@ -46,7 +47,7 @@
                              (requirement '(networking user-processes user-homes))
                              (documentation "nomadnet daemon, config in ~/.reticulum + ~/.nomadnetwork.")
                              (start #~(make-forkexec-constructor
-                                       (list #$(file-append %nomadnet "/bin/nomadnet") "--daemon" "--console")
+                                       (list #$@%low-priority #$(file-append %nomadnet "/bin/nomadnet") "--daemon" "--console")
                                        #:user "d1user" #:group "users"
                                        #:directory "/home/d1user"
                                        #:environment-variables '#$%networks-env
@@ -57,7 +58,7 @@
                              (requirement '(networking user-processes user-homes))
                              (documentation "arti onion services, config ~/.config/arti/arti.toml.")
                              (start #~(make-forkexec-constructor
-                                       (list "/home/d1user/.local/bin/arti" "proxy"
+                                       (list #$@%low-priority "/home/d1user/.local/bin/arti" "proxy"
                                              "-c" "/home/d1user/.config/arti/arti.toml")
                                        #:user "d1user" #:group "users"
                                        #:directory "/home/d1user"
@@ -71,7 +72,7 @@
                              (one-shot? #t)
                              (documentation "gnunet node as d1user, config ~/.config/gnunet.conf.")
                              (start #~(make-forkexec-constructor
-                                       (list #$(file-append (specification->package "gnunet") "/bin/gnunet-arm") "-s")
+                                       (list #$@%low-priority #$(file-append (specification->package "gnunet") "/bin/gnunet-arm") "-s")
                                        #:user "d1user" #:group "users"
                                        #:directory "/home/d1user"
                                        #:environment-variables '#$%networks-env
@@ -84,7 +85,7 @@
                              (auto-start? #f)
                              (documentation "nncp-daemon (port in protocols.scm) as d1user.")
                              (start #~(make-forkexec-constructor
-                                       (list #$(file-append %nncp "/bin/nncp-daemon")
+                                       (list #$@%low-priority #$(file-append %nncp "/bin/nncp-daemon")
                                              "-cfg" "/home/d1user/.config/nncp.hjson")
                                        #:user "d1user" #:group "users"
                                        #:directory "/home/d1user"
@@ -98,7 +99,7 @@
                              (requirement '(networking user-processes user-homes))
                              (documentation "ipfs (kubo) as d1user.")
                              (start #~(make-forkexec-constructor
-                                       (list "/bin/sh" "-c"
+                                       (list #$@%low-priority "/bin/sh" "-c"
                                              #$(let ((ipfs (file-append (specification->package "kubo") "/bin/ipfs")))
                                                  #~(string-append "[ -d \"$HOME/.ipfs\" ] || " #$ipfs " init --profile server; exec "
                                                                   #$ipfs " daemon --enable-gc")))
