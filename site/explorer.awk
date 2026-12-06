@@ -1,8 +1,8 @@
 # the quartz explorer without js: every page as a tree of nested <details>.
 #   awk -v current=<slug of this page> -f explorer.awk pages.tsv
 # pages.tsv: slug <TAB> title <TAB> original path without .md. like quartz: folders first, then
-# natural title order, a folder is named after its index page (else its directory name) +
-# links to it, the folders above the current page are open
+# natural title order, a folder is named after its index page (else its directory name),
+# its first item links to that page, the folders above the current page are open
 function esc(s) {
 	gsub(/&/, "\\&amp;", s)
 	gsub(/</, "\\&lt;", s)
@@ -31,7 +31,9 @@ function display(node) {
 	return (node in foldertitle) ? foldertitle[node] : rawname[node]
 }
 
-function emit(parent,    n, i, j, order, key, node, tmp, open) {
+# index = the page of the folder itself: a link is no good inside <summary> (it acts as a button),
+# so it is the first item
+function emit(parent, index_page,    n, i, j, order, key, node, tmp, open) {
 	n = nkids[parent]
 	for (i = 1; i <= n; i++) {
 		node = kids[parent, i]
@@ -44,17 +46,14 @@ function emit(parent,    n, i, j, order, key, node, tmp, open) {
 		order[j + 1] = tmp
 	}
 	print "<ul>"
+	if (index_page != "")
+		printf "<li><a href=\"/%s.html\"%s>Index</a></li>\n", index_page, (current == index_page ? " aria-current=\"page\"" : "")
 	for (i = 1; i <= n; i++) {
 		node = order[i]
 		if (node in isdir) {
 			open = (index(current "/", node "/") == 1) ? " open" : ""
-			printf "<li><details%s><summary>", open
-			if (node in indexpage)
-				printf "<a href=\"/%s.html\"%s>%s</a>", indexpage[node], (current == indexpage[node] ? " aria-current=\"page\"" : ""), esc(display(node))
-			else
-				printf "%s", esc(display(node))
-			print "</summary>"
-			emit(node)
+			printf "<li><details%s><summary>%s</summary>\n", open, esc(display(node))
+			emit(node, indexpage[node])
 			print "</details></li>"
 		} else {
 			printf "<li><a href=\"/%s.html\"%s>%s</a></li>\n", pageof[node], (current == pageof[node] ? " aria-current=\"page\"" : ""), esc(display(node))
@@ -92,4 +91,4 @@ BEGIN { FS = "\t" }
 		addchild(parent, node)
 	}
 }
-END { emit("") }
+END { emit("", "") }

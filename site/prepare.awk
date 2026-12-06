@@ -1,7 +1,8 @@
 # obsidian note > plain markdown for lowdown. POSIX awk.
 #   awk -v ext=html|gmi -v srcdir=<dir of the note below the content root> -v published=<file> \
-#       -v assets=<file> -f prepare.awk note.md
-# drops the frontmatter + the first h1 (title comes from the frontmatter), callouts become a bold
+#       -v assets=<file> -f prepare.awk note.md   (env SITE_TITLE = the note title)
+# drops the frontmatter + the first h1 (title comes from the frontmatter, an h1 repeating it later
+# goes too, other h1 become h2: a page has one h1), callouts become a bold
 # title line, wikilinks + embeds become text, links to notes get the absolute site path (slug = same
 # as build.sh) or just their text when that note does not exist. local images get their site path
 # and are appended to the assets file (build.sh copies those files)
@@ -124,6 +125,12 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 !seen { seen = 1; if ($0 ~ /^# /) next }
 
 {
+	if ($0 ~ /^#([ \t]|$)/) {
+		heading = $0
+		sub(/^#[ \t]*/, "", heading)
+		if (heading == "" || tolower(heading) == tolower(ENVIRON["SITE_TITLE"])) next
+		$0 = "#" $0
+	}
 	line = rewrite(wikilinks($0))
 	if (ext == "html") line = srcs(line)
 	if (match(line, /^> *\[![A-Za-z]+\][+-]?/)) {

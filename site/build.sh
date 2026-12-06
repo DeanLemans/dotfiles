@@ -10,6 +10,7 @@ set -eu
 content=$1
 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
+sitename="Dean's amazing site"
 
 # same ignorePatterns as quartz.config.yaml: vault internals are not content
 notes() {
@@ -27,30 +28,64 @@ page_of() {
 	printf '%s' "${page%.md}"
 }
 
-# frontmatter value, quotes removed
+# frontmatter value, yaml quotes removed ('it''s' > it's)
 meta() {
-	sed -n "2,/^---\$/s/^$2: *//p" "$1" | head -n 1 | sed 's/^"\(.*\)"$/\1/'
+	sed -n "2,/^---\$/s/^$2: *//p" "$1" | head -n 1 |
+		sed -e "s/^'\(.*\)'\$/\1/;t quoted" -e 's/^"\(.*\)"$/\1/;s/\\"/"/g;b' -e ':quoted' -e "s/''/'/g"
 }
 
 esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g'; }
 
-html_page() { # title created modified description body-file explorer-file
-	set -- "$(esc "$1")" "$2" "$3" "$(esc "$4")" "$5" "$6"
+# frontmatter tags as <span class="p-category">
+tags_html() {
+	tags=$(awk -f "$here/tags.awk" "$1")
+	[ -n "$tags" ] || return 0
+	printf '<p>Tags:'
+	printf '%s\n' "$tags" | while IFS= read -r tag; do
+		printf ' <span class="p-category">%s</span>' "$(esc "$tag")"
+	done
+	printf '</p>\n'
+}
+
+# lowdown's body > html that is valid + accessible: task list checkboxes are read only, th scope,
+# lazy images (they go over tor), tables scroll in their own box, no <ul> inside <p>
+fix_body() {
+	sed -e 's|<input type="checkbox"|<input type="checkbox" disabled|g' \
+		-e 's|<th>|<th scope="col">|g' \
+		-e 's|<img |<img loading="lazy" decoding="async" |g' \
+		-e 's|<table>|<div class="scroll"><table>|g' \
+		-e 's|</table>|</table></div>|g' \
+		-e 's|</ul></p>|</ul>|g' \
+		-e 's|</ol></p>|</ol>|g'
+}
+
+# uses: title created modified description lang page + $work/body.html explorer.html
+html_page() {
+	e_title=$(esc "$title")
+	e_description=$(esc "$description")
+	byline='By <a class="p-author h-card" href="/index.html">Dean Lemans</a>'
+	[ -z "$created" ] || byline="$byline, <time class=\"dt-published\" datetime=\"$created\">$created</time>"
+	[ -z "$modified" ] || byline="$byline, updated <time class=\"dt-updated\" datetime=\"$modified\">$modified</time>"
 	cat <<HTML
 <!doctype html>
-<html lang="en">
+<html lang="$lang">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>$1</title>
-$([ -n "$4" ] && echo "<meta name=\"description\" content=\"$4\">")
+<title>$e_title | $sitename</title>
+$([ -z "$description" ] || echo "<meta name=\"description\" content=\"$e_description\">")
+<link rel="alternate" type="application/rss+xml" title="RSS" href="https://deanlemans.github.io/index.xml">
+<link rel="icon" href="data:,">
 <style>
-body{margin:0;padding:0 1rem;font:1.05rem/1.6 sans-serif;color-scheme:light dark}
+html{color-scheme:light dark}
+body{margin:0;padding:0 1rem;font:1.05rem/1.6 sans-serif}
 .layout{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,44rem);gap:2rem;max-width:64rem;margin:0 auto}
-pre{overflow:auto}blockquote{border-left:.25rem solid;margin:1rem 0;padding:0 1rem}
+img{max-width:100%;height:auto}pre{overflow:auto}.scroll{overflow-x:auto}
+blockquote{border-left:.25rem solid;margin:1rem 0;padding:0 1rem}
+h1 a{color:inherit;text-decoration:none}
 .skip{position:absolute;left:-100vw}.skip:focus{position:static}
 .explorer{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;font-size:.95rem}
-.explorer h2{font-size:1rem;margin:1rem 0 .5rem}
+.explorer-title{font-weight:600;margin:1rem 0 .5rem}
 .explorer ul{list-style:none;margin:0;padding:0}
 .explorer ul ul{margin-left:6px;padding-left:.8rem;border-left:1px solid color-mix(in srgb,currentColor 25%,transparent)}
 .explorer a{color:inherit;text-decoration:none;opacity:.75}.explorer a:hover{opacity:1}
@@ -64,19 +99,20 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:1re
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="layout">
-<nav class="explorer" aria-label="File Explorer">
-<h2>File Explorer</h2>
-$(cat "$6")
+<nav class="explorer" aria-labelledby="explorer-title">
+<p id="explorer-title" class="explorer-title">File Explorer</p>
+$(cat "$work/explorer.html")
 </nav>
 <div>
-<header role="banner"><a href="/index.html">Dean Lemans</a></header>
-<main id="main" role="main">
+<header><a href="/index.html">$sitename</a></header>
+<main id="main">
 <article class="h-entry">
-<h1 class="p-name">$1</h1>
-$([ -n "$2" ] && echo "<p><time class=\"dt-published\" datetime=\"$2\">$2</time>$([ -n "$3" ] && echo ", updated <time class=\"dt-updated\" datetime=\"$3\">$3</time>")</p>")
-$([ -n "$4" ] && echo "<p class=\"p-summary\">$4</p>")
+<h1 class="p-name"><a class="u-url" href="/$page.html">$e_title</a></h1>
+<p>$byline</p>
+$(tags_html "$file")
+$([ -z "$description" ] || echo "<p class=\"p-summary\">$e_description</p>")
 <div class="e-content">
-$(cat "$5")
+$(cat "$work/body.html")
 </div>
 </article>
 </main>
@@ -118,19 +154,24 @@ notes | while IFS= read -r file; do
 	dir=$(dirname "${file#"$content"/}")
 	title=$(meta "$file" title)
 	[ -n "$title" ] || title=${page##*/}
+	created=$(meta "$file" created)
+	modified=$(meta "$file" modified)
+	description=$(meta "$file" description)
+	# html lang for the page: add `lang: nl` to a dutch note
+	lang=$(meta "$file" lang | tr -cd 'A-Za-z-')
+	[ -n "$lang" ] || lang=en
 	for tree in http gemini gopher; do
 		mkdir -p "$out/$tree/$(dirname "$page")"
 	done
 
-	awk -v ext=html -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
-		lowdown -Thtml --html-no-skiphtml --html-no-escapehtml > "$work/body.html"
+	SITE_TITLE=$title awk -v ext=html -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
+		lowdown -Thtml --html-no-skiphtml --html-no-escapehtml | fix_body > "$work/body.html"
 	awk -v current="$page" -f "$here/explorer.awk" "$pages" > "$work/explorer.html"
-	html_page "$title" "$(meta "$file" created)" "$(meta "$file" modified)" "$(meta "$file" description)" \
-		"$work/body.html" "$work/explorer.html" > "$out/http/$page.html"
+	html_page > "$out/http/$page.html"
 
 	{
 		printf '# %s\n\n' "$title"
-		awk -v ext=gmi -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
+		SITE_TITLE=$title awk -v ext=gmi -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
 			lowdown -Tgemini --gemini-link-noref
 	} > "$out/gemini/$page.gmi"
 
