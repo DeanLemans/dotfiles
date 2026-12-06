@@ -91,6 +91,14 @@ print_server_status() { # name dir jar
 	printf '%-9s %s\n' "$1" "$s"
 }
 
+print_plugins() { # name dir
+	echo "$1:"
+	for jar in "$2"/plugins/*.jar; do
+		[ -e "$jar" ] || continue
+		echo "  ${jar##*/}"
+	done
+}
+
 print_usage() {
 	cat <<USAGE
 usage: mc <command>
@@ -100,6 +108,7 @@ usage: mc <command>
   status              whats running
   console <server>    open its console (leave with ctrl+o then d, NOT ctrl+c)
   log <server>        follow its log file
+  plugins             installed plugins of both servers
   <server> = purpur or velocity
 USAGE
 }
@@ -125,6 +134,10 @@ case ${1:-} in
 	status)
 		print_server_status purpur "$PURPUR_DIR" purpur.jar
 		print_server_status velocity "$VELOCITY_DIR" velocity.jar
+		;;
+	plugins)
+		print_plugins purpur "$PURPUR_DIR"
+		print_plugins velocity "$VELOCITY_DIR"
 		;;
 	console)
 		server_dir "${2:-}" >/dev/null
