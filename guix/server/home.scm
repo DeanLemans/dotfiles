@@ -67,8 +67,11 @@
     (description "Official static release binary of duf.")
     (license license:expat)))
 
+;; the user side of the networks: nomadnet tui (reticulum), gnunet cli. daemons in config.scm
+(define %nomadnet (load "reticulum.scm"))
+
 (define %home-packages
-  (cons* zellij lazygit duf
+  (cons* zellij lazygit duf %nomadnet
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"
@@ -76,7 +79,7 @@
            "kitty:terminfo" "ncurses"
            ;; fenv: fish login loads /etc/profile + ~/.profile (guix home) w/ it
            "fish-foreign-env"
-           "fastfetch"))))
+           "fastfetch" "gnunet"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)

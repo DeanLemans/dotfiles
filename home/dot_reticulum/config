@@ -1,0 +1,23 @@
+# reticulum, read by rnsd + nomadnet. only connects outward, no listener, no transit
+# (enable_transport) for strangers. lan discovery is off, multicast is blocked by nftables anyway
+[reticulum]
+  enable_transport = False
+  share_instance = Yes
+  shared_instance_port = 37428
+  instance_control_port = 37429
+  panic_on_interface_error = No
+
+[logging]
+  loglevel = 4
+
+[interfaces]
+  [[Default Interface]]
+    type = AutoInterface
+    enabled = No
+
+  # public testnet entry point (reticulum manual, interfaces)
+  [[Reticulum Testnet Amsterdam]]
+    type = BackboneInterface
+    enabled = Yes
+    remote = amsterdam.connect.reticulum.network
+    target_port = 4251

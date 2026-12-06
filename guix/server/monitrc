@@ -24,6 +24,12 @@ check process sshd matching "sshd"
 check process yggdrasil matching "yggdrasil"
 check process ntpd matching "ntpd"
 check process elogind matching "elogind"
+
+# other networks
+check process i2pd matching "bin/i2pd"
+check process nomadnet matching "nomadnet"
+check process arti matching "arti proxy"
+check process gnunet matching "gnunet-service-arm"
 check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
     if status != 0 then alert
 

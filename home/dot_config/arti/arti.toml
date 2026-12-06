@@ -1,0 +1,11 @@
+# arti, run by the arti shepherd service in guix/server/config.scm.
+# one onion service with ssh (keys only) + the site, address: ~/.local/share/arti
+# (arti hss --nickname server onion-address)
+[onion_services."server"]
+proxy_ports = [
+    ["22", "127.0.0.1:22"],
+    ["80", "127.0.0.1:80"],
+    ["70", "127.0.0.1:70"],
+    ["79", "127.0.0.1:79"],
+    ["1965", "127.0.0.1:1965"],
+]
