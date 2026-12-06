@@ -114,9 +114,8 @@ newest_log_match() { # dir sed_script
 	done
 }
 
-# the version a plugin says it is, from its own metadata. empty for datapacks (they have none)
+# the version a plugin says it is, from its own metadata
 jar_version() { # file
-	case $1 in *.jar) ;; *) return 0 ;; esac
 	command -v unzip >/dev/null 2>&1 || { echo "needs unzip"; return 0; }
 	for meta in paper-plugin.yml plugin.yml velocity-plugin.json; do
 		found=$(unzip -p "$1" "$meta" 2>/dev/null | tr -d '\r' |
@@ -127,6 +126,16 @@ jar_version() { # file
 		fi
 	done
 	echo "?"
+}
+
+# download page + source of the files modrinth doesnt know. a new one of those goes here
+other_links() { # file
+	case $1 in
+		floodgate*) echo "https://geysermc.org/download  source: https://github.com/GeyserMC/Floodgate" ;;
+		hurricane*) echo "https://geysermc.org/download  source: https://github.com/GeyserMC/Hurricane" ;;
+		HyperZoneLogin*) echo "https://github.com/HyperZoneLogin/HyperzoneLogin/releases  source: https://github.com/HyperZoneLogin/HyperzoneLogin" ;;
+		*) echo "source unknown, add it to other_links in mc" ;;
+	esac
 }
 
 # lists the files + asks modrinth about them. it knows a file by its hash ∴ no list of versions
@@ -142,6 +151,17 @@ print_installed() { # title dir extension loaders minecraft_version
 		response=$(curl -fsS -m 15 -A mc-status -H 'Content-Type: application/json' -d "$request" \
 			https://api.modrinth.com/v2/version_files/update) || response=
 	fi
+	# what these files are (datapacks dont say their version inside) + their projects for the links
+	installed= projects=
+	if [ -n "$response" ]; then
+		installed=$(curl -fsS -m 15 -A mc-status -H 'Content-Type: application/json' -d "$request" \
+			https://api.modrinth.com/v2/version_files) || installed=
+	fi
+	if [ -n "$installed" ]; then
+		ids=$(printf '%s' "$installed" | jq -c '[.[].project_id]')
+		projects=$(curl -fsS -m 15 -A mc-status -G --data-urlencode "ids=$ids" \
+			https://api.modrinth.com/v2/projects) || projects=
+	fi
 	while read -r hash file; do
 		if [ -z "$response" ]; then
 			state="NOT CHECKED"
@@ -156,7 +176,22 @@ print_installed() { # title dir extension loaders minecraft_version
 				"check by hand") unknown=$((unknown + 1)) ;;
 			esac
 		fi
-		printf '  %-47s %-28s %s\n' "${file%.zip}" "$(jar_version "$2/$file")" "$state"
+		if [ "$3" = zip ]; then
+			have=$(printf '%s' "$installed" | jq -r --arg hash "$hash" '.[$hash].version_number // empty')
+		else
+			have=$(jar_version "$2/$file")
+		fi
+		printf '  %-47s %-28s %s\n' "${file%.zip}" "${have:-?}" "$state"
+		id=$(printf '%s' "$installed" | jq -r --arg hash "$hash" '.[$hash].project_id // empty')
+		if [ -n "$id" ]; then
+			links=$(printf '%s' "$projects" | jq -r --arg id "$id" '.[] | select(.id == $id)
+				| "https://modrinth.com/project/\(.slug)" + if .source_url then "  source: \(.source_url)" else "" end')
+		elif [ "$state" = "check by hand" ]; then
+			links=$(other_links "$file")
+		else
+			links=
+		fi
+		printf '      %s\n' "${links:-links NOT CHECKED}"
 	done <<LIST
 $hashes
 LIST
@@ -185,7 +220,9 @@ print_status() {
 	fi
 	printf '\nminecraft %s\n' "${version:-?}"
 	printf 'purpur    build %s: %s\n' "${build:-?}" "$purpur_state"
+	printf '      https://purpurmc.org/download/purpur  source: https://github.com/PurpurMC/Purpur\n'
 	printf 'velocity  %s (not checked)\n' "${velocity_version:-?}"
+	printf '      https://papermc.io/downloads/velocity  source: https://github.com/PaperMC/Velocity\n'
 	print_installed "purpur plugins" "$PURPUR_DIR/plugins" jar '["purpur","paper","spigot","bukkit"]' "$version"
 	print_installed "velocity plugins" "$VELOCITY_DIR/plugins" jar '["velocity"]' "$version"
 	# enabled = in the worlds datapacks folder
@@ -194,6 +231,7 @@ print_status() {
 		[ -d "$pack" ] || continue
 		pack=${pack%/}
 		printf '  %-47s %-28s %s\n' "${pack##*/}" "" "own"
+		printf '      dotfiles repo: home/purpur-server/datapacks/%s\n' "${pack##*/}"
 	done
 	echo
 	if [ "$newer" -eq 0 ] && [ "$failed" -eq 0 ]; then
