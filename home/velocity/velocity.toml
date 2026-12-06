@@ -10,7 +10,7 @@ motd = "<#09add3>De Deanste Dean de ooit heeft geDeans minecraft server"
 
 # What should we display for the maximum number of players? (Velocity does not support a cap
 # on the number of players online.)
-show-max-players = 500
+show-max-players = 30
 
 # Should we authenticate players with Mojang? By default, this is on.
 online-mode = false
