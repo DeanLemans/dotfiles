@@ -19,8 +19,8 @@ is_published() {
 
 # the published notes. same ignorePatterns as quartz.config.yaml: vault internals are not content
 notes() {
-	find "$content" -name '*.md' -not -path '*/.*' -not -path '*/private/*' -not -path '*/templates/*' \
-		-not -path '*/Plugin data/*' -not -path '*/@Plugin sync data*' |
+	find "$content" -name '*.md' ! -path '*/.*' ! -path '*/private/*' ! -path '*/templates/*' \
+		! -path '*/Plugin data/*' ! -path '*/@Plugin sync data*' |
 		while IFS= read -r file; do
 			is_published "$file" && echo "$file"
 		done
@@ -135,7 +135,7 @@ HTML
 # a rebuild starts empty so deleted notes disappear. the dirs stay (servers chroot into them)
 for tree in http gemini gopher; do
 	mkdir -p "$out/$tree"
-	find "$out/$tree" -mindepth 1 -delete
+	find "$out/$tree/." ! -name . -prune -exec rm -rf {} +
 done
 
 # pass 1: every page. .published = what prepare.awk may link to, .pages = the explorer tree
@@ -190,8 +190,8 @@ done
 # chroot'd in its own). a referenced image that is not in the vault is an error
 find "$content" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \
 	-o -iname '*.gif' -o -iname '*.svg' -o -iname '*.avif' \) \
-	-not -path '*/.*' -not -path '*/private/*' -not -path '*/templates/*' \
-	-not -path '*/Plugin data/*' -not -path '*/@Plugin sync data*' |
+	! -path '*/.*' ! -path '*/private/*' ! -path '*/templates/*' \
+	! -path '*/Plugin data/*' ! -path '*/@Plugin sync data*' |
 	while IFS= read -r file; do
 		printf '/%s\t%s\n' "$(slug "${file#"$content"/}")" "$file"
 	done > "$work/images.map"

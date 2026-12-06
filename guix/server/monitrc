@@ -43,11 +43,14 @@ check process arti matching "arti proxy"
     group networks
 check process gnunet matching "gnunet-service-arm"
     group networks
+check process ipfs matching "ipfs daemon"
+    group networks
 check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
     group system
     if status != 0 then alert
 
-# listening: minecraft velocity (public) + purpur (behind it), 9p, the site
+# listening: minecraft velocity (public) + purpur (behind it), 9p. the site ports follow below, generated
+# from protocols.scm by config.scm: one check each, group protocols
 check host ssh with address 127.0.0.1
     group system
     if failed port 22 then alert
@@ -60,47 +63,7 @@ check host purpur with address 127.0.0.1
 check host 9p with address 127.0.0.1
     group system
     if failed port 564 then alert
-check host http with address 127.0.0.1
-    group protocols
-    if failed port 80 then alert
-check host gopher with address 127.0.0.1
-    group protocols
-    if failed port 70 then alert
-check host finger with address 127.0.0.1
-    group protocols
-    if failed port 79 then alert
-check host gemini with address 127.0.0.1
-    group protocols
-    if failed port 1965 then alert
-check host nex with address 127.0.0.1
-    group protocols
-    if failed port 1900 then alert
-check host mercury with address 127.0.0.1
-    group protocols
-    if failed port 1958 then alert
-check host text with address 127.0.0.1
-    group protocols
-    if failed port 1961 then alert
-check host scorpion with address 127.0.0.1
-    group protocols
-    if failed port 1517 then alert
-check host scroll with address 127.0.0.1
-    group protocols
-    if failed port 5699 then alert
-check host molerat with address 127.0.0.1
-    group protocols
-    if failed port 2693 then alert
-check host gophers with address 127.0.0.1
-    group protocols
-    if failed port 7070 then alert
-check process guppy matching "guppys"
-    group protocols
-check process ipfs matching "ipfs daemon"
-    group networks
-check host spartan with address 127.0.0.1
-    group protocols
-    if failed port 300 then alert
-
+@PROTOCOL_CHECKS@
 # what players use: name > public ip > modem forward (external 25565) > firewall > velocity.
 # needs the modem to loop traffic back to its own public ip
 check host dynv6 with address de-deanste-dean-mc.v6.rocks

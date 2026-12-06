@@ -1,5 +1,6 @@
 ;; D1host (M93p), test box for the server
 (use-modules (gnu)
+             (srfi srfi-1)
              (nongnu packages linux)
              (nongnu system linux-initrd)
              (nonguix transformations)
@@ -7,6 +8,63 @@
              (guix packages)
              (sops services sops))
 (use-service-modules desktop dns guix linux mcron networking shepherd ssh sysctl)
+
+;; site ports (protocols.scm): same port twice = error
+(define %protocols (load "protocols.scm"))
+
+(for-each (lambda (entry)
+            (when (> (count (lambda (other)
+                              (and (= (cadr entry) (cadr other))
+                                   (eq? (caddr entry) (caddr other))))
+                            %protocols)
+                     1)
+              (error "port used twice in protocols.scm:" entry)))
+          %protocols)
+
+(define (protocol-port name)
+  (let ((entry (assq name %protocols)))
+    (unless entry
+      (error "not in protocols.scm:" name))
+    (cadr entry)))
+
+(define (file-with-substitutions name file substitutions)
+  (computed-file name
+                 #~(begin
+                     (use-modules (ice-9 textual-ports) (ice-9 string-fun) (srfi srfi-1))
+                     (call-with-output-file #$output
+                       (lambda (port)
+                         (put-string port
+                                     (fold (lambda (pair text)
+                                             (string-replace-substring text (car pair) (cdr pair)))
+                                           (call-with-input-file #$file get-string-all)
+                                           '#$substitutions)))))))
+
+(define (protocol-ports transport)
+  (string-join (map (lambda (entry) (number->string (cadr entry)))
+                    (filter (lambda (entry) (eq? (caddr entry) transport)) %protocols))
+               ", "))
+
+(define %nftables-ruleset
+  (file-with-substitutions
+   "nftables.conf" (local-file "nftables.conf")
+   (list (cons "@SITE_RULES@"
+               (string-append "ip6 saddr 200::/7 tcp dport { " (protocol-ports 'tcp) " } accept\n"
+                              "    ip6 saddr 200::/7 udp dport { " (protocol-ports 'udp) " } accept")))))
+
+(define %monitrc
+  (file-with-substitutions
+   "monitrc" (local-file "monitrc")
+   (list (cons "@PROTOCOL_CHECKS@"
+               (apply string-append
+                      (filter-map
+                       (lambda (entry)
+                         (let ((name (car entry)) (port (cadr entry)) (monit (cadddr entry)))
+                           (cond ((string? monit)
+                                  (format #f "check process ~a matching \"~a\"\n    group protocols\n" name monit))
+                                 (monit
+                                  (format #f "check host ~a with address 127.0.0.1\n    group protocols\n    if failed port ~a then alert\n" name port))
+                                 (else #f))))
+                       %protocols))))))
 
 ;; packages by job. only the ones in %packages-enabled get installed
 
@@ -49,7 +107,7 @@
                   (permit-root-login #f)))
         (service nftables-service-type
                  (nftables-configuration
-                  (ruleset (local-file "nftables.conf"))))
+                  (ruleset %nftables-ruleset)))
         (service openntpd-service-type)
         (service zram-device-service-type
                  (zram-device-configuration
@@ -79,8 +137,6 @@
                  (sops-service-configuration
                   (secrets '())))))
 
-;; monit checks disk, services, ports + dns every 30s (guix/server/monitrc).
-;; `monit summary` shows it, fish prints it on login when smth is not ok.
 ;; monit refuses a config thats readable by others ∴ copy out of the store, 0700
 (define %services-monitoring
   (list (simple-service 'monit shepherd-root-service-type
@@ -91,7 +147,7 @@
                                (start #~(lambda _
                                           (unless (file-exists? "/var/lib/monit")
                                             (mkdir "/var/lib/monit"))
-                                          (copy-file #$(local-file "monitrc") "/var/lib/monit/monitrc")
+                                          (copy-file #$%monitrc "/var/lib/monit/monitrc")
                                           (chmod "/var/lib/monit/monitrc" #o700)
                                           ((make-forkexec-constructor
                                             (list #$(file-append (specification->package "monit") "/bin/monit")
@@ -99,7 +155,7 @@
                                             #:log-file "/var/log/monit-daemon.log"))))
                                (stop #~(make-kill-destructor)))))))
 
-;; daily 04:30: snapshots + age encrypted full streams in /var/backups, see backup.sh
+;; daily 04:30, see backup.sh
 (define %services-backup
   (list (simple-service 'backup shepherd-root-service-type
                         (list (shepherd-timer '(backup) "30 4 * * *"
@@ -108,199 +164,6 @@
                                                  #$(local-file "backup-recipient.txt"))
                                               #:requirement '(user-processes))))))
 
-;; the other networks. i2pd + arti publish the site (quark on 80) as an eepsite / onion,
-;; nomadnet daemon = reticulum node, gnunet node. nothing needs an open port, all connect outward.
-;; arti is not in guix: ~/.local/bin/install-arti (chezmoi) builds it, until then that service just fails
-(define %nomadnet (load "reticulum.scm"))
-
-(define %networks-env
-  (list "HOME=/home/d1user" "USER=d1user" "LOGNAME=d1user"
-        "PATH=/run/current-system/profile/bin"))
-
-(define %services-networks
-  (list (simple-service 'i2pd-account account-service-type
-                        (list (user-group (name "i2pd") (system? #t))
-                              (user-account (name "i2pd")
-                                            (group "i2pd")
-                                            (system? #t)
-                                            (comment "i2pd")
-                                            (home-directory "/var/lib/i2pd")
-                                            (shell (file-append (specification->package "shadow")
-                                                                "/sbin/nologin")))))
-        (simple-service 'networks shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(i2pd))
-                               (requirement '(networking user-processes))
-                               (documentation "i2pd, see i2pd.conf + i2pd-tunnels.conf.")
-                               (start #~(lambda _
-                                          (unless (file-exists? "/var/lib/i2pd")
-                                            (mkdir "/var/lib/i2pd"))
-                                          (let ((pw (getpwnam "i2pd")))
-                                            (chown "/var/lib/i2pd" (passwd:uid pw) (passwd:gid pw)))
-                                          ((make-forkexec-constructor
-                                            (list #$(file-append (specification->package "i2pd") "/bin/i2pd")
-                                                  "--datadir" "/var/lib/i2pd"
-                                                  "--conf" #$(local-file "i2pd.conf")
-                                                  "--tunconf" #$(local-file "i2pd-tunnels.conf")
-                                                  ;; the guix package has no certificates, the source does
-                                                  "--certsdir" #$(file-append (package-source (specification->package "i2pd"))
-                                                                              "/contrib/certificates")
-                                                  "--pidfile" "/var/lib/i2pd/i2pd.pid")
-                                            #:user "i2pd" #:group "i2pd"
-                                            #:directory "/var/lib/i2pd"
-                                            #:log-file "/var/log/i2pd.log"))))
-                               (stop #~(make-kill-destructor)))
-                              (shepherd-service
-                               (provision '(nomadnet))
-                               (requirement '(networking user-processes user-homes))
-                               (documentation "nomadnet daemon, config in ~/.reticulum + ~/.nomadnetwork.")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append %nomadnet "/bin/nomadnet") "--daemon" "--console")
-                                         #:user "d1user" #:group "users"
-                                         #:directory "/home/d1user"
-                                         #:environment-variables '#$%networks-env
-                                         #:log-file "/var/log/nomadnet.log"))
-                               (stop #~(make-kill-destructor)))
-                              (shepherd-service
-                               (provision '(arti))
-                               (requirement '(networking user-processes user-homes))
-                               (documentation "arti onion services, config ~/.config/arti/arti.toml.")
-                               (start #~(make-forkexec-constructor
-                                         (list "/home/d1user/.local/bin/arti" "proxy"
-                                               "-c" "/home/d1user/.config/arti/arti.toml")
-                                         #:user "d1user" #:group "users"
-                                         #:directory "/home/d1user"
-                                         #:environment-variables '#$%networks-env
-                                         #:log-file "/var/log/arti.log"))
-                               (stop #~(make-kill-destructor)))
-                              ;; gnunet-arm -s starts its services in the background and exits
-                              (shepherd-service
-                               (provision '(gnunet))
-                               (requirement '(networking user-processes user-homes))
-                               (one-shot? #t)
-                               (documentation "gnunet node as d1user, config ~/.config/gnunet.conf.")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append (specification->package "gnunet") "/bin/gnunet-arm") "-s")
-                                         #:user "d1user" #:group "users"
-                                         #:directory "/home/d1user"
-                                         #:environment-variables '#$%networks-env
-                                         #:log-file "/var/log/gnunet.log")))))))
-
-;; more small internet protocols, all serve the gemtext tree (/srv/site/gemini), yggdrasil only (nftables).
-;; plain tcp (shepherd does the sockets, the script runs as nobody per connection): mercury 1958, text 1961,
-;; scorpion 1517. tls (socat in front of a script, own self signed cert): scroll 5699, molerat 2693,
-;; gophers 7070 (tls in front of geomyidae). udp: guppy 6775 (guppy.scm). nncp-daemon 5400 (own keys,
-;; see the nncp service). not done: titan (gmid has no
-;; upload side), terse (no spec found), fsp (not in guix)
-(define %guppys (load "guppy.scm"))
-(define %nncp (load "nncp.scm"))
-(define %smolnet-lib (local-file "smolnet-lib.sh"))
-
-(define (inetd-service name port command)
-  (shepherd-service
-   (provision (list name))
-   (requirement '(networking user-processes))
-   (documentation (format #f "~a on tcp ~a" name port))
-   (start #~(make-inetd-constructor
-             (list #$@command)
-             (list (endpoint (make-socket-address AF_INET INADDR_ANY #$port))
-                   (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY #$port)))
-             #:user "nobody" #:group "nogroup"))
-   (stop #~(make-inetd-destructor))))
-
-;; target = a socat address (a gexp): what the tls connection is handed to
-(define (tls-service name port target)
-  (shepherd-service
-   (provision (list name))
-   (requirement '(networking user-processes smolnet-tls))
-   (documentation (format #f "~a on tls ~a (socat)" name port))
-   (start #~(make-forkexec-constructor
-             (list #$(file-append (specification->package "socat") "/bin/socat")
-                   #$(format #f "OPENSSL-LISTEN:~a,pf=ip6,reuseaddr,fork,cert=/var/lib/smolnet-tls/cert.pem,key=/var/lib/smolnet-tls/key.pem,verify=0" port)
-                   #$target)
-             #:user "nobody" #:group "nogroup"
-             #:log-file #$(format #f "/var/log/~a.log" name)))
-   (stop #~(make-kill-destructor))))
-
-(define (script-address script) ; script = (local-file "x.sh")
-  #~(string-append "EXEC:/bin/sh " #$script " " #$%smolnet-lib))
-
-(define %services-smolnet
-  (list (simple-service 'smolnet shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(smolnet-tls))
-                               (requirement '(user-processes))
-                               (one-shot? #t)
-                               (documentation "Self signed cert for the tls protocols, owned by nobody.")
-                               (start #~(lambda _
-                                          (unless (file-exists? "/var/lib/smolnet-tls/cert.pem")
-                                            (unless (file-exists? "/var/lib/smolnet-tls")
-                                              (mkdir "/var/lib/smolnet-tls"))
-                                            (system* #$(file-append (specification->package "openssl") "/bin/openssl")
-                                                     "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
-                                                     "-subj" "/CN=localhost"
-                                                     "-keyout" "/var/lib/smolnet-tls/key.pem"
-                                                     "-out" "/var/lib/smolnet-tls/cert.pem"))
-                                          (let ((pw (getpwnam "nobody")))
-                                            (for-each (lambda (file) (chown file (passwd:uid pw) (passwd:gid pw)))
-                                                      '("/var/lib/smolnet-tls"
-                                                        "/var/lib/smolnet-tls/cert.pem"
-                                                        "/var/lib/smolnet-tls/key.pem")))
-                                          #t)))
-                              (inetd-service 'mercury 1958
-                                             (list "/run/current-system/profile/bin/cat" (local-file "mercury.txt")))
-                              (inetd-service 'text 1961
-                                             (list "/bin/sh" (local-file "text.sh") %smolnet-lib))
-                              (inetd-service 'scorpion 1517
-                                             (list "/bin/sh" (local-file "scorpion.sh") %smolnet-lib))
-                              (tls-service 'scroll 5699 (script-address (local-file "scroll.sh")))
-                              (tls-service 'molerat 2693 (script-address (local-file "molerat.sh")))
-                              (tls-service 'gophers 7070 #~"TCP:127.0.0.1:70")
-                              ;; needs ~/.config/nncp.hjson = keys, made by hand ∴ not started at boot:
-                              ;; nncp-cfgnew > ~/.config/nncp.hjson, add the neighbours, sudo herd start nncp
-                              (shepherd-service
-                               (provision '(nncp))
-                               (requirement '(networking user-processes user-homes))
-                               (auto-start? #f)
-                               (documentation "nncp-daemon (tcp 5400) as d1user.")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append %nncp "/bin/nncp-daemon")
-                                               "-cfg" "/home/d1user/.config/nncp.hjson")
-                                         #:user "d1user" #:group "users"
-                                         #:directory "/home/d1user"
-                                         #:environment-variables '#$%networks-env
-                                         #:log-file "/var/log/nncp.log"))
-                               (stop #~(make-kill-destructor)))
-                              (shepherd-service
-                               (provision '(guppy))
-                               (requirement '(networking user-processes))
-                               (documentation "guppy (udp 6775), chroots into /srv/site/gemini + drops to nobody.")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append %guppys "/bin/guppys"))
-                                         #:directory "/srv/site/gemini"
-                                         #:log-file "/var/log/guppy.log"))
-                               (stop #~(make-kill-destructor)))))))
-
-;; kubo (ipfs). the node keeps its keys + blocks in ~/.ipfs, the site is added by site-update.
-;; `server` profile = no local discovery. only outgoing connections (4001 is not open),
-;; so it works as a client behind the modem
-(define %services-ipfs
-  (list (simple-service 'ipfs shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(ipfs))
-                               (requirement '(networking user-processes user-homes))
-                               (documentation "ipfs (kubo) as d1user.")
-                               (start #~(make-forkexec-constructor
-                                         (list "/bin/sh" "-c"
-                                               #$(let ((ipfs (file-append (specification->package "kubo") "/bin/ipfs")))
-                                                   #~(string-append "[ -d \"$HOME/.ipfs\" ] || " #$ipfs " init --profile server; exec "
-                                                                    #$ipfs " daemon --enable-gc")))
-                                         #:user "d1user" #:group "users"
-                                         #:directory "/home/d1user"
-                                         #:environment-variables '#$%networks-env
-                                         #:log-file "/var/log/ipfs.log"))
-                               (stop #~(make-kill-destructor)))))))
-
 ;; public ipv4 -> dynv6 zone, so players use the name when the ip changes
 (define %services-dns-update
   (list (simple-service 'dns-update shepherd-root-service-type
@@ -308,7 +171,6 @@
                                               #~("/bin/sh" #$(local-file "dns-update.sh"))
                                               #:requirement '(networking user-processes))))))
 
-;; fastfetch on the screen (tty1) once at boot, before the login prompt.
 ;; always #t, a failed fastfetch must not block the console login
 (define %services-console
   (list (simple-service 'fastfetch-console shepherd-root-service-type
@@ -325,146 +187,6 @@
                                                                 " >/dev/tty1 2>&1")))
                                           #t)))))))
 
-;; 9p file server. no auth + unencrypted ∴ nftables only lets the main pc in over
-;; yggdrasil (encrypted). everyone gets squashed to d1user.
-;; mc stuff on the minipc, music + photos once there are disks
-(define %services-files
-  (list (simple-service 'diod shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(diod))
-                               (requirement '(networking user-processes))
-                               (documentation "9p file server (diod).")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append (specification->package "diod") "/sbin/diod")
-                                               "--foreground" "--no-auth" "--no-hostname-lookup"
-                                               "--allsquash" "--squashuser" "d1user"
-                                               "--listen" "[::]:564"
-                                               "--export" "/srv/minecraft"
-                                               "--export" "/home/d1user/purpur-server"
-                                               "--export" "/home/d1user/velocity")
-                                         #:log-file "/var/log/diod.log"))
-                               (stop #~(make-kill-destructor)))))))
-
-;; mc start as d1user at boot (zellij sessions, same as by hand). waits until both
-;; servers are up. no stop here: at shutdown java gets sigterm = clean save, `mc stop` before reboots is nicer
-;; mc + zellij come from chezmoi + guix home, so after a broken chezmoi this just fails + monit shows velocity down
-(define %services-minecraft
-  (list (simple-service 'minecraft shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(minecraft))
-                               (requirement '(networking user-processes user-homes guix-home-d1user))
-                               (one-shot? #t)
-                               (documentation "Start purpur + velocity (mc start) at boot.")
-                               (start #~(make-forkexec-constructor
-                                         (list "/bin/sh" "-c"
-                                               "mkdir -p \"$ZELLIJ_SOCKET_DIR\" && exec \"$HOME/.local/bin/mc\" start")
-                                         #:user "d1user" #:group "users"
-                                         #:directory "/home/d1user"
-                                         #:log-file "/var/log/minecraft.log"
-                                         #:environment-variables
-                                         (list "HOME=/home/d1user" "USER=d1user" "LOGNAME=d1user"
-                                               "PATH=/home/d1user/.guix-home/profile/bin:/run/current-system/profile/bin"
-                                               "PURPUR_RAM=3G" "MC_WORLD_DIR=/srv/minecraft"
-                                               "ZELLIJ_SOCKET_DIR=/home/d1user/.cache/zellij-run"))))))))
-
-;; the site on yggdrasil only for now (nftables): http quark 80, gemini gmid 1965,
-;; gopher geomyidae 70, finger inetd 79, nex 1900 + spartan 300 (own scripts, serve the gemtext).
-;; content: site-update (chezmoi, site/build.sh) writes /srv/site/<protocol>, d1user needs to own /srv/site:
-;; sudo chown -R d1user:users /srv/site
-(define %services-site
-  (list (simple-service 'site-dirs activation-service-type
-                        #~(begin
-                            (use-modules (guix build utils))
-                            (for-each mkdir-p '("/srv/site/http" "/srv/site/gemini"
-                                                "/srv/site/gopher" "/srv/site/finger"))))
-        (simple-service 'site-servers shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(quark))
-                               (requirement '(networking user-processes))
-                               (documentation "http (quark), no tls.")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append (specification->package "quark") "/bin/quark")
-                                               "-p" "80" "-h" "::" "-u" "nobody" "-g" "nogroup"
-                                               "-d" "/srv/site/http")
-                                         #:log-file "/var/log/quark.log"))
-                               (stop #~(make-kill-destructor)))
-                              (shepherd-service
-                               (provision '(geomyidae))
-                               (requirement '(networking user-processes))
-                               (documentation "gopher (geomyidae).")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(file-append (specification->package "geomyidae") "/bin/geomyidae")
-                                               "-d" "-e" "-b" "/srv/site/gopher" "-p" "70" "-o" "70"
-                                               "-u" "nobody" "-g" "nogroup")
-                                         #:log-file "/var/log/geomyidae.log"))
-                               (stop #~(make-kill-destructor)))
-                              ;; nex 1900 + spartan 300: sh scripts per connection, shepherd does the sockets
-                              (shepherd-service
-                               (provision '(nex))
-                               (requirement '(networking user-processes))
-                               (documentation "nex, see nex.sh.")
-                               (start #~(make-inetd-constructor
-                                         (list "/bin/sh" #$(local-file "nex.sh"))
-                                         (list (endpoint (make-socket-address AF_INET INADDR_ANY 1900))
-                                               (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY 1900)))
-                                         #:user "nobody" #:group "nogroup"))
-                               (stop #~(make-inetd-destructor)))
-                              (shepherd-service
-                               (provision '(spartan))
-                               (requirement '(networking user-processes))
-                               (documentation "spartan, see spartan.sh.")
-                               (start #~(make-inetd-constructor
-                                         (list "/bin/sh" #$(local-file "spartan.sh"))
-                                         (list (endpoint (make-socket-address AF_INET INADDR_ANY 300))
-                                               (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY 300)))
-                                         #:user "nobody" #:group "nogroup"))
-                               (stop #~(make-inetd-destructor)))
-                              ;; gemini needs tls: self signed cert, made once
-                              (shepherd-service
-                               (provision '(gmid))
-                               (requirement '(networking user-processes))
-                               (documentation "gemini (gmid), self signed cert in /var/lib/gmid.")
-                               (start #~(lambda _
-                                          (unless (file-exists? "/var/lib/gmid/cert.pem")
-                                            (unless (file-exists? "/var/lib/gmid")
-                                              (mkdir "/var/lib/gmid"))
-                                            (system* #$(file-append (specification->package "openssl") "/bin/openssl")
-                                                     "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
-                                                     "-subj" "/CN=localhost"
-                                                     "-keyout" "/var/lib/gmid/key.pem"
-                                                     "-out" "/var/lib/gmid/cert.pem"))
-                                          ((make-forkexec-constructor
-                                            (list #$(file-append (specification->package "gmid") "/bin/gmid")
-                                                  "-f" "-c" #$(plain-file "gmid.conf"
-                                                                          "# chroot defaults to the home of user = /nonexistent for nobody. paths are relative to it, cert + key not
-user \"nobody\"
-chroot \"/srv/site/gemini\"
-server \"*\" {
-	listen on * port 1965
-	root \"/\"
-	cert \"/var/lib/gmid/cert.pem\"
-	key \"/var/lib/gmid/key.pem\"
-	auto index on
-}
-"))
-                                            #:log-file "/var/log/gmid.log"))))
-                               (stop #~(make-kill-destructor)))))
-        ;; finger: every request gets the plan file, nothing parsed from the client.
-        ;; tcp6 only listens on ipv6, so ipv4 (monit, lan) needs its own entry
-        (service inetd-service-type
-                 (inetd-configuration
-                  (entries (map (lambda (protocol)
-                                  (inetd-entry
-                                   (name "finger")
-                                   (socket-type 'stream)
-                                   (protocol protocol)
-                                   (wait? #f)
-                                   (user "nobody")
-                                   (program "/run/current-system/profile/bin/cat")
-                                   (arguments '("cat" "/srv/site/finger/plan"))))
-                                '("tcp" "tcp6")))))))
-
-;; monit summary on tty1 once everything had time to start
 (define %services-boot-report
   (list (simple-service 'boot-report shepherd-root-service-type
                         (list (shepherd-service
@@ -475,6 +197,10 @@ server \"*\" {
                                (start #~(make-forkexec-constructor
                                          (list "/bin/sh" #$(local-file "boot-report.sh")
                                                #$(file-append (specification->package "monit") "/bin/monit")))))))))
+
+(define %services-minecraft (load "minecraft.scm"))
+(define %services-networks (load "networks.scm"))
+(define %services-site ((load "site.scm") protocol-port))
 
 (define %services-dns
   (list (service unbound-service-type)))
@@ -490,14 +216,11 @@ server \"*\" {
           %services-monitoring
           %services-dns-update
           %services-console
-          %services-files
           %services-minecraft
           %services-site
           %services-boot-report
           %services-backup
-          %services-networks
-          %services-smolnet
-          %services-ipfs))
+          %services-networks))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))

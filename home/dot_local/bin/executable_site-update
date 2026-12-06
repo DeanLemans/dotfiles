@@ -1,25 +1,37 @@
 #!/bin/sh
 # server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet + ipfs.
 # first time: git clone --depth 1 git@github.com:DeanLemans/deanlemans.github.io.git ~/vault
+# a failing publish does not stop the other one, the exit status says if any failed
 set -eu
 vault=$HOME/vault
+state=${XDG_STATE_HOME:-$HOME/.local/state}
+mkdir -p "$state"
 git -C "$vault" pull --ff-only
 "$HOME/.local/share/chezmoi/site/build.sh" "$vault/content" /srv/site
 
-# the html tree on gnunet: content addressed, the uri only changes when the site does. --noindex
-# copies it into the datastore (indexing would point at files the next build deletes), the keyword
-# makes it findable with `gnunet-search deanlemans`. needs the gnunet node (shepherd service gnunet)
-output=$(gnunet-publish --noindex --disable-extractor -k deanlemans /srv/site/http)
-uri=$(printf '%s\n' "$output" | grep '^URI is' | tail -n 1 | sed "s/^URI is \`\\([^']*\\)'.*/\\1/")
-state=${XDG_STATE_HOME:-$HOME/.local/state}
-mkdir -p "$state"
-printf '%s\n' "$uri" > "$state/site-gnunet-uri"
-echo "gnunet: $uri"
+# content addressed, the uri only changes when the site does. --noindex copies it into the datastore
+# (indexing would point at files the next build deletes), the keyword makes it findable with
+# `gnunet-search deanlemans`. needs the gnunet node (shepherd service gnunet)
+publish_gnunet() {
+	output=$(gnunet-publish --noindex --disable-extractor -k deanlemans /srv/site/http) || return 1
+	uri=$(printf '%s\n' "$output" | grep '^URI is' | tail -n 1 | sed "s/^URI is \`\\([^']*\\)'.*/\\1/")
+	[ -n "$uri" ] || return 1
+	printf '%s\n' "$uri" > "$state/site-gnunet-uri"
+	echo "gnunet: $uri"
+}
 
-# the same html tree on ipfs (cid v1, content addressed like gnunet). the previous version is
-# unpinned so the repo does not grow with every build, `ipfs repo gc` frees the blocks
-old=$(cat "$state/site-ipfs-cid" 2>/dev/null || true)
-cid=$(ipfs add -r -Q --cid-version=1 /srv/site/http)
-printf '%s\n' "$cid" > "$state/site-ipfs-cid"
-[ -z "$old" ] || [ "$old" = "$cid" ] || ipfs pin rm "$old" > /dev/null 2>&1 || true
-echo "ipfs: ipfs://$cid"
+# cid v1. the previous version is unpinned so the repo does not grow with every build,
+# `ipfs repo gc` frees the blocks
+publish_ipfs() {
+	old=$(cat "$state/site-ipfs-cid" 2>/dev/null || true)
+	cid=$(ipfs add -r -Q --cid-version=1 /srv/site/http) || return 1
+	printf '%s\n' "$cid" > "$state/site-ipfs-cid"
+	[ -z "$old" ] || [ "$old" = "$cid" ] || ipfs pin rm "$old" > /dev/null 2>&1 || true
+	echo "ipfs: ipfs://$cid"
+}
+
+failed=0
+for publish in publish_gnunet publish_ipfs; do
+	"$publish" || { echo "$publish failed" >&2; failed=1; }
+done
+exit "$failed"
