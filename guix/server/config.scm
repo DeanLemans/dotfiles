@@ -186,6 +186,104 @@
                                          #:environment-variables '#$%networks-env
                                          #:log-file "/var/log/gnunet.log")))))))
 
+;; more small internet protocols, all serve the gemtext tree (/srv/site/gemini), yggdrasil only (nftables).
+;; plain tcp (shepherd does the sockets, the script runs as nobody per connection): mercury 1958, text 1961,
+;; scorpion 1517. tls (socat in front of a script, own self signed cert): scroll 5699, molerat 2693,
+;; gophers 7070 (tls in front of geomyidae). udp: guppy 6775 (guppy.scm). not done: titan (gmid has no
+;; upload side), terse (no spec found), fsp (not in guix)
+(define %guppys (load "guppy.scm"))
+(define %smolnet-lib (local-file "smolnet-lib.sh"))
+
+(define (inetd-service name port command)
+  (shepherd-service
+   (provision (list name))
+   (requirement '(networking user-processes))
+   (documentation (format #f "~a on tcp ~a" name port))
+   (start #~(make-inetd-constructor
+             (list #$@command)
+             (list (endpoint (make-socket-address AF_INET INADDR_ANY #$port))
+                   (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY #$port)))
+             #:user "nobody" #:group "nogroup"))
+   (stop #~(make-inetd-destructor))))
+
+;; target = a socat address (a gexp): what the tls connection is handed to
+(define (tls-service name port target)
+  (shepherd-service
+   (provision (list name))
+   (requirement '(networking user-processes smolnet-tls))
+   (documentation (format #f "~a on tls ~a (socat)" name port))
+   (start #~(make-forkexec-constructor
+             (list #$(file-append (specification->package "socat") "/bin/socat")
+                   #$(format #f "OPENSSL-LISTEN:~a,pf=ip6,reuseaddr,fork,cert=/var/lib/smolnet-tls/cert.pem,key=/var/lib/smolnet-tls/key.pem,verify=0" port)
+                   #$target)
+             #:user "nobody" #:group "nogroup"
+             #:log-file #$(format #f "/var/log/~a.log" name)))
+   (stop #~(make-kill-destructor))))
+
+(define (script-address script) ; script = (local-file "x.sh")
+  #~(string-append "EXEC:/bin/sh " #$script " " #$%smolnet-lib))
+
+(define %services-smolnet
+  (list (simple-service 'smolnet shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(smolnet-tls))
+                               (requirement '(user-processes))
+                               (one-shot? #t)
+                               (documentation "Self signed cert for the tls protocols, owned by nobody.")
+                               (start #~(lambda _
+                                          (unless (file-exists? "/var/lib/smolnet-tls/cert.pem")
+                                            (unless (file-exists? "/var/lib/smolnet-tls")
+                                              (mkdir "/var/lib/smolnet-tls"))
+                                            (system* #$(file-append (specification->package "openssl") "/bin/openssl")
+                                                     "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
+                                                     "-subj" "/CN=localhost"
+                                                     "-keyout" "/var/lib/smolnet-tls/key.pem"
+                                                     "-out" "/var/lib/smolnet-tls/cert.pem"))
+                                          (let ((pw (getpwnam "nobody")))
+                                            (for-each (lambda (file) (chown file (passwd:uid pw) (passwd:gid pw)))
+                                                      '("/var/lib/smolnet-tls"
+                                                        "/var/lib/smolnet-tls/cert.pem"
+                                                        "/var/lib/smolnet-tls/key.pem")))
+                                          #t)))
+                              (inetd-service 'mercury 1958
+                                             (list "/run/current-system/profile/bin/cat" (local-file "mercury.txt")))
+                              (inetd-service 'text 1961
+                                             (list "/bin/sh" (local-file "text.sh") %smolnet-lib))
+                              (inetd-service 'scorpion 1517
+                                             (list "/bin/sh" (local-file "scorpion.sh") %smolnet-lib))
+                              (tls-service 'scroll 5699 (script-address (local-file "scroll.sh")))
+                              (tls-service 'molerat 2693 (script-address (local-file "molerat.sh")))
+                              (tls-service 'gophers 7070 #~"TCP:127.0.0.1:70")
+                              (shepherd-service
+                               (provision '(guppy))
+                               (requirement '(networking user-processes))
+                               (documentation "guppy (udp 6775), chroots into /srv/site/gemini + drops to nobody.")
+                               (start #~(make-forkexec-constructor
+                                         (list #$(file-append %guppys "/bin/guppys"))
+                                         #:directory "/srv/site/gemini"
+                                         #:log-file "/var/log/guppy.log"))
+                               (stop #~(make-kill-destructor)))))))
+
+;; kubo (ipfs). the node keeps its keys + blocks in ~/.ipfs, the site is added by site-update.
+;; `server` profile = no local discovery. only outgoing connections (4001 is not open),
+;; so it works as a client behind the modem
+(define %services-ipfs
+  (list (simple-service 'ipfs shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(ipfs))
+                               (requirement '(networking user-processes user-homes))
+                               (documentation "ipfs (kubo) as d1user.")
+                               (start #~(make-forkexec-constructor
+                                         (list "/bin/sh" "-c"
+                                               #$(let ((ipfs (file-append (specification->package "kubo") "/bin/ipfs")))
+                                                   #~(string-append "[ -d \"$HOME/.ipfs\" ] || " #$ipfs " init --profile server; exec "
+                                                                    #$ipfs " daemon --enable-gc")))
+                                         #:user "d1user" #:group "users"
+                                         #:directory "/home/d1user"
+                                         #:environment-variables '#$%networks-env
+                                         #:log-file "/var/log/ipfs.log"))
+                               (stop #~(make-kill-destructor)))))))
+
 ;; public ipv4 -> dynv6 zone, so players use the name when the ip changes
 (define %services-dns-update
   (list (simple-service 'dns-update shepherd-root-service-type
@@ -380,7 +478,9 @@ server \"*\" {
           %services-site
           %services-boot-report
           %services-backup
-          %services-networks))
+          %services-networks
+          %services-smolnet
+          %services-ipfs))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))

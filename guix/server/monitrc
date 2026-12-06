@@ -52,6 +52,20 @@ check host gemini with address 127.0.0.1
     if failed port 1965 then alert
 check host nex with address 127.0.0.1
     if failed port 1900 then alert
+check host mercury with address 127.0.0.1
+    if failed port 1958 then alert
+check host text with address 127.0.0.1
+    if failed port 1961 then alert
+check host scorpion with address 127.0.0.1
+    if failed port 1517 then alert
+check host scroll with address 127.0.0.1
+    if failed port 5699 then alert
+check host molerat with address 127.0.0.1
+    if failed port 2693 then alert
+check host gophers with address 127.0.0.1
+    if failed port 7070 then alert
+check process guppy matching "guppys"
+check process ipfs matching "ipfs daemon"
 check host spartan with address 127.0.0.1
     if failed port 300 then alert
 

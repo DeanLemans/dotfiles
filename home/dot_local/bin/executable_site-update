@@ -1,5 +1,5 @@
 #!/bin/sh
-# server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet.
+# server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet + ipfs.
 # first time: git clone --depth 1 git@github.com:DeanLemans/deanlemans.github.io.git ~/vault
 set -eu
 vault=$HOME/vault
@@ -15,3 +15,11 @@ state=${XDG_STATE_HOME:-$HOME/.local/state}
 mkdir -p "$state"
 printf '%s\n' "$uri" > "$state/site-gnunet-uri"
 echo "gnunet: $uri"
+
+# the same html tree on ipfs (cid v1, content addressed like gnunet). the previous version is
+# unpinned so the repo does not grow with every build, `ipfs repo gc` frees the blocks
+old=$(cat "$state/site-ipfs-cid" 2>/dev/null || true)
+cid=$(ipfs add -r -Q --cid-version=1 /srv/site/http)
+printf '%s\n' "$cid" > "$state/site-ipfs-cid"
+[ -z "$old" ] || [ "$old" = "$cid" ] || ipfs pin rm "$old" > /dev/null 2>&1 || true
+echo "ipfs: ipfs://$cid"

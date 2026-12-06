@@ -1,0 +1,8 @@
+This is a Mercury server.
+
+Mercury documents are supposed to be about Mercury, so: Mercury is the protocol
+where the server sends a document and hangs up, on tcp port 1958. This one
+belongs to Dean Lemans. There is nothing else here.
+
+The rest of the site is on other small protocols: gemini, gopher, nex, spartan,
+scroll, text, scorpion, molerat and guppy, on the same host.

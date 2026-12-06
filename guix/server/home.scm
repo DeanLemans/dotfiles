@@ -79,7 +79,7 @@
            "kitty:terminfo" "ncurses"
            ;; fenv: fish login loads /etc/profile + ~/.profile (guix home) w/ it
            "fish-foreign-env"
-           "fastfetch" "gnunet" "lowdown"))))
+           "fastfetch" "gnunet" "lowdown" "kubo"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)
