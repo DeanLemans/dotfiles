@@ -1,7 +1,8 @@
 #!/bin/sh
 # site/build.sh <content dir> <out dir>
 # obsidian vault > one tree per protocol, every note (publish: is ignored).
-#   out/http    html: lowdown + the page template below (microformats + ARIA, no js)
+#   out/http    html: lowdown + the page template below (microformats + ARIA, no js),
+#               with the explorer tree on the left (explorer.awk)
 #   out/gemini  gemtext (lowdown), also served by nex + spartan
 #   out/gopher  geomyidae menus (.gph) made from the gemtext (gph.awk)
 # needs lowdown + awk. paths are lowercased, spaces become -, same as prepare.awk
@@ -9,6 +10,12 @@ set -eu
 content=$1
 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
+
+# same ignorePatterns as quartz.config.yaml: vault internals are not content
+notes() {
+	find "$content" -name '*.md' -not -path '*/.*' -not -path '*/private/*' -not -path '*/templates/*' \
+		-not -path '*/Plugin data/*' -not -path '*/@Plugin sync data*'
+}
 
 slug() { printf '%s' "$1" | tr 'A-Z ' 'a-z-' | tr -cd 'a-z0-9._/-'; }
 
@@ -27,8 +34,8 @@ meta() {
 
 esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g'; }
 
-html_page() { # title created modified description body-file
-	set -- "$(esc "$1")" "$2" "$3" "$(esc "$4")" "$5"
+html_page() { # title created modified description body-file explorer-file
+	set -- "$(esc "$1")" "$2" "$3" "$(esc "$4")" "$5" "$6"
 	cat <<HTML
 <!doctype html>
 <html lang="en">
@@ -37,9 +44,29 @@ html_page() { # title created modified description body-file
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$1</title>
 $([ -n "$4" ] && echo "<meta name=\"description\" content=\"$4\">")
-<style>body{max-width:44rem;margin:2rem auto;padding:0 1rem;font:1.05rem/1.6 sans-serif}pre{overflow:auto}blockquote{border-left:.25rem solid;margin:1rem 0;padding:0 1rem}</style>
+<style>
+body{margin:0;padding:0 1rem;font:1.05rem/1.6 sans-serif;color-scheme:light dark}
+.layout{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,44rem);gap:2rem;max-width:64rem;margin:0 auto}
+pre{overflow:auto}blockquote{border-left:.25rem solid;margin:1rem 0;padding:0 1rem}
+.skip{position:absolute;left:-100vw}.skip:focus{position:static}
+.explorer{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;font-size:.95rem}
+.explorer h2{font-size:1rem;margin:1rem 0 .5rem}
+.explorer ul{list-style:none;margin:0;padding:0}
+.explorer ul ul{margin-left:6px;padding-left:.8rem;border-left:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.explorer a{color:inherit;text-decoration:none;opacity:.75}.explorer a:hover{opacity:1}
+.explorer a[aria-current]{opacity:1;font-weight:600}
+.explorer summary{cursor:pointer;font-weight:600;line-height:1.5rem}
+@media (max-width:800px){.layout{display:block}.explorer{position:static;max-height:14rem;margin-bottom:1rem}}
+</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+<nav class="explorer" aria-label="File Explorer">
+<h2>File Explorer</h2>
+$(cat "$6")
+</nav>
+<div>
 <header role="banner"><a href="/index.html">Dean Lemans</a></header>
 <main id="main" role="main">
 <article class="h-entry">
@@ -51,6 +78,8 @@ $(cat "$5")
 </div>
 </article>
 </main>
+</div>
+</div>
 </body>
 </html>
 HTML
@@ -62,16 +91,25 @@ for tree in http gemini gopher; do
 	find "$out/$tree" -mindepth 1 -delete
 done
 
-# pass 1: every page, prepare.awk only links to those
+# pass 1: every page. .published = what prepare.awk may link to, .pages = the explorer tree
+# (slug, title, original path)
 published=$out/.published
-find "$content" -name '*.md' | while IFS= read -r file; do
-	echo "/$(page_of "$file")"
-done > "$published"
+pages=$out/.pages
+: > "$published"
+: > "$pages"
+notes | while IFS= read -r file; do
+	page=$(page_of "$file")
+	title=$(meta "$file" title)
+	rel=${file#"$content"/}
+	[ -n "$title" ] || title=$(basename "$rel" .md)
+	echo "/$page" >> "$published"
+	printf '%s\t%s\t%s\n' "$page" "$title" "${rel%.md}" >> "$pages"
+done
 
 # pass 2: convert
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-find "$content" -name '*.md' | while IFS= read -r file; do
+notes | while IFS= read -r file; do
 	page=$(page_of "$file")
 	dir=$(dirname "${file#"$content"/}")
 	title=$(meta "$file" title)
@@ -82,8 +120,9 @@ find "$content" -name '*.md' | while IFS= read -r file; do
 
 	awk -v ext=html -v srcdir="$dir" -v published="$published" -f "$here/prepare.awk" "$file" |
 		lowdown -Thtml --html-no-skiphtml --html-no-escapehtml > "$work/body.html"
-	html_page "$title" "$(meta "$file" created)" "$(meta "$file" modified)" "$(meta "$file" description)" "$work/body.html" \
-		> "$out/http/$page.html"
+	awk -v current="$page" -f "$here/explorer.awk" "$pages" > "$work/explorer.html"
+	html_page "$title" "$(meta "$file" created)" "$(meta "$file" modified)" "$(meta "$file" description)" \
+		"$work/body.html" "$work/explorer.html" > "$out/http/$page.html"
 
 	{
 		printf '# %s\n\n' "$title"
