@@ -1,5 +1,7 @@
 # monit, run as root by config.scm (copied to /var/lib/monit/monitrc, monit wants 0700).
-# alert = only shows in `monit summary` + the log, no mail. checks every 30s
+# alert = only shows in `monit summary` + the log, no mail. checks every 30s.
+# groups: networks (daemons), protocols (the site on each protocol), minecraft, system:
+#   sudo monit -c /var/lib/monit/monitrc -g networks summary
 set daemon 30
 set log /var/log/monit.log
 set pidfile /var/run/monit.pid
@@ -11,67 +13,99 @@ set httpd port 2812
 
 # disk
 check filesystem rootfs with path /
+    group system
     if space usage > 90% then alert
 check program smart-sda with path "/run/current-system/profile/sbin/smartctl -H /dev/sda"
+    group system
     if status != 0 then alert
 
 # backups: backup.sh touches this on success, daily 04:30. missing = none yet
 check file backup with path /var/backups/last-success
+    group system
     if timestamp > 2 days then alert
 
 # system services
 check process sshd matching "sshd"
+    group system
 check process yggdrasil matching "yggdrasil"
+    group networks
 check process ntpd matching "ntpd"
+    group system
 check process elogind matching "elogind"
+    group system
 
 # other networks
 check process i2pd matching "bin/i2pd"
+    group networks
 check process nomadnet matching "nomadnet"
+    group networks
 check process arti matching "arti proxy"
+    group networks
 check process gnunet matching "gnunet-service-arm"
+    group networks
 check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
+    group system
     if status != 0 then alert
 
 # listening: minecraft velocity (public) + purpur (behind it), 9p, the site
 check host ssh with address 127.0.0.1
+    group system
     if failed port 22 then alert
 check host velocity with address 127.0.0.1
+    group minecraft
     if failed port 25566 then alert
 check host purpur with address 127.0.0.1
+    group minecraft
     if failed port 25565 then alert
 check host 9p with address 127.0.0.1
+    group system
     if failed port 564 then alert
 check host http with address 127.0.0.1
+    group protocols
     if failed port 80 then alert
 check host gopher with address 127.0.0.1
+    group protocols
     if failed port 70 then alert
 check host finger with address 127.0.0.1
+    group protocols
     if failed port 79 then alert
 check host gemini with address 127.0.0.1
+    group protocols
     if failed port 1965 then alert
 check host nex with address 127.0.0.1
+    group protocols
     if failed port 1900 then alert
 check host mercury with address 127.0.0.1
+    group protocols
     if failed port 1958 then alert
 check host text with address 127.0.0.1
+    group protocols
     if failed port 1961 then alert
 check host scorpion with address 127.0.0.1
+    group protocols
     if failed port 1517 then alert
 check host scroll with address 127.0.0.1
+    group protocols
     if failed port 5699 then alert
 check host molerat with address 127.0.0.1
+    group protocols
     if failed port 2693 then alert
 check host gophers with address 127.0.0.1
+    group protocols
     if failed port 7070 then alert
 check process guppy matching "guppys"
+    group protocols
 check process ipfs matching "ipfs daemon"
+    group networks
 check host spartan with address 127.0.0.1
+    group protocols
     if failed port 300 then alert
 
 # what players use: name > public ip > modem forward (external 25565) > firewall > velocity.
 # needs the modem to loop traffic back to its own public ip
 check host dynv6 with address de-deanste-dean-mc.v6.rocks
+    group minecraft
     if failed port 25565 then alert
 check host duckdns with address de-deanste-dean-mc.duckdns.org
+    group minecraft
     if failed port 25565 then alert
