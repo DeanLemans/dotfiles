@@ -2,7 +2,7 @@
 # site/build.sh <content dir> <out dir>
 # obsidian vault > one tree per protocol, every note (publish: is ignored).
 #   out/http    html: lowdown + the page template below (microformats + ARIA, no js),
-#               with the explorer tree on the left (explorer.awk)
+#               with the explorer tree on the left (explorer.awk) + footer.html
 #   out/gemini  gemtext (lowdown), also served by nex + spartan
 #   out/gopher  geomyidae menus (.gph) made from the gemtext (gph.awk)
 # needs lowdown + awk. paths are lowercased, spaces become -, same as prepare.awk
@@ -56,6 +56,8 @@ pre{overflow:auto}blockquote{border-left:.25rem solid;margin:1rem 0;padding:0 1r
 .explorer a{color:inherit;text-decoration:none;opacity:.75}.explorer a:hover{opacity:1}
 .explorer a[aria-current]{opacity:1;font-weight:600}
 .explorer summary{cursor:pointer;font-weight:600;line-height:1.5rem}
+footer{margin-bottom:4rem;opacity:.85}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:1rem}
 @media (max-width:800px){.layout{display:block}.explorer{position:static;max-height:14rem;margin-bottom:1rem}}
 </style>
 </head>
@@ -78,6 +80,7 @@ $(cat "$5")
 </div>
 </article>
 </main>
+$(cat "$here/footer.html")
 </div>
 </div>
 </body>
