@@ -17,7 +17,10 @@
               (sha256
                (base32 "0w2zirz8syalxj3080f82mf64qs0wfl5fqw53ni9fjwk3x94z32r"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))
+    ;; sanity-check imports every script, rnodeconf touches $HOME at import = fails in the build
+    (arguments (list #:tests? #f
+                     #:phases #~(modify-phases %standard-phases
+                                  (delete 'sanity-check))))
     (propagated-inputs (map specification->package '("python-cryptography" "python-pyserial")))
     (native-inputs (list (specification->package "python-setuptools")))
     (home-page "https://reticulum.network/")
@@ -38,7 +41,10 @@
               (sha256
                (base32 "1bc9a6yg0s00sfrxd4bvxk0yjryfmxa78sbwwnqmkpsxbsiy1a5b"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))
+    ;; sanity-check imports every script, rnodeconf touches $HOME at import = fails in the build
+    (arguments (list #:tests? #f
+                     #:phases #~(modify-phases %standard-phases
+                                  (delete 'sanity-check))))
     (propagated-inputs (list python-rns))
     (native-inputs (list (specification->package "python-setuptools")))
     (home-page "https://github.com/markqvist/lxmf")
@@ -59,7 +65,10 @@
               (sha256
                (base32 "00yq83x0j6qvahmflq2a2bki52m2xdc6k0nx86y725dv0fi7ybcf"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))
+    ;; sanity-check imports every script, rnodeconf touches $HOME at import = fails in the build
+    (arguments (list #:tests? #f
+                     #:phases #~(modify-phases %standard-phases
+                                  (delete 'sanity-check))))
     (propagated-inputs (cons python-lxmf
                              (map specification->package '("python-qrcode" "python-urwid"))))
     (native-inputs (list (specification->package "python-setuptools")))
