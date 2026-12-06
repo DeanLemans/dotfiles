@@ -107,7 +107,7 @@ settings:
     beehive:
       max-bees-inside: 3
     anvil:
-      cumulative-cost: true
+      cumulative-cost: false
     snow:
       smooth-accumulation-step: 0
     lightning_rod:
