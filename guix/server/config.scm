@@ -252,7 +252,7 @@
 
 (define %services-minecraft ((load "minecraft.scm") shared))
 (define %services-networks ((load "networks.scm") %user))
-(define %services-site ((load "site.scm") protocol-port))
+(define %services-site ((load "site.scm") protocol-port (shared "serverAddress")))
 
 (define %services-enabled
   (append %services-base

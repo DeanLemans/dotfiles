@@ -1,4 +1,5 @@
-;; the site on every protocol, ports from protocols.scm. a procedure: (protocol-port name) > the services
+;; the site on every protocol, ports from protocols.scm. a procedure:
+;; (protocol-port name) + the yggdrasil address > the services
 ;; site-update writes /srv/site/<protocol>, the server user needs to own it: sudo chown -R <user>:users /srv/site
 (use-modules (gnu)
              (guix packages))
@@ -21,7 +22,7 @@
                  "-keyout" #$key
                  "-out" #$cert))))
 
-(lambda (protocol-port)
+(lambda (protocol-port address)
   (define (port-string name) (number->string (protocol-port name)))
 
   (define (inetd-service name command)
@@ -59,8 +60,7 @@
    (simple-service 'site-dirs activation-service-type
                    #~(begin
                        (use-modules (guix build utils))
-                       (for-each mkdir-p '("/srv/site/http" "/srv/site/gemini"
-                                           "/srv/site/gopher" "/srv/site/finger"))))
+                       (for-each mkdir-p '("/srv/site/http" "/srv/site/gemini" "/srv/site/gopher"))))
    (simple-service
     'site-servers shepherd-root-service-type
     (list (shepherd-service
@@ -88,7 +88,7 @@
            (stop #~(make-kill-destructor)))
           (shepherd-service
            (provision '(gemini gmid))
-           (requirement '(networking user-processes))
+           (requirement '(networking user-processes yggdrasil))
            (documentation "gemini (gmid), self signed cert in /var/lib/gmid.")
            (respawn-delay 5)
            (start #~(lambda _
@@ -100,13 +100,16 @@
 user \"nobody\"
 chroot \"/srv/site/gemini\"
 server \"*\" {
-	listen on * port ~a
+	# not * : w/o a host name (visitors use the bare address) gmid compares the request w/ the listen
+	# address. 127.0.0.1 = monit + tor
+	listen on \"127.0.0.1\" port ~a
+	listen on \"~a\" port ~a
 	root \"/\"
 	cert \"/var/lib/gmid/cert.pem\"
 	key \"/var/lib/gmid/key.pem\"
 	auto index on
 }
-" (protocol-port 'gemini))))
+" (protocol-port 'gemini) address (protocol-port 'gemini))))
                         #:log-file "/var/log/gmid.log"))))
            (stop #~(make-kill-destructor)))))
    (simple-service
@@ -124,10 +127,12 @@ server \"*\" {
                                     "/var/lib/smolnet-tls/cert.pem"
                                     "/var/lib/smolnet-tls/key.pem")))
                       #t)))
-          (inetd-service 'finger (list "/run/current-system/profile/bin/cat" "/srv/site/finger/plan"))
+          ;; finger + mercury: the front page. read first ∵ closing w/ the query unread can cut the answer off
+          (inetd-service 'finger (list "/bin/sh" "-c" "read -r query; exec /run/current-system/profile/bin/cat /srv/site/gemini/index.gmi"))
           (inetd-service 'nex (list "/bin/sh" (local-file "nex.sh") %smolnet-lib))
           (inetd-service 'spartan (list "/bin/sh" (local-file "spartan.sh") %smolnet-lib))
-          (inetd-service 'mercury (list "/run/current-system/profile/bin/cat" (local-file "mercury.txt")))
+          ;; mercury has no request + only allows ascii
+          (inetd-service 'mercury (list "/bin/sh" "-c" "exec /run/current-system/profile/bin/tr -cd '\\n\\r -~' < /srv/site/gemini/index.gmi"))
           (inetd-service 'text (list "/bin/sh" (local-file "text.sh") %smolnet-lib))
           (inetd-service 'scorpion (list "/bin/sh" (local-file "scorpion.sh") %smolnet-lib))
           (tls-service 'scroll (script-address (local-file "scroll.sh")))

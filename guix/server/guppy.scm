@@ -1,6 +1,8 @@
 ;; the guppy protocol (udp 6775) reference server, one c file. not in guix. loaded by config.scm,
 ;; last expression = the package. upstream only chroots into the served dir and keeps root ∴ drop to
-;; nobody (65534) right after the chroot, at build time (the source itself stays as it is)
+;; nobody (65534) right after the chroot, at build time (the source itself stays as it is).
+;; also upstream dates a session w/ the time of the last activity ∴ the first request after 20s
+;; of quiet times out right away
 (use-modules (gnu)
              (guix packages)
              (guix git-download)
@@ -28,6 +30,11 @@
                  (substitute* "guppys.c"
                    (("if \\(chroot\\(\"\\.\"\\) < 0\\)")
                     "if (chroot(\".\") < 0 || setgid(65534) < 0 || setuid(65534) < 0)"))))
+             (add-after 'unpack 'date-new-sessions
+               (lambda _
+                 (substitute* "guppys.c"
+                   (("server\\.sessions\\[slot\\]\\.started = now;")
+                    "clock_gettime(CLOCK_MONOTONIC, &server.sessions[slot].started);"))))
              (replace 'build
                (lambda _ (invoke "gcc" "-O2" "-o" "guppys" "guppys.c")))
              (replace 'install

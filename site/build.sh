@@ -3,7 +3,8 @@
 # obsidian vault > one tree per protocol, only notes with `publish: true` (also "true", same as
 # quartz explicit-publish). links to anything else become plain text, images only when used.
 #   out/http    html: lowdown + the page template below (microformats + ARIA, no js),
-#               with the explorer tree on the left (explorer.awk) + footer.html
+#               with the explorer tree on the left (explorer.awk) + footer.html.
+#               `unlisted: true` notes are not in the tree, links to them still work
 #   out/gemini  gemtext (lowdown), also served by nex + spartan
 #   out/gopher  geomyidae menus (.gph) made from the gemtext (gph.awk)
 # needs lowdown + awk. paths are lowercased, spaces become -, same as prepare.awk
@@ -13,8 +14,9 @@ out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 sitename="Dean's amazing site"
 
-is_published() {
-	sed -n '2,/^---$/p' "$1" | grep -q "^publish: *[\"']\{0,1\}true[\"']\{0,1\} *\$"
+# frontmatter flag set to true / "true"
+has_flag() { # file key
+	sed -n '2,/^---$/p' "$1" | grep -q "^$2: *[\"']\{0,1\}true[\"']\{0,1\} *\$"
 }
 
 # the published notes. same ignorePatterns as quartz.config.yaml: vault internals are not content
@@ -22,7 +24,7 @@ notes() {
 	find "$content" -name '*.md' ! -path '*/.*' ! -path '*/private/*' ! -path '*/templates/*' \
 		! -path '*/Plugin data/*' ! -path '*/@Plugin sync data*' |
 		while IFS= read -r file; do
-			is_published "$file" && echo "$file"
+			has_flag "$file" publish && echo "$file"
 		done
 }
 
@@ -150,7 +152,7 @@ notes | while IFS= read -r file; do
 	rel=${file#"$content"/}
 	[ -n "$title" ] || title=$(basename "$rel" .md)
 	echo "/$page" >> "$published"
-	printf '%s\t%s\t%s\n' "$page" "$title" "${rel%.md}" >> "$pages"
+	has_flag "$file" unlisted || printf '%s\t%s\t%s\n' "$page" "$title" "${rel%.md}" >> "$pages"
 done
 
 # pass 2: convert
