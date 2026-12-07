@@ -377,7 +377,8 @@
                    (shell (file-append fish "/bin/fish"))
                    ;; no wheel: nothing daily needs root (server-apply asks apply.sh), so a break-in on
                    ;; my user doesnt reach root. root jobs: su -. minecraft: read its files
-                   (supplementary-groups '("netdev" "minecraft" "monit")))
+                   ;; wheel back for now: root has no working password yet. remove it once `su -` works
+                   (supplementary-groups '("wheel" "netdev" "minecraft" "monit")))
                  (user-account
                    (name "minecraft")
                    (group "minecraft")
