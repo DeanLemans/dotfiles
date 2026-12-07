@@ -1,16 +1,15 @@
 #!/bin/sh
 # quick checks before a commit / reconfigure: every .scm reads, every script passes sh -n,
-# lint (shellcheck) + format (shfmt), then tests/. needs: guix install shellcheck shfmt shunit2
+# lint (shellcheck) + format (shfmt), then tests/. needs: shellcheck shfmt shunit2
 # `guix/check.sh server` also evaluates the config on the server (dry run, installs nothing,
 # a few minutes): catches what the quick checks cant
 set -eu
 # POSIX.1-2024: a template that fails to render fails the check
 set -o pipefail
 cd "$(dirname "$0")/.."
-PATH=$HOME/.guix-profile/bin:$PATH
 for tool in shellcheck shfmt shunit2; do
 	command -v "$tool" > /dev/null || {
-		echo "check: no $tool (guix install shellcheck shfmt shunit2)" >&2
+		echo "check: no $tool installed" >&2
 		exit 1
 	}
 done
@@ -39,7 +38,8 @@ files=$(git ls-files -co --exclude-standard | while IFS= read -r file; do
 	[ -f "$file" ] || continue
 	case $file in
 		*.sh) echo "$file" ;;
-		*) head -n 1 "$file" | grep -aq '^#!/bin/sh' && echo "$file" || : ;;
+		# no head | grep: w/ pipefail an early exit of grep can fail it
+		*) awk 'NR == 1 { found = /^#!\/bin\/sh/; exit } END { exit !found }' "$file" && echo "$file" || : ;;
 	esac
 done)
 for file in $files; do
@@ -50,9 +50,7 @@ for file in $files; do
 	esac
 	script "$file" | sh -n || fail syntax "$file"
 	script "$file" | shellcheck -s sh ${allow:+-e "$allow"} - || fail shellcheck "$file"
-	# not formatted yet
-	[ "$file" = site/build.sh ] ||
-		script "$file" | shfmt -p -ci -sr --filename "$file" -d || fail shfmt "$file"
+	script "$file" | shfmt -p -ci -sr --filename "$file" -d || fail shfmt "$file"
 done
 for file in tests/*_test.sh; do
 	sh "$file" || fail test "$file"

@@ -8,6 +8,6 @@ disable=SC2012,SC2045
 # A && B || C, single quoted $ + backticks: on purpose
 disable=SC2015,SC2016
 # subshell functions in site/build.sh, loop over 1 item + indirect call in site-update
-disable=SC2030,SC2031,SC2043,SC2317
+disable=SC2030,SC2031,SC2043,SC2317,SC2329
 # -nt + pipefail are POSIX.1-2024, this shellcheck is older
 disable=SC3013,SC3040

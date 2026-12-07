@@ -182,7 +182,7 @@ note_html() {
 	byline='By <a class="p-author h-card" href="/index.html">Dean Lemans</a>'
 	[ -z "$created" ] || byline="$byline, <time class=\"dt-published\" datetime=\"$created\">$created</time>"
 	[ -z "$modified" ] || byline="$byline, updated <time class=\"dt-updated\" datetime=\"$modified\">$modified</time>"
-	cat <<HTML
+	cat << HTML
 <article class="h-entry">
 <h1 class="p-name"><a class="u-url" href="/$page.html">$e_title</a></h1>
 <p>$byline</p>
@@ -237,7 +237,10 @@ vault_files -name '*.md' -exec awk -v content="$content" -v sep="$sep" -v notes=
 	-v published="$published" -v sources="$work/sources" -v pages="$pages" \
 	-f "$here/lib.awk" -f "$here/frontmatter.awk" {} +
 
-[ -s "$published" ] || { echo "no note w/ publish: true in $content, site left as it was" >&2; exit 1; }
+[ -s "$published" ] || {
+	echo "no note w/ publish: true in $content, site left as it was" >&2
+	exit 1
+}
 
 # bases + canvases: no frontmatter, they get a page when a published note uses them
 vault_files \( -name '*.base' -o -name '*.canvas' \) | addresses "$content/" > "$work/documents"
@@ -245,7 +248,10 @@ cut -f 1 "$work/documents" >> "$published"
 cat "$work/documents" >> "$work/sources"
 
 twice=$(sort "$published" | uniq -d)
-[ -z "$twice" ] || { echo "two files w/ the same page address: $twice" >&2; exit 1; }
+[ -z "$twice" ] || {
+	echo "two files w/ the same page address: $twice" >&2
+	exit 1
+}
 sort -f -t "$tab" -k2 -o "$pages" "$pages"
 
 # who links where, before pass 2: the graph + bases need it for every page
