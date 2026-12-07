@@ -1,16 +1,8 @@
 # the quartz explorer without js: every page as a tree of nested <details>.
-#   awk -v current=<slug of this page> -f explorer.awk pages.tsv
+#   awk -v current=<slug of this page> -f lib.awk -f explorer.awk pages.tsv
 # pages.tsv: slug <TAB> title <TAB> original path without .md. like quartz: folders first, then
 # natural title order, a folder is named after its index page (else its directory name),
 # its first item links to that page, the folders above the current page are open
-function esc(s) {
-	gsub(/&/, "\\&amp;", s)
-	gsub(/</, "\\&lt;", s)
-	gsub(/>/, "\\&gt;", s)
-	gsub(/"/, "\\&quot;", s)
-	return s
-}
-
 # lowercase, numbers padded: "2 a" < "10 a" like the collator quartz uses
 function sortkey(s,    out) {
 	s = tolower(s)
@@ -65,8 +57,6 @@ function emit(parent, index_page,    n, i, j, order, key, node, tmp, open) {
 BEGIN { FS = "\t" }
 {
 	n = split($1, seg, "/")
-	# static_files = attachments, not for browsing
-	for (i = 1; i <= n; i++) if (seg[i] == "static_files") next
 	split($3, rawseg, "/")
 	parent = ""
 	for (i = 1; i < n; i++) {

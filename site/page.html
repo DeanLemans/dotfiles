@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="@lang@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@title@ | @sitename@</title>
+@description@
+<link rel="alternate" type="application/rss+xml" title="RSS" href="https://deanlemans.github.io/index.xml">
+<link rel="icon" href="data:,">
+@jsonld@
+<link rel="stylesheet" href="/simple.css">
+<style>
+/* simple.css does the looks, here the layout, what of it doesnt fit + the own parts */
+body{display:block;padding:0 1rem}
+.layout{display:grid;grid-template-columns:clamp(15rem,20vw,24rem) minmax(0,1fr);gap:2rem}
+article{border:0;padding:0;margin:0}
+blockquote{margin-inline-start:0;color:var(--text);font-style:normal}
+img{max-height:90vh;object-fit:contain}.scroll{overflow-x:auto}.scroll table{width:100%}
+h1 a,h1 a:visited{color:inherit;text-decoration:none}
+.skip{position:absolute;left:-100vw}.skip:focus{position:static}
+.explorer{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;font-size:1.1rem}
+.explorer-title{font-weight:600;margin:1rem 0 .5rem}
+.explorer details{background:none;border:0;padding:0;margin:0}
+.explorer details>summary{padding:0;margin:0}
+.explorer ul{list-style:none;margin:0;padding:0}
+.explorer ul ul{margin-left:6px;padding-left:.8rem;border-left:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.explorer a{color:inherit;text-decoration:none;opacity:.75}.explorer a:hover{opacity:1}
+.explorer a[aria-current]{opacity:1;font-weight:600}
+.explorer summary{cursor:pointer;font-weight:600;line-height:1.5rem}
+.embed{border-left:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-left:1rem}
+.mermaid{margin:1rem 0;overflow-x:auto}
+.mermaid svg text{fill:currentColor}.mermaid svg [stroke=black]{stroke:currentColor}.mermaid svg [fill=black]{fill:currentColor}
+.canvas{overflow:auto;max-height:80vh;border:1px solid color-mix(in srgb,currentColor 25%,transparent);margin:1rem 0}
+.canvas-board{position:relative;font-size:.9rem;line-height:1.4}
+.canvas-board p{margin:.5rem 0}.canvas-board :is(h1,h2,h3,h4){font-size:1.2em;margin:.5rem 0}
+.canvas-board svg{position:absolute;inset:0;overflow:visible}
+.canvas-board path{fill:none;stroke:var(--color,var(--border));stroke-width:2}
+.canvas-board marker path{fill:var(--border);stroke:none}
+.canvas-board text{fill:currentColor;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4}
+.card,.group{position:absolute;box-sizing:border-box;border:2px solid var(--color,var(--border));border-radius:.5rem}
+.card{overflow:auto;padding:0 .6rem;background:var(--bg)}
+.group-label{display:block;transform:translateY(-1.6em);font-weight:600}
+.card img{display:block;margin:.4rem auto;max-height:calc(100% - .8rem)}
+.c1{--color:#d33}.c2{--color:#e80}.c3{--color:#ca0}.c4{--color:#3a3}.c5{--color:#0aa}.c6{--color:#95c}
+.graph .drawn{position:relative;background:var(--bg);height:clamp(18rem,45vh,36rem);overflow:hidden;border:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.graph .drawn[data-graph=""]{height:70vh}
+.graph .drawn:fullscreen{height:100%}
+.graph-area{height:100%}
+.graph-tools{position:absolute;right:.5rem;bottom:.5rem;display:flex;gap:.25rem}
+.graph-tools button{margin:0;min-width:2.2rem;cursor:pointer}
+footer{margin-bottom:4rem;opacity:.85}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:1rem}
+@media (max-width:800px){.layout{display:block}.explorer{position:static;max-height:14rem;margin-bottom:1rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+<nav class="explorer" aria-labelledby="explorer-title">
+<p id="explorer-title" class="explorer-title">File Explorer</p>
+@explorer@
+</nav>
+<div>
+<header><a href="/index.html">@sitename@</a></header>
+<main id="main">
+@main@
+</main>
+@footer@
+</div>
+</div>
+</body>
+</html>

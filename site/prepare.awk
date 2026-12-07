@@ -1,17 +1,26 @@
-# obsidian note > plain markdown for lowdown. POSIX awk.
+# obsidian note > plain markdown for lowdown. POSIX awk, w/ lib.awk
 #   awk -v ext=html|gmi -v srcdir=<dir of the note below the content root> -v published=<file> \
-#       -v assets=<file> [-v labels=<file>] -f prepare.awk note.md   (env SITE_TITLE = the note title)
+#       -v assets=<file> [-v labels=<file>] [-v links=<file> -v from=</page>] [-v embeds=<file>]
+#       [-v refs=<file>] [-v card=1] -f lib.awk -f prepare.awk note.md   (env SITE_TITLE = the note title)
 # drops the frontmatter + the first h1 (title comes from the frontmatter, an h1 repeating it later
 # goes too, other h1 become h2: a page has one h1), callouts become a bold
-# title line, wikilinks + embeds become text, links to notes get the absolute site path (slug = same
-# as build.sh) or just their text when that note does not exist. local images get their site path
+# title line, %% comments are dropped, wikilinks become text, links to notes, bases + canvases get
+# the absolute site path
+# or just their text when that note does not exist. local images get their site path
 # and are appended to the assets file (build.sh copies those files). code (inline + fenced) stays
-# as it is. for gmi the links go to the labels file as well (gmi.awk)
-function slug(s) {
-	s = tolower(s)
-	gsub(/ /, "-", s)
-	gsub(/[^a-z0-9._\/-]/, "", s)
-	return s
+# as it is. for gmi the links go to the labels file as well (gmi.awk). links = where the note
+# links to, for the graph (graph-edges.awk)
+# an embed of a note, base or canvas alone on its line becomes the mark zzembed<n>zz + a line
+# `n TAB page` in the embeds file (build.sh renders it, fill.awk puts it there). refs = the bases +
+# canvases used. card = a canvas card: no frontmatter, its first h1 stays
+# obsidian heading link > the id lowdown gives that heading. a block link (#^id) has none
+function anchor(heading) {
+	if (heading ~ /^#\^/) return ""
+	heading = tolower(substr(heading, 2))
+	gsub(/%[0-9a-f][0-9a-f]/, " ", heading)
+	gsub(/[^a-z0-9._-]+/, "-", heading)
+	gsub(/^-+|-+$/, "", heading)
+	return heading == "" ? "" : "#" heading
 }
 
 # relative note link > "/dir/name" (no extension), fragment in `fragment`
@@ -19,7 +28,7 @@ function resolve(target,    path, n, parts, i, count, stack, out) {
 	fragment = ""
 	i = index(target, "#")
 	if (i) {
-		fragment = substr(target, i)
+		fragment = anchor(substr(target, i))
 		target = substr(target, 1, i - 1)
 	}
 	gsub(/%20/, " ", target)
@@ -64,6 +73,57 @@ function srcs(line,    out, start, length_, value) {
 	return out line
 }
 
+function isdocument(path) {
+	return path ~ /\.(base|canvas)$/
+}
+
+# a wikilink name > the published page w/ that path or file name, shortest first
+function find(name,    page, best) {
+	name = slug(name)
+	sub(/\.md$/, "", name)
+	if (name == "") return ""
+	for (page in pages) {
+		if (substr(page, length(page) - length(name)) != "/" name) continue
+		if (best == "" || length(page) < length(best) || (length(page) == length(best) && page < best)) best = page
+	}
+	return best
+}
+
+function use(key) {
+	if (links != "") print from "\t" key >> links
+	if (refs != "" && isdocument(key)) print key >> refs
+}
+
+# the page an embed line shows, "" when the line is something else
+function embedded(line,    target, bar) {
+	if (line ~ /^!\[\[[^]]*\]\]$/) {
+		target = substr(line, 4, length(line) - 5)
+		bar = index(target, "|")
+		if (bar) target = substr(target, 1, bar - 1)
+		sub(/#.*/, "", target)
+		return find(target)
+	}
+	if (line !~ /^!\[[^][]*\]\((<[^>]*>|[^()]*)\)$/) return ""
+	target = substr(line, index(line, "](") + 2)
+	sub(/\)$/, "", target)
+	sub(/^</, "", target)
+	sub(/>$/, "", target)
+	if (target ~ /^[a-z][a-z0-9+.-]*:/ || target !~ /\.(md|base|canvas)(#.*)?$/) return ""
+	target = resolve(target)
+	return (target in pages) ? target : ""
+}
+
+# drops %% ... %%, also over several lines
+function uncomment(line,    out, at) {
+	out = ""
+	while ((at = index(line, "%%"))) {
+		if (!comment) out = out substr(line, 1, at - 1)
+		comment = !comment
+		line = substr(line, at + 2)
+	}
+	return comment ? out : out line
+}
+
 function label(url, text) {
 	if (ext == "gmi") print url "\t" show_code(text) >> labels
 }
@@ -76,6 +136,8 @@ function convert(link,    image, text, target, url, key) {
 	sub(/\)$/, "", target)
 	sub(/^</, "", target)
 	sub(/>$/, "", target)
+	# a link into someones own disk works for no visitor
+	if (target ~ /^file:/) return text
 	if (target ~ /^[a-z][a-z0-9+.-]*:/) {
 		url = target
 		sub(/[ \t]+".*"$/, "", url)
@@ -84,10 +146,11 @@ function convert(link,    image, text, target, url, key) {
 	}
 	if (image && target !~ /^[a-z][a-z0-9+.-]*:/ && isimage(target))
 		return "![" text "](" assetpath(target) ")"
-	if (image || target ~ /^#/) return text
-	if (target ~ /\.md(#.*)?$/) {
+	if (target ~ /^#/) return text
+	if (target ~ /\.(md|base|canvas)(#.*)?$/) {
 		key = resolve(target)
 		if (key in pages) {
+			use(key)
 			url = key "." ext
 			label(url, text)
 			return "[" text "](" url (ext == "html" ? fragment : "") ")"
@@ -108,7 +171,7 @@ function rewrite(line,    out, whole) {
 }
 
 # [[title]] [[page|title]] ![[embed]]
-function wikilinks(line,    out, inner, bar, start) {
+function wikilinks(line,    out, inner, bar, start, name, key) {
 	out = ""
 	while (match(line, /!?\[\[[^]]*\]\]/)) {
 		start = RSTART
@@ -118,6 +181,9 @@ function wikilinks(line,    out, inner, bar, start) {
 		if (substr(inner, 1, 1) == "!") continue
 		inner = substr(inner, 3, length(inner) - 4)
 		bar = index(inner, "|")
+		name = bar ? substr(inner, 1, bar - 1) : inner
+		sub(/#.*/, "", name)
+		if (links != "" && (key = find(name)) != "") print from "\t" key >> links
 		out = out (bar ? substr(inner, bar + 1) : inner)
 	}
 	return out line
@@ -161,8 +227,17 @@ BEGIN {
 	while ((getline page < published) > 0) pages[page] = 1
 }
 
-NR == 1 && $0 == "---" { frontmatter = 1; next }
+NR == 1 && $0 == "---" && !card { frontmatter = 1; next }
 frontmatter { if ($0 == "---") frontmatter = 0; next }
+
+# inside a comment nothing is markdown, up to the closing %%
+comment {
+	at = index($0, "%%")
+	if (!at) next
+	comment = 0
+	$0 = substr($0, at + 2)
+	if ($0 ~ /^[ \t]*$/) next
+}
 
 # fenced code, also indented (in lists) or quoted (in callouts)
 {
@@ -192,7 +267,7 @@ frontmatter { if ($0 == "---") frontmatter = 0; next }
 ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 
 !seen && $0 ~ /^[ \t]*$/ { next }
-!seen { seen = 1; if ($0 ~ /^# /) next }
+!seen { seen = 1; if ($0 ~ /^# / && !card) next }
 
 {
 	if ($0 ~ /^#([ \t]|$)/) {
@@ -201,7 +276,29 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 		if (heading == "" || tolower(heading) == tolower(ENVIRON["SITE_TITLE"])) next
 		$0 = "#" $0
 	}
-	line = rewrite(wikilinks(hide_code($0)))
+	line = uncomment(hide_code($0))
+	if (line ~ /^[ \t]*$/ && $0 !~ /^[ \t]*$/) next
+	if (embeds != "") {
+		match(line, /^[ \t>]*/)
+		prefix = substr(line, 1, RLENGTH)
+		rest = substr(line, RLENGTH + 1)
+		sub(/[ \t]+$/, "", rest)
+		key = embedded(rest)
+		if (key != "") {
+			use(key)
+			print ++embed "\t" key >> embeds
+			# a paragraph of its own, inside the same quote or list
+			blank = prefix
+			sub(/[ \t]+$/, "", blank)
+			print blank
+			print prefix "zzembed" embed "zz"
+			print blank
+			next
+		}
+	}
+	line = rewrite(wikilinks(line))
+	# lowdown reads `[9] ([text](url))` as a link despite the space
+	gsub(/\] \(\[/, "] \\([", line)
 	if (ext == "html") line = srcs(line)
 	line = show_code(line)
 	if (match(line, /^> *\[![A-Za-z]+\][+-]?/)) {
