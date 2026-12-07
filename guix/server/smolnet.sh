@@ -44,7 +44,7 @@ server_status() {
 case $protocol in
 	# no request at all, ascii only
 	mercury) exec tr -cd '\n\r -~' < "$root/index.gmi" ;;
-	# `finger status@<server>` (or `echo status | curl telnet://<server>:79`) = server_status, else the
+	# `finger status@<server>` (yggdrasil + tor) = server_status, else the
 	# front page. read first ∵ closing w/ the query unread can cut the answer off
 	finger)
 		IFS= read -r line

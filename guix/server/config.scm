@@ -89,7 +89,6 @@
          (cons "@MAIN_PC@" (shared "mainPcAddress"))
          (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
          (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
-         (cons "@FINGER_PORT@" (number->string (protocol-port 'finger)))
          (cons "@STATUS_PORT@" (number->string (protocol-port 'status)))
          (cons "@SITE_RULES@"
                (string-append "ip6 saddr 200::/7 tcp dport { " (protocol-ports 'tcp) " } accept\n"
