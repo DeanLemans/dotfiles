@@ -1,6 +1,6 @@
 ;; the site on every protocol, ports from protocols.scm. a procedure:
 ;; (protocol-port name) + the yggdrasil address > the services
-;; site-update writes /srv/site/<protocol>, the server user needs to own it: sudo chown -R <user>:users /srv/site
+;; site-update writes /srv/site/<protocol>, the server user needs to own it, as root: chown -R <user>:users /srv/site
 (use-modules (gnu)
              (guix packages))
 (use-service-modules networking shepherd)

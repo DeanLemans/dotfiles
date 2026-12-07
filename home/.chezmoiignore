@@ -21,8 +21,6 @@
 .reticulum
 .reticulum/**
 .config/gnunet.conf
-.config/arti
-.config/arti/**
 .local/bin/site-update
 .local/bin/server-apply
 .local/bin/server-status

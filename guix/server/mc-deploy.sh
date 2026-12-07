@@ -1,5 +1,5 @@
 #!/bin/sh
-# runs as the user minecraft, server-apply calls it after a reconfigure: puts the downloads, configs +
+# runs as the user minecraft, apply.sh calls it after a reconfigure: puts the downloads, configs +
 # own datapacks of the system into place. repo wins, what a server changed gets overwritten.
 # removes what an earlier run put there + the repo no longer has, other files stay
 set -eu
@@ -8,7 +8,7 @@ cd "$HOME"
 
 for secret in mc-forwarding-secret mc-management-secret; do
 	if [ ! -s "/run/secrets/$secret" ]; then
-		echo "mc-deploy: no /run/secrets/$secret (sudo herd restart sops-secrets)" >&2
+		echo "mc-deploy: no /run/secrets/$secret (as root: herd restart sops-secrets)" >&2
 		exit 1
 	fi
 done

@@ -1,72 +1,31 @@
 #!/bin/sh
-# server: pull the repo, install the scripts, build arti, reconfigure, restart what a reconfigure leaves running
-# with the old config, then put the minecraft files in place
-# shepherd disables a service after repeated failed starts ∴ enable first
+# server, no sudo: updates my own scripts, then asks root to apply the repo (guix/server/apply.sh, a
+# timer checks every minute) + shows its log till that run ends. root applies github, not this checkout
 set -eu
 repo=$HOME/.local/share/chezmoi
-
-# built outside the system ∴ guix gc doesnt know about it. keep what the binary loads
-keep_libraries() { # binary name
-	sudo rm -rf "/var/guix/gcroots/$2"
-	sudo mkdir "/var/guix/gcroots/$2"
-	grep -a -o '/gnu/store/[a-z0-9]\{32\}-[A-Za-z0-9._+-]*' "$1" | sort -u |
-		while IFS= read -r path; do
-			sudo ln -s "$path" "/var/guix/gcroots/$2/${path##*/}"
-		done
-}
+log=/var/log/server-apply.log
+status=/var/log/server-apply.status
+marker=${XDG_STATE_HOME:-$HOME/.local/state}/server-apply-requested
 
 git -C "$repo" pull --ff-only
 chezmoi apply "$HOME/.local/bin"
 
-# arti isnt in guix + needs the onion-service-service feature (not in the default build) ∴ built
-# into ~/.local/bin. a new version takes a while (rust, ~400 crates), 1.92+ rust needed for 2.9
-arti_version=2.9.0
-arti=$HOME/.local/bin/arti
-arti_before=$("$arti" --version 2> /dev/null || true)
-guix shell rust rust:cargo gcc-toolchain pkg-config openssl -- \
-	cargo install arti --version "$arti_version" --locked \
-	--features onion-service-service,static-sqlite \
-	--root "$HOME/.local"
-keep_libraries "$arti" arti
-# fails here if the libraries are already gone
-arti_after=$("$arti" --version)
-
-sudo guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm"
-
-# nostr relay: not in guix, compiled like arti. after the reconfigure + not fatal: a compile that
-# fails only leaves the relay off. root owns the copy the service runs
-nostr_commit=dbf922f5c13b44e96b8509e111a96db37784b9e1
-failed=0
-if guix shell rust rust:cargo gcc-toolchain cmake protobuf pkg-config openssl -- \
-	cargo install --git https://github.com/scsibug/nostr-rs-relay --rev "$nostr_commit" --locked \
-	--root "$HOME/.local" nostr-rs-relay; then
-	sudo install -D -m 755 "$HOME/.local/bin/nostr-rs-relay" /var/lib/nostr-bin/nostr-rs-relay
-	keep_libraries /var/lib/nostr-bin/nostr-rs-relay nostr
-else
-	echo "nostr relay didnt compile" >&2
-	failed=1
+mkdir -p "${marker%/*}"
+touch "$marker"
+if ! : > /run/server-apply/request; then
+	echo "no /run/server-apply: the server-apply timer isnt running (as root: herd status server-apply)" >&2
+	exit 1
 fi
+echo "requested, root starts within a minute. ctrl+c only stops watching"
 
-# written by config.scm
-services=$(cat /etc/restart-services)
-[ "$arti_before" = "$arti_after" ] || services="$services arti"
-
-for service in $services; do
-	if ! sudo herd status "$service" > /dev/null 2>&1; then
-		# renamed while the old one runs: shepherd keeps the old one. site.scm has (daemon '(new old) ...)
-		old=$(sed -n "s/.*(daemon '($service \([a-z-]*\)).*/\1/p" "$repo/guix/server/site.scm")
-		echo "$service not loaded: sudo herd stop ${old:-<its old name>}, then server-apply again (or reboot)" >&2
-		failed=1
-		continue
-	fi
-	sudo herd enable "$service" && sudo herd restart "$service" || {
-		echo "$service failed" >&2
-		failed=1
-	}
+# -F: the log doesnt exist before the first run
+tail -n 0 -F "$log" 2> /dev/null &
+follower=$!
+trap 'kill "$follower"' EXIT
+# apply.sh writes the status last
+until [ "$status" -nt "$marker" ]; do
+	sleep 5
 done
-# after sops-secrets: it needs the secrets
-sudo -u minecraft /bin/sh /etc/minecraft/deploy || {
-	echo "minecraft files failed" >&2
-	failed=1
-}
-exit "$failed"
+sleep 1
+cat "$status"
+case $(cat "$status") in ok*) ;; *) exit 1 ;; esac

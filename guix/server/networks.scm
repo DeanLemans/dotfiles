@@ -1,5 +1,6 @@
-;; every network daemon besides yggdrasil. none of arti, nostr are in guix: server-apply compiles
-;; them, till then those fail. a procedure: user + (protocol-port name) > the services
+;; every network daemon besides yggdrasil. none of arti, nostr are in guix: apply.sh compiles
+;; them, till then those fail. nomadnet + gnunet run as me (configs in ~, site-update publishes on
+;; gnunet), the rest has its own user. a procedure: user + (protocol-port name) > the services
 (use-modules (gnu)
              (gnu packages base)
              (gnu packages gcc)
@@ -16,7 +17,7 @@
 (define lokinet (assq-ref %binaries 'lokinet))
 (define tildefriends (assq-ref %binaries 'tildefriends))
 
-;; daemons w/ their own user, home /var/lib/<name>
+;; daemons w/ their own user, home /var/lib/<name> (only that user can read it)
 (define (system-account name)
   (list (user-group (name name) (system? #t))
         (user-account (name name)
@@ -29,7 +30,7 @@
   #~(let ((user (getpwnam #$name))
           (directory #$(string-append "/var/lib/" name)))
       (unless (file-exists? directory)
-        (mkdir directory))
+        (mkdir directory #o700))
       (chown directory (passwd:uid user) (passwd:gid user))))
 
 ;; site on lokinet: web + gopher (nftables lets those in on lokitun0). no exit = no strangers traffic.
@@ -71,7 +72,9 @@
 
   (list
    (simple-service 'network-accounts account-service-type
-                   (append-map system-account '("i2pd" "tildefriends" "nostr")))
+                   (append-map system-account '("i2pd" "tildefriends" "nostr" "arti" "nncp" "ipfs")))
+   ;; fixed path: the address command (arti.toml) needs it
+   (simple-service 'arti-config etc-service-type `(("arti.toml" ,(local-file "arti.toml"))))
    (simple-service
     'networks shepherd-root-service-type
     (list
@@ -88,9 +91,18 @@
      (user-daemon 'nomadnet "nomadnet daemon, config in ~/.reticulum + ~/.nomadnetwork."
                   (list (file-append %nomadnet "/bin/nomadnet") "--daemon" "--console")
                   #:packages (list %nomadnet))
-     (user-daemon 'arti "arti onion services, config ~/.config/arti/arti.toml."
-                  (list (string-append home "/.local/bin/arti") "proxy"
-                        "-c" (string-append home "/.config/arti/arti.toml")))
+     ;; the binary is put there by apply.sh. the keys were in my home before arti had its own user:
+     ;; copied once, else a new onion address. symlinks stay links (-P), not what they point at
+     (daemon '(arti) "arti onion services, see arti.toml."
+             (list "/var/lib/arti-bin/arti" "proxy" "-c" "/etc/arti.toml")
+             #:user "arti" #:directory "/var/lib/arti"
+             #:environment '("HOME=/var/lib/arti")
+             #:prepare #~(let ((old #$(string-append home "/.local/share/arti"))
+                               (new "/var/lib/arti/state"))
+                           #$(own-directory "arti")
+                           (when (and (file-exists? old) (not (file-exists? new)))
+                             (system* #$(file-append coreutils "/bin/cp") "-R" "-P" "-p" old new)
+                             (system* #$(file-append coreutils "/bin/chown") "-R" "-h" "arti:arti" new))))
      ;; gnunet-arm -s starts its services in the background and exits
      (shepherd-service
       (provision '(gnunet))
@@ -103,20 +115,26 @@
                 #:directory #$home
                 #:environment-variables (list #$@(user-environment "gnunet"))
                 #:log-file "/var/log/gnunet.log")))
-     ;; needs ~/.config/nncp.hjson = keys, made by hand ∴ not started at boot:
-     ;; nncp-cfgnew > ~/.config/nncp.hjson, add the neighbours, sudo herd start nncp
-     (user-daemon 'nncp "nncp-daemon (port in protocols.scm)."
-                  (list (file-append %nncp "/bin/nncp-daemon") "-cfg" (string-append home "/.config/nncp.hjson"))
-                  #:packages (list %nncp)
-                  #:auto-start? #f)
+     ;; needs /var/lib/nncp/nncp.hjson = keys, made by hand ∴ not started at boot, as root:
+     ;; nncp-cfgnew > /var/lib/nncp/nncp.hjson, add the neighbours, chown nncp:nncp it, herd start nncp
+     (daemon '(nncp) "nncp-daemon (port in protocols.scm)."
+             (list (file-append %nncp "/bin/nncp-daemon") "-cfg" "/var/lib/nncp/nncp.hjson")
+             #:user "nncp" #:directory "/var/lib/nncp"
+             #:environment '("HOME=/var/lib/nncp")
+             #:prepare (own-directory "nncp")
+             #:auto-start? #f)
      ;; off for now (ram). `server` profile, only outgoing (4001 is closed) ∴ a client behind the modem
-     (user-daemon 'ipfs "ipfs (kubo)."
-                  (list (assq-ref %store-path 'sh) "-c"
-                        (let ((ipfs (file-append (specification->package "kubo") "/bin/ipfs")))
-                          #~(string-append "[ -d \"$HOME/.ipfs\" ] || " #$ipfs " init --profile server; exec "
-                                           #$ipfs " daemon --enable-gc")))
-                  #:auto-start? #f)
-     ;; needs root for its tun device. started by hand: sudo herd start lokinet
+     (daemon '(ipfs) "ipfs (kubo)."
+             (list (assq-ref %store-path 'sh) "-c"
+                   (let ((ipfs (file-append (specification->package "kubo") "/bin/ipfs")))
+                     #~(string-append "[ -f \"$IPFS_PATH/config\" ] || " #$ipfs " init --profile server; exec "
+                                      #$ipfs " daemon --enable-gc")))
+             #:user "ipfs" #:directory "/var/lib/ipfs"
+             #:environment (list "HOME=/var/lib/ipfs" "IPFS_PATH=/var/lib/ipfs"
+                                 ((assq-ref %store-path 'environment) "bash-minimal" "coreutils"))
+             #:prepare (own-directory "ipfs")
+             #:auto-start? #f)
+     ;; needs root for its tun device. started by hand, as root: herd start lokinet
      (daemon '(lokinet) "lokinet, the site on a .loki address." %lokinet-command
              #:auto-start? #f
              #:prepare #~(unless (file-exists? "/var/lib/lokinet")
@@ -132,7 +150,7 @@
              #:user "tildefriends" #:directory "/var/lib/tildefriends"
              #:environment '("HOME=/var/lib/tildefriends")
              #:prepare (own-directory "tildefriends"))
-     ;; the binary is put there by server-apply
+     ;; the binary is put there by apply.sh
      (daemon '(nostr) "nostr relay (nostr-rs-relay)."
              (list "/var/lib/nostr-bin/nostr-rs-relay" "--config" nostr.toml "--db" "/var/lib/nostr")
              #:user "nostr" #:directory "/var/lib/nostr" #:prepare (own-directory "nostr"))))))

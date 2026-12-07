@@ -90,14 +90,15 @@ firefox based browsers have more customizability, thats mostly it. other people 
 **changing smth**
 
 1. edit on main, `guix/check.sh server`, commit, push
-2. on the server run `server-apply`: pulls, installs the scripts, builds arti, reconfigure, restarts whatever a reconfigure leaves on the old config + puts the minecraft files in place. then `mc restart` if it says so
+2. on the server run `server-apply` (no sudo): updates my scripts + asks root, a timer picks it up within a minute (`apply.sh`, log in `/var/log/server-apply.log`). root pulls its own https clone, reconfigures, builds arti + nostr as the user `build`, restarts whatever a reconfigure leaves on the old config + puts the minecraft files in place. then `mc restart` if it says so
 3. if smth got a new name it needs a reboot, shepherd cant swap those while running
 
 **looking at it**
 
 - `server-status` = monit table + mc status + plugins. `server-status networks` (or protocols, minecraft, system) is just one group, `server-status herd` is every shepherd service, `server-status log <name>` is its log
 - login prints the table when smth is failing, tty1 prints `server-status` once after boot
-- shepherd disables a service that fails to start a few times in a row, and then `herd start` does nothing, so `sudo herd enable <name>` first. site services retry every 5 sec so probb wont happen anymore
+- my user has no sudo (not in wheel), so a break-in there doesnt reach root. daily stuff doesnt need it, root jobs are `su -` (root password) or a root login on the console
+- shepherd disables a service that fails to start a few times in a row, and then `herd start` does nothing, so `herd enable <name>` (as root) first. site services retry every 5 sec so probb wont happen anymore
 - `mc status|log|console|restart`
 - minecraft runs as its own user `minecraft` (files in `/home/minecraft`) so a bad plugin cant touch my account. `mc` switches to it on its own
 - in game: `!status` + `!backup` in chat, `mc-watch.sh` answers only who asked
@@ -164,12 +165,12 @@ player > velocity :25566 > hyperzonelogin (login) > purpur 127.0.0.1:25565
 	```
 
 - password login is off, keys only, same key as main pc
-- server has own ssh key on github but no gpg key, so commits from there arent signed
+- server clones over https (repos are public), it needs no github key. none there = a break-in cant push to my repos
 
 **site**
 
 - `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts the html on gnunet
-- ipfs is off bc its 240mb ram for nothing. to turn it back on, `sudo herd start ipfs` + `publish_ipfs` in the loop of `site-update`
+- ipfs is off bc its 240mb ram for nothing. to turn it back on, `herd start ipfs` as root + `publish_ipfs` in the loop of `site-update`
 - converter is `site/`: sh + awk + lowdown, no pandoc
 
 **secrets**
@@ -177,14 +178,14 @@ player > velocity :25566 > hyperzonelogin (login) > purpur 127.0.0.1:25565
 - `sops guix/secrets/secrets.yaml`, recipient is in `.sops.yaml` (post-quantum age key, same key on main + `/root/.config/sops/age/keys.txt` on the server)
 - in there: dynv6 + duckdns token, velocity forwarding secret, purpur management secret. decrypted to `/run/secrets`, `server-apply` fills the mc ones into the configs
 - not yet: yggdrasil + ssh host keys, those need root on the box and a mistake locks me out, do it when im next to it
-- till then by hand: yggdrasil key, onion + i2p keys (`~/.local/share/arti`, `/var/lib/i2pd`), gnunet + nncp keys, floodgate key, the world, hyperzonelogin db. all in the backup (`home-`, `world-` + `system-` files)
+- till then by hand: yggdrasil key, onion + i2p keys (`/var/lib/arti/state`, `/var/lib/i2pd`), gnunet + nncp keys, floodgate key, the world, hyperzonelogin db. all in the backup (`home-`, `world-` + `system-` files)
 
 **new machine**
 
 1. boot the guix image, `sh guix/server/format-disk.sh /dev/sdX` (erases it, makes the layout config.scm wants), `guix system init` with the pinned channels
-2. `sudo passwd root`, put age key in `/root/.config/sops/age/keys.txt`
-3. clone the vault: `git clone git@github.com:DeanLemans/deanlemans.github.io.git ~/vault`, then `sudo chown -R <user>:users /srv/site`
-4. `server-apply` (builds arti + puts the minecraft files in place), `nncp-cfgnew > ~/.config/nncp.hjson` if i want nncp
+2. `passwd root` (as root, there is no sudo), put age key in `/root/.config/sops/age/keys.txt`
+3. clone the vault: `git clone https://github.com/DeanLemans/deanlemans.github.io.git ~/vault`, then as root `chown -R <user>:users /srv/site`
+4. `server-apply` (builds arti + puts the minecraft files in place), as root `nncp-cfgnew > /var/lib/nncp/nncp.hjson` + `chown nncp:nncp` it if i want nncp
 5. copy the by hand things from the backup
 6. `server-apply` again, `mc start`
 

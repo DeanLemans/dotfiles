@@ -13,13 +13,13 @@ work=/var/lib/backup-work
 keep=3 # encrypted files per subvolume
 
 umask 077
-mkdir -p /home/.snapshots /srv/minecraft/.snapshots "$out" "$work"
+mkdir -p /home/.snapshots /srv/.snapshots "$out" "$work"
 chmod 755 "$out"
 
 btrbk -c "$btrbk_conf" run
 
 date=$(date +%F)
-for entry in home:/home/.snapshots world:/srv/minecraft/.snapshots; do
+for entry in home:/home/.snapshots world:/srv/.snapshots; do
 	name=${entry%%:*}
 	dir=${entry#*:}
 	snapshot=$(ls -d "$dir/$name".* | sort | tail -n 1)
@@ -39,10 +39,11 @@ for entry in home:/home/.snapshots world:/srv/minecraft/.snapshots; do
 done
 
 # keys + data of the system, not on those subvolumes. without them a new machine gets new
-# yggdrasil, i2p, lokinet + ssh addresses. restore: age -d ... | zstd -d | tar -x -C /
+# yggdrasil, i2p, lokinet, onion + ssh addresses. restore: age -d ... | zstd -d | tar -x -C /
 set --
 for path in etc/yggdrasil-private.conf etc/ssh var/lib/i2pd var/lib/gmid var/lib/smolnet-tls \
-	var/lib/lokinet var/lib/tildefriends var/lib/nostr; do
+	var/lib/lokinet var/lib/tildefriends var/lib/nostr var/lib/arti/state var/lib/nncp \
+	var/lib/ipfs/config; do
 	[ ! -e "/$path" ] || set -- "$@" "$path"
 done
 file="$out/system-$date.tar.zst.age"

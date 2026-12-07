@@ -225,12 +225,23 @@
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
-                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch")
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch" "arti")
                                                  (filter-map (lambda (entry)
                                                                (and (not (eq? (car entry) 'nncp))
                                                                     (symbol->string (car entry))))
                                                              %protocols))
                                          "\n" 'suffix)))))))
+
+;; server-apply (my user, no sudo) leaves a request, root applies it within a minute, see apply.sh.
+;; the timer runs /etc/server-apply ∴ a new apply.sh is used w/o restarting the timer
+(define %services-apply
+  (list (simple-service 'server-apply-script etc-service-type
+                        `(("server-apply" ,(script "server-apply" (local-file "apply.sh")
+                                                   "git" "coreutils" "grep" "sed"))))
+        (simple-service 'server-apply shepherd-root-service-type
+                        (list (shepherd-timer '(server-apply) "* * * * *"
+                                              #~("/etc/server-apply")
+                                              #:requirement '(networking user-processes))))))
 
 ;; daily 04:30, see backup.sh
 (define %services-backup
@@ -294,6 +305,7 @@
           %services-site
           %services-boot-report
           %services-backup
+          %services-apply
           %services-networks
           %services-restart-list))
 
@@ -352,25 +364,35 @@
                       '())
                   %base-file-systems))
 
-   (groups (cons (user-group (name "minecraft") (system? #t))
-                 %base-groups))
+   ;; monit: its socket (server-status), build: compiles arti + nostr (apply.sh)
+   (groups (cons* (user-group (name "minecraft") (system? #t))
+                  (user-group (name "monit") (system? #t))
+                  (user-group (name "build") (system? #t))
+                  %base-groups))
 
    ;; minecraft runs the servers: a bad plugin only gets those, not my account
    (users (cons* (user-account
                    (name %user)
                    (group "users")
                    (shell (file-append fish "/bin/fish"))
-                   ;; minecraft: read its files
-                   (supplementary-groups '("wheel" "netdev" "minecraft")))
+                   ;; no wheel: nothing daily needs root (server-apply asks apply.sh), so a break-in on
+                   ;; my user doesnt reach root. root jobs: su -. minecraft: read its files
+                   (supplementary-groups '("netdev" "minecraft" "monit")))
                  (user-account
                    (name "minecraft")
                    (group "minecraft")
                    (system? #t)
                    (home-directory "/home/minecraft")
                    (shell (file-append shadow "/sbin/nologin")))
+                 (user-account
+                   (name "build")
+                   (group "build")
+                   (system? #t)
+                   (home-directory "/var/lib/build")
+                   (shell (file-append shadow "/sbin/nologin")))
                  %base-user-accounts))
 
-   ;; mc runs itself as minecraft, without a password: thats less rights than i have
+   ;; mc runs itself as minecraft, without a password: thats less rights than i have. wheel is empty
    (sudoers-file (plain-file "sudoers"
                              (string-append "root ALL=(ALL) ALL\n"
                                             "%wheel ALL=ALL\n"

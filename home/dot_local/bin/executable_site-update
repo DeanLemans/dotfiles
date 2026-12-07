@@ -1,6 +1,7 @@
 #!/bin/sh
 # server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet (+ ipfs, off).
-# first time: git clone --depth 1 git@github.com:DeanLemans/deanlemans.github.io.git ~/vault
+# first time: git clone --depth 1 https://github.com/DeanLemans/deanlemans.github.io.git ~/vault
+# (https: public, no key needed, the server holds no key that can push)
 # a failing publish does not stop the other one, the exit status says if any failed
 set -eu
 vault=$HOME/vault

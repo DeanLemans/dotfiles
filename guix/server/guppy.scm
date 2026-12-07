@@ -29,7 +29,10 @@
                (lambda _
                  (substitute* "guppys.c"
                    (("if \\(chroot\\(\"\\.\"\\) < 0\\)")
-                    "if (chroot(\".\") < 0 || setgid(65534) < 0 || setuid(65534) < 0)"))))
+                    "if (chroot(\".\") < 0 || setgroups(0, NULL) < 0 || setgid(65534) < 0 || setuid(65534) < 0)")
+                   ;; setgroups: drops roots extra groups too
+                   (("#include <unistd.h>")
+                    "#include <unistd.h>\n#include <grp.h>"))))
              (add-after 'unpack 'date-new-sessions
                (lambda _
                  (substitute* "guppys.c"

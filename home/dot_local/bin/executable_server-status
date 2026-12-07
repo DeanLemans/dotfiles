@@ -1,26 +1,30 @@
 #!/bin/sh
 # server: everything at a glance (also printed on tty1 after boot) = services, minecraft, plugins.
 # `server-status networks` (or protocols, minecraft, system) = one group,
-# `server-status herd` = every shepherd service, `server-status log <name>` = follow its log
+# `server-status herd` = every shepherd service, `server-status log <name>` = follow its log (both root: su)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
+monit_page() {
+	curl -fsS -m 5 --unix-socket /run/monit.sock "http://localhost$1"
+}
 case ${1:-} in
 	'')
-		# monits web page, not its cli: needs no sudo. box lines cut ∴ it fits a screen
-		if summary=$(curl -fsS -m 5 http://127.0.0.1:2812/_summary); then
+		# monits socket, group monit. box lines cut ∴ it fits a screen
+		if summary=$(monit_page /_summary); then
 			printf '%s\n' "$summary" | sed '/[┌├└]/d'
 		else
-			echo "monit not answering, see: sudo herd status monit" >&2
+			echo "monit not answering, as root: herd status monit" >&2
 		fi
 		# touched by backup.sh when a run worked
 		if made=$(date -r /var/backups/last-success '+%F %R' 2> /dev/null); then
 			echo "last backup: $made"
 		else
-			echo "last backup: NEVER (sudo herd trigger backup)"
+			echo "last backup: NEVER (as root: herd trigger backup)"
 		fi
+		echo "last apply: $(cat /var/log/server-apply.status 2> /dev/null || echo never)"
 		echo
 		"$HOME/.local/bin/mc" status
 		;;
-	herd) exec sudo herd status ;;
-	log) exec sudo tail -n 50 -f "/var/log/${2:?usage: server-status log <name>}.log" ;;
-	*) exec sudo monit -c /var/lib/monit/monitrc -g "$1" summary ;;
+	herd) exec /run/privileged/bin/su -c 'herd status' ;;
+	log) exec /run/privileged/bin/su -c "tail -n 50 -f /var/log/${2:?usage: server-status log <name>}.log" ;;
+	*) monit_page "/_summary?group=$1" | sed '/[┌├└]/d' ;;
 esac
