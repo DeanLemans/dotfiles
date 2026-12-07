@@ -31,7 +31,19 @@ fail() {
 repo=/var/lib/server-apply/repo
 mkdir -p /var/lib/server-apply
 [ -d "$repo" ] || git clone https://github.com/deanlemans/dotfiles.git "$repo" || fail "git clone"
-git -C "$repo" fetch origin && git -C "$repo" reset --hard origin/main || fail "git"
+git -C "$repo" fetch origin || fail "git fetch"
+head=$(git -C "$repo" rev-parse origin/main) || fail "git"
+# only commits signed w/ my key (gpgsign on main): a stolen github login doesnt get root. the key is
+# the one of the running system (config.scm), not the fetched repos ∴ a new key counts after one apply.
+# fresh keyring every run, an old key never stays. empty common.conf: no keyboxd daemon (gnupg 2.4)
+keyring=/var/lib/server-apply/gnupg
+rm -rf "$keyring"
+mkdir -m 700 "$keyring"
+: > "$keyring/common.conf"
+GNUPGHOME=$keyring gpg --batch --quiet --no-autostart --import /etc/server-apply-key.asc ||
+	fail "cant import /etc/server-apply-key.asc"
+GNUPGHOME=$keyring git -C "$repo" verify-commit "$head" || fail "$head isnt signed w/ my key, not applied"
+git -C "$repo" reset --hard "$head" || fail "git"
 commit=$(git -C "$repo" rev-parse --short HEAD)
 echo "commit $commit"
 

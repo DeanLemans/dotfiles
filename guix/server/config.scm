@@ -238,7 +238,9 @@
 (define %services-apply
   (list (simple-service 'server-apply-script etc-service-type
                         `(("server-apply" ,(script "server-apply" (local-file "apply.sh")
-                                                   "git" "coreutils" "grep" "sed" "s6"))))
+                                                   "git" "gnupg" "coreutils" "grep" "sed" "s6"))
+                          ;; apply.sh only applies commits signed w/ this key (public, gpg --export)
+                          ("server-apply-key.asc" ,(local-file "signing-key.asc"))))
         (simple-service 'server-apply shepherd-root-service-type
                         (list (shepherd-timer '(server-apply) "* * * * *"
                                               #~("/etc/server-apply")
