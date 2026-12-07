@@ -97,7 +97,6 @@
                            ,(file-union "minecraft"
                                         `(("env" ,%environment)
                                           ("mc" ,(local-file "../../home/dot_local/bin/executable_mc" "mc"))
-                                          ("mc-watch" ,(local-file "mc-watch.sh"))
                                           ("deploy" ,(local-file "mc-deploy.sh"))
                                           ("downloads" ,%download-lines)
                                           ("configs"
@@ -133,5 +132,5 @@
                                (requirement '(user-processes user-homes))
                                (respawn-delay 5)
                                (documentation "Answers !status + !backup in minecraft chat.")
-                               (start (as-minecraft "mc-watch" "/etc/minecraft/mc-watch"))
+                               (start (as-minecraft "mc-watch" (local-file "mc-watch.sh")))
                                (stop #~(make-kill-destructor)))))))

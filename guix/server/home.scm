@@ -6,54 +6,16 @@
              (gnu packages admin)
              (gnu packages base)
              (gnu packages compression)
-             (guix packages)
-             (guix download)
-             (guix build-system copy)
-             ((guix licenses) #:prefix license:))
+             (guix packages))
 
-;; not in guix. official static go builds
-(define lazygit
-  (package
-    (name "lazygit")
-    (version "0.67.0")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://github.com/jesseduffield/lazygit/releases/download/v"
-                                  version "/lazygit_" version "_linux_x86_64.tar.gz"))
-              (sha256
-               (base32 "11rzk91arl1lzqzihqrnlpy62hbs4501mnz62bs6gl6crrcb0iq3"))))
-    (build-system copy-build-system)
-    (arguments (list #:install-plan #~'(("lazygit" "bin/"))))
-    (supported-systems '("x86_64-linux"))
-    (home-page "https://github.com/jesseduffield/lazygit")
-    (synopsis "Terminal UI for git")
-    (description "Official static release binary of lazygit.")
-    (license license:expat)))
-
-(define duf
-  (package
-    (name "duf")
-    (version "0.9.1")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://github.com/muesli/duf/releases/download/v"
-                                  version "/duf_" version "_linux_x86_64.tar.gz"))
-              (sha256
-               (base32 "1rrdhd9z2l8xyfpr15180qnzl52dbrq69dmb75lybib2f0g8bpas"))))
-    (build-system copy-build-system)
-    (arguments (list #:install-plan #~'(("duf" "bin/"))))
-    (supported-systems '("x86_64-linux"))
-    (home-page "https://github.com/muesli/duf")
-    (synopsis "Disk usage utility")
-    (description "Official static release binary of duf.")
-    (license license:expat)))
+(define %binaries (load "binaries.scm"))
 
 ;; the user side of the networks: nomadnet tui (reticulum), nncp commands, gnunet cli. daemons in config.scm
 (define %nomadnet (load "reticulum.scm"))
 (define %nncp (load "nncp.scm"))
 
 (define %home-packages
-  (cons* lazygit duf %nomadnet %nncp
+  (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) %nomadnet %nncp
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"

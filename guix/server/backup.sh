@@ -39,4 +39,23 @@ for entry in home:/home/.snapshots world:/srv/minecraft/.snapshots; do
 	done
 done
 
+# keys + data of the system, not on those subvolumes. without them a new machine gets new
+# yggdrasil, i2p, lokinet + ssh addresses. restore: age -d ... | zstd -d | tar -x -C /
+set --
+for path in etc/yggdrasil-private.conf etc/ssh var/lib/i2pd var/lib/gmid var/lib/smolnet-tls \
+	var/lib/lokinet var/lib/tildefriends var/lib/nostr; do
+	[ ! -e "/$path" ] || set -- "$@" "$path"
+done
+file="$out/system-$date.tar.zst.age"
+# 1 = a file changed while reading (running daemons), 2 = real error
+tar -C / -cf "$work/system.tar" "$@" || [ "$?" -eq 1 ]
+zstd -q -f -o "$work/system.zst" "$work/system.tar"
+age -R "$recipient" -o "$file.new" "$work/system.zst"
+rm -f "$work/system.tar" "$work/system.zst"
+chmod 644 "$file.new"
+mv "$file.new" "$file"
+ls -t "$out/system"-*.age | tail -n +$((keep + 1)) | while read -r old; do
+	rm -f "$old"
+done
+
 touch "$out/last-success"

@@ -1,0 +1,69 @@
+;; programs guix doesnt have, as upstream ships them, pinned by hash. a new version = change the
+;; version + hash here (hash: `guix download <url>`). last expression = an alist of the packages
+(use-modules (gnu)
+             (guix base16)
+             (guix base32)
+             (guix packages)
+             (guix download)
+             (guix build-system copy)
+             ((guix licenses) #:prefix license:))
+
+(define* (release-binary name version url hash install-plan home-page license
+                         #:key file-name)
+  (package
+    (name name)
+    (version version)
+    (source (origin
+              (method url-fetch)
+              (uri url)
+              (file-name file-name)
+              (hash (content-hash hash sha256))))
+    (build-system copy-build-system)
+    (arguments
+     (list #:install-plan #~'#$install-plan
+           ;; untouched: no strip, no runpath check
+           #:phases #~(modify-phases %standard-phases
+                        (delete 'strip)
+                        (delete 'validate-runpath)
+                        (add-after 'install 'executable
+                          (lambda _
+                            (for-each (lambda (file) (chmod file #o555))
+                                      (find-files (string-append #$output "/bin"))))))))
+    (supported-systems '("x86_64-linux"))
+    (home-page home-page)
+    (synopsis (string-append "Official release binary of " name))
+    (description (string-append "The official release binary of " name ", unmodified."))
+    (license license)))
+
+(define (github repository tag file)
+  (string-append "https://github.com/" repository "/releases/download/" tag "/" file))
+
+(list
+ ;; static musl build, no-web = without zellijs web server
+ (cons 'zellij
+       (release-binary "zellij" "0.46.1"
+                       (github "zellij-org/zellij" "v0.46.1" "zellij-no-web-x86_64-unknown-linux-musl.tar.gz")
+                       (nix-base32-string->bytevector "1gzhcmsrnmkxgmi21rlpyw9vwfmzd0ql3448qr39n4pxv139k0gk")
+                       '(("zellij" "bin/")) "https://zellij.dev" license:expat))
+ (cons 'lazygit
+       (release-binary "lazygit" "0.67.0"
+                       (github "jesseduffield/lazygit" "v0.67.0" "lazygit_0.67.0_linux_x86_64.tar.gz")
+                       (nix-base32-string->bytevector "11rzk91arl1lzqzihqrnlpy62hbs4501mnz62bs6gl6crrcb0iq3")
+                       '(("lazygit" "bin/")) "https://github.com/jesseduffield/lazygit" license:expat))
+ (cons 'duf
+       (release-binary "duf" "0.9.1"
+                       (github "muesli/duf" "v0.9.1" "duf_0.9.1_linux_x86_64.tar.gz")
+                       (nix-base32-string->bytevector "1rrdhd9z2l8xyfpr15180qnzl52dbrq69dmb75lybib2f0g8bpas")
+                       '(("duf" "bin/")) "https://github.com/muesli/duf" license:expat))
+ (cons 'lokinet
+       (release-binary "lokinet" "0.9.14"
+                       (github "oxen-io/lokinet" "v0.9.14" "lokinet-linux-amd64-v0.9.14.tar.xz")
+                       (base16-string->bytevector "4097f96779a007abf35f37a46394eb5af39debd27244c190ce6867caf7a5115d")
+                       '(("lokinet" "bin/") ("bootstrap.signed" "share/lokinet/"))
+                       "https://lokinet.org/" license:gpl3+))
+ (cons 'tildefriends
+       (release-binary "tildefriends" "0.2026.11"
+                       "https://dev.tildefriends.net/cory/tildefriends/releases/download/v0.2026.11/tildefriends-linux-x86_64-0.2026.11"
+                       (base16-string->bytevector "2f5db768de97526f01e062585948fc8f9632e1582e5bad7942c0f9e0d9449937")
+                       '(("tildefriends" "bin/")) "https://www.tildefriends.net/" license:expat
+                       #:file-name "tildefriends")))

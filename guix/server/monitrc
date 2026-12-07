@@ -43,6 +43,19 @@ check process arti matching "arti proxy"
     group networks
 check process gnunet matching "gnunet-service-arm"
     group networks
+
+# not started at boot ∴ shown as "Not monitored". after `sudo herd start <name>`:
+#   sudo monit -c /var/lib/monit/monitrc monitor <name>
+check process lokinet matching "bin/lokinet "
+    onreboot nostart
+    group networks
+check process ipfs matching "bin/ipfs daemon"
+    onreboot nostart
+    group networks
+check host nncp with address 127.0.0.1
+    onreboot nostart
+    group networks
+    if failed port @NNCP_PORT@ then alert
 check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
     group system
     if status != 0 then alert
@@ -52,7 +65,7 @@ check program nftables with path "/run/current-system/profile/sbin/nft list rule
 check host ssh with address 127.0.0.1
     group system
     if failed port 22 then alert
-check process mc-watch matching "minecraft/mc-watch"
+check process mc-watch matching "mc-watch.sh"
     group minecraft
 check host velocity with address 127.0.0.1
     group minecraft

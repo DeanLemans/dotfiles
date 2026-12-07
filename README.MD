@@ -82,7 +82,8 @@ firefox based browsers have more customizability, thats mostly it. other people 
 
 - `config.scm`: the system. top block is whatever differs per machine (user, host name, disks, boot, smart device, lan subnet, main pc address), change it there and nowhere else
 - `protocols.scm`: every site port. services, firewall + monit checks get made from it, so a port only exists once and using the same one twice is an error. `nftables.conf` + `monitrc` are templates for that (`@NAME@`)
-- `site.scm`, `networks.scm`, `minecraft.scm`: the services by job. `home.scm`: user packages
+- `site.scm`, `networks.scm`, `minecraft.scm`: the services by job, `daemon.scm` is the shape they share. `home.scm`: user packages
+- `binaries.scm`: programs guix doesnt have, version + hash. update them there
 - `channels.scm`: pinned guix + nonguix + sops-guix. `guix/update-channels.sh` makes a new pin, read the diff before reconfigure
 - `guix/check.sh`: syntax check of every scm + sh file, takes seconds (runs on every commit). `guix/check.sh server` also does a dry run on the server, takes minutes but finds eval errors before they reach a reconfigure
 
@@ -176,7 +177,7 @@ player > velocity :25566 > hyperzonelogin (login) > purpur 127.0.0.1:25565
 - `sops guix/secrets/secrets.yaml`, recipient is in `.sops.yaml` (post-quantum age key, same key on main + `/root/.config/sops/age/keys.txt` on the server)
 - in there: dynv6 + duckdns token, velocity forwarding secret, purpur management secret. decrypted to `/run/secrets`, `server-apply` fills the mc ones into the configs
 - not yet: yggdrasil + ssh host keys, those need root on the box and a mistake locks me out, do it when im next to it
-- till then by hand: yggdrasil key, onion + i2p keys (`~/.local/share/arti`, `/var/lib/i2pd`), gnunet + nncp keys, floodgate key, the world, hyperzonelogin db. all in the backup
+- till then by hand: yggdrasil key, onion + i2p keys (`~/.local/share/arti`, `/var/lib/i2pd`), gnunet + nncp keys, floodgate key, the world, hyperzonelogin db. all in the backup (`home-`, `world-` + `system-` files)
 
 **new machine**
 

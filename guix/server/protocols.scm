@@ -1,5 +1,6 @@
 ;; every site port. config.scm builds the services, firewall + monit checks from it
-;;   (name port transport monit), monit: #t = port check, "pattern" = process check, #f = none
+;;   (name port transport monit), monit: #t = port check (group protocols), networks = port check in
+;;   that group, "pattern" = process check, #f = none
 ;; all open to yggdrasil only (200::/7). not done: titan, terse, fsp
 '((gopher 70 tcp #t)
   (finger 79 tcp #t)
@@ -15,4 +16,7 @@
   (nncp 5400 tcp #f)
   (scroll 5699 tcp #t)
   (guppy 6775 udp "guppys")
-  (gophers 7070 tcp #t))
+  (gophers 7070 tcp #t)
+  ;; networks.scm
+  (nostr 7777 tcp networks)
+  (ssb 8008 tcp networks))

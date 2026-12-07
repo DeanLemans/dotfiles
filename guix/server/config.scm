@@ -94,6 +94,7 @@
          (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
          (cons "@PURPUR_PORT@" (shared "purpurPort"))
          (cons "@PUBLIC_PORT@" (shared "publicPort"))
+         (cons "@NNCP_PORT@" (number->string (protocol-port 'nncp)))
          (cons "@PROTOCOL_CHECKS@"
                (apply string-append
                       (filter-map
@@ -102,7 +103,8 @@
                            (cond ((string? monit)
                                   (format #f "check process ~a matching \"~a\"\n    group protocols\n" name monit))
                                  (monit
-                                  (format #f "check host ~a with address 127.0.0.1\n    group protocols\n    if failed port ~a then alert\n" name port))
+                                  (format #f "check host ~a with address 127.0.0.1\n    group ~a\n    if failed port ~a then alert\n"
+                                          name (if (eq? monit 'networks) 'networks 'protocols) port))
                                  (else #f))))
                        %protocols))))))
 
@@ -115,7 +117,7 @@
   (specifications->packages '("btrbk" "age")))
 
 (define %packages-minecraft
-  (cons (load "zellij.scm")
+  (cons (assq-ref (load "binaries.scm") 'zellij)
         (specifications->packages '("openjdk@25" "jq" "unzip"))))
 
 (define %packages-files
@@ -208,6 +210,20 @@
                                             #:log-file "/var/log/monit-daemon.log"))))
                                (stop #~(make-kill-destructor)))))))
 
+;; what server-apply restarts: a reconfigure leaves running services on the old config. nftables +
+;; sops-secrets are one-shot, every port in protocols.scm is a service (nncp is started by hand)
+(define %services-restart-list
+  (list (simple-service 'restart-list etc-service-type
+                        `(("restart-services"
+                           ,(plain-file "restart-services"
+                                        (string-join
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch")
+                                                 (filter-map (lambda (entry)
+                                                               (and (not (eq? (car entry) 'nncp))
+                                                                    (symbol->string (car entry))))
+                                                             %protocols))
+                                         "\n" 'suffix)))))))
+
 ;; daily 04:30, see backup.sh
 (define %services-backup
   (list (simple-service 'backup shepherd-root-service-type
@@ -251,7 +267,7 @@
                                          (list "/bin/sh" #$(local-file "boot-report.sh") #$%user #$(shared "minecraftPort")))))))))
 
 (define %services-minecraft ((load "minecraft.scm") shared))
-(define %services-networks ((load "networks.scm") %user))
+(define %services-networks ((load "networks.scm") %user protocol-port))
 (define %services-site ((load "site.scm") protocol-port (shared "serverAddress")))
 
 (define %services-enabled
@@ -266,7 +282,8 @@
           %services-site
           %services-boot-report
           %services-backup
-          %services-networks))
+          %services-networks
+          %services-restart-list))
 
 ((compose (nonguix-transformation-guix)
           (nonguix-transformation-linux))
