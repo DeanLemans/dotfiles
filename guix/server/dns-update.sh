@@ -5,7 +5,6 @@
 # dynv6: ipv4. host = never an ipv6 address, ipv6=- keeps AAAA empty (the minipc has
 # no public ipv6 + dynv6 once filled in my main pcs)
 # tokens: /run/secrets/dynv6-token + /run/secrets/duckdns-token (sops, guix/secrets/secrets.yaml)
-PATH=/run/current-system/profile/bin
 status=0
 
 if token=$(cat /run/secrets/dynv6-token); then

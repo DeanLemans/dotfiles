@@ -11,6 +11,7 @@
 (define %binaries (load "binaries.scm"))
 (define %nomadnet (load "reticulum.scm"))
 (define %nncp (load "nncp.scm"))
+(define %store-path (load "store-path.scm"))
 
 (define lokinet (assq-ref %binaries 'lokinet))
 (define tildefriends (assq-ref %binaries 'tildefriends))
@@ -49,14 +50,16 @@
 
 (lambda (user protocol-port)
   (define home (string-append "/home/" user))
-  (define user-environment
+  ;; PATH = sh, coreutils + the daemons own package
+  (define (user-environment . packages)
     (list (string-append "HOME=" home) (string-append "USER=" user) (string-append "LOGNAME=" user)
-          "PATH=/run/current-system/profile/bin"))
+          (apply (assq-ref %store-path 'environment) "bash-minimal" "coreutils" packages)))
 
   ;; runs as me, w/ my config in ~
-  (define* (user-daemon name documentation command #:key (auto-start? #t))
+  (define* (user-daemon name documentation command #:key (packages '()) (auto-start? #t))
     (daemon (list name) documentation command
-            #:user user #:group "users" #:directory home #:environment user-environment
+            #:user user #:group "users" #:directory home
+            #:environment (apply user-environment packages)
             #:requirement '(networking user-processes user-homes)
             #:auto-start? auto-start?))
 
@@ -83,7 +86,8 @@
                    "--pidfile" "/var/lib/i2pd/i2pd.pid")
              #:user "i2pd" #:directory "/var/lib/i2pd" #:prepare (own-directory "i2pd"))
      (user-daemon 'nomadnet "nomadnet daemon, config in ~/.reticulum + ~/.nomadnetwork."
-                  (list (file-append %nomadnet "/bin/nomadnet") "--daemon" "--console"))
+                  (list (file-append %nomadnet "/bin/nomadnet") "--daemon" "--console")
+                  #:packages (list %nomadnet))
      (user-daemon 'arti "arti onion services, config ~/.config/arti/arti.toml."
                   (list (string-append home "/.local/bin/arti") "proxy"
                         "-c" (string-append home "/.config/arti/arti.toml")))
@@ -97,16 +101,17 @@
                 (list #$(file-append (specification->package "gnunet") "/bin/gnunet-arm") "-s")
                 #:user #$user #:group "users"
                 #:directory #$home
-                #:environment-variables '#$user-environment
+                #:environment-variables (list #$@(user-environment "gnunet"))
                 #:log-file "/var/log/gnunet.log")))
      ;; needs ~/.config/nncp.hjson = keys, made by hand ∴ not started at boot:
      ;; nncp-cfgnew > ~/.config/nncp.hjson, add the neighbours, sudo herd start nncp
      (user-daemon 'nncp "nncp-daemon (port in protocols.scm)."
                   (list (file-append %nncp "/bin/nncp-daemon") "-cfg" (string-append home "/.config/nncp.hjson"))
+                  #:packages (list %nncp)
                   #:auto-start? #f)
      ;; off for now (ram). `server` profile, only outgoing (4001 is closed) ∴ a client behind the modem
      (user-daemon 'ipfs "ipfs (kubo)."
-                  (list "/bin/sh" "-c"
+                  (list (assq-ref %store-path 'sh) "-c"
                         (let ((ipfs (file-append (specification->package "kubo") "/bin/ipfs")))
                           #~(string-append "[ -d \"$HOME/.ipfs\" ] || " #$ipfs " init --profile server; exec "
                                            #$ipfs " daemon --enable-gc")))

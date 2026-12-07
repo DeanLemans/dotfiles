@@ -2,7 +2,6 @@
 # runs as root once at boot. waits until minecraft is up (slowest thing, or 6 min)
 # + one monit cycle, then prints server-status on tty1.
 # as the user: root must not run a script the user can write to
-PATH=/run/current-system/profile/bin:/run/current-system/profile/sbin
 user=$1
 port=$2
 

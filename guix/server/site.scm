@@ -8,7 +8,7 @@
 (define daemon (load "daemon.scm"))
 (define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
-(define %smolnet (local-file "smolnet.sh"))
+(define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
 
 ;; key.pem + cert.pem in directory, made once
 (define (self-signed-cert directory)
@@ -27,7 +27,7 @@
   (define (port-string name) (number->string (protocol-port name)))
 
   (define (smolnet name)
-    (list "/bin/sh" %smolnet (symbol->string name)))
+    (list %smolnet (symbol->string name)))
 
   ;; started per connection by shepherd
   (define (inetd-service name)
@@ -54,7 +54,7 @@
               #:requirement '(networking user-processes smolnet-tls))))
 
   (define (script-address name)
-    #~(string-append "EXEC:/bin/sh " #$%smolnet " " #$(symbol->string name)))
+    #~(string-append "EXEC:" #$%smolnet " " #$(symbol->string name)))
 
   (define gmid.conf
     (plain-file "gmid.conf"

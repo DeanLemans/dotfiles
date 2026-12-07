@@ -3,7 +3,6 @@
 #   smolnet.sh nex|spartan|text|scorpion|scroll|molerat|finger|mercury
 # one request line in, the page out. site paths are lowercase a-z 0-9 . _ - / only
 # (site/build.sh slug), anything else is refused ∴ no way out of the tree
-PATH=/run/current-system/profile/bin
 root=/srv/site/gemini
 protocol=$1
 

@@ -6,7 +6,6 @@
 # fetch: scp -r <user>@<server>:/var/backups/ . ; restore:
 #   age -d -i ~/.config/age/backup.key f.age | zstd -d | btrfs receive <dir>
 set -eu
-PATH=/run/current-system/profile/bin:/run/current-system/profile/sbin
 btrbk_conf=$1
 recipient=$2
 out=/var/backups

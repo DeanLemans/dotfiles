@@ -31,6 +31,10 @@
   (or (assoc-ref %shared name)
       (error "not in home/.chezmoidata.toml:" name)))
 
+(define %store-path (load "store-path.scm"))
+(define script (assq-ref %store-path 'script))
+(define %sh (assq-ref %store-path 'sh))
+
 ;; this machine: what differs between boxes, change it here (+ home/.chezmoidata.toml)
 (define %user (shared "serverUser"))
 (define %host-name "D1host")
@@ -69,7 +73,9 @@
                                      (fold (lambda (pair text)
                                              (string-replace-substring text (car pair) (cdr pair)))
                                            (call-with-input-file #$file get-string-all)
-                                           '#$substitutions)))))))
+                                           ;; values can be store files too
+                                           (list #$@(map (lambda (pair) #~(cons #$(car pair) #$(cdr pair)))
+                                                         substitutions)))))))))
 
 (define (protocol-ports transport)
   (string-join (map (lambda (entry) (number->string (cadr entry)))
@@ -91,6 +97,8 @@
   (file-with-substitutions
    "monitrc" (local-file "monitrc")
    (list (cons "@SMART_DEVICE@" %smart-device)
+         (cons "@SMARTCTL@" (file-append (specification->package "smartmontools") "/sbin/smartctl"))
+         (cons "@NFT@" (file-append (specification->package "nftables") "/sbin/nft"))
          (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
          (cons "@PURPUR_PORT@" (shared "purpurPort"))
          (cons "@PUBLIC_PORT@" (shared "publicPort"))
@@ -157,7 +165,7 @@
         ;; arti is built outside the system, server-apply keeps its libraries
         (simple-service 'guix-gc shepherd-root-service-type
                         (list (shepherd-timer '(guix-gc) "0 12 1 * *"
-                                              #~("/run/current-system/profile/bin/guix"
+                                              #~(#$(file-append (specification->package "guix") "/bin/guix")
                                                  "gc" "--delete-generations=1m")
                                               #:requirement '(user-processes guix-daemon))))))
 
@@ -228,7 +236,8 @@
 (define %services-backup
   (list (simple-service 'backup shepherd-root-service-type
                         (list (shepherd-timer '(backup) "30 4 * * *"
-                                              #~("/bin/sh" #$(local-file "backup.sh")
+                                              #~(#$(script "backup" (local-file "backup.sh")
+                                                           "btrbk" "btrfs-progs" "coreutils" "tar" "zstd" "age")
                                                  #$(local-file "btrbk.conf")
                                                  #$(local-file "backup-recipient.txt"))
                                               #:requirement '(user-processes))))))
@@ -237,7 +246,8 @@
 (define %services-dns-update
   (list (simple-service 'dns-update shepherd-root-service-type
                         (list (shepherd-timer '(dns-update) "*/5 * * * *"
-                                              #~("/bin/sh" #$(local-file "dns-update.sh"))
+                                              #~(#$(script "dns-update" (local-file "dns-update.sh")
+                                                           "coreutils" "curl" "grep"))
                                               #:requirement '(networking user-processes sops-secrets))))))
 
 ;; always #t, a failed fastfetch must not block the console login
@@ -250,7 +260,7 @@
                                (documentation "Print fastfetch on tty1 once at boot.")
                                (start #~(lambda _
                                           (spawn-command
-                                           (list "/bin/sh" "-c"
+                                           (list #$%sh "-c"
                                                  (string-append #$(file-append (specification->package "fastfetch")
                                                                                "/bin/fastfetch")
                                                                 " >/dev/tty1 2>&1")))
@@ -264,7 +274,9 @@
                                (one-shot? #t)
                                (documentation "Print the status checks on tty1 after boot.")
                                (start #~(make-forkexec-constructor
-                                         (list "/bin/sh" #$(local-file "boot-report.sh") #$%user #$(shared "minecraftPort")))))))))
+                                         (list #$(script "boot-report" (local-file "boot-report.sh")
+                                                       "coreutils" "grep" "iproute2")
+                                               #$%user #$(shared "minecraftPort")))))))))
 
 (define %services-minecraft ((load "minecraft.scm") shared))
 (define %services-networks ((load "networks.scm") %user protocol-port))

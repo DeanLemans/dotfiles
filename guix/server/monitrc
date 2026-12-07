@@ -15,7 +15,7 @@ set httpd port 2812
 check filesystem rootfs with path /
     group system
     if space usage > 90% then alert
-check program smart with path "/run/current-system/profile/sbin/smartctl -H @SMART_DEVICE@"
+check program smart with path "@SMARTCTL@ -H @SMART_DEVICE@"
     group system
     if status != 0 then alert
 
@@ -56,7 +56,7 @@ check host nncp with address 127.0.0.1
     onreboot nostart
     group networks
     if failed port @NNCP_PORT@ then alert
-check program nftables with path "/run/current-system/profile/sbin/nft list ruleset"
+check program nftables with path "@NFT@ list ruleset"
     group system
     if status != 0 then alert
 

@@ -11,6 +11,9 @@
              (srfi srfi-1))
 (use-service-modules shepherd)
 
+(define %store-path (load "store-path.scm"))
+(define %sh (assq-ref %store-path 'sh))
+
 ;; lines "sha512 path url" > (path download), downloaded + checked by the reconfigure
 (define %downloads
   (call-with-input-file (string-append (current-source-directory) "/minecraft-files.txt")
@@ -58,24 +61,29 @@
                            #:encoding "UTF-8"))))
                    (find-files #$output))))))
 
-;; sourced by mc + mc-watch. test box has 7.7G ∴ 4.5G, not the default 6G.
-;; worlds in the btrfs world subvolume (snapshots). openssl: guix has no system libcrypto,
-;; geysers bedrock library wants one (velocity/start.sh)
+;; sourced by mc, mc-watch + mc-deploy, PATH = what they + start.sh run. test box has 7.7G ∴ 4.5G,
+;; not the default 6G. worlds in the btrfs world subvolume (snapshots). openssl: guix has no system
+;; libcrypto, geysers bedrock library wants one (velocity/start.sh)
 (define %environment
-  (mixed-text-file "minecraft-env"
-                   "export HOME=/home/minecraft USER=minecraft LOGNAME=minecraft SHELL=/bin/sh\n"
-                   "export PATH=/run/current-system/profile/bin\n"
-                   "export PURPUR_RAM=4608M MC_WORLD_DIR=/srv/minecraft\n"
-                   "export ZELLIJ_SOCKET_DIR=/home/minecraft/.cache/zellij-run\n"
-                   "export MC_OPENSSL_LIB=" (specification->package "openssl") "/lib\n"))
+  (apply mixed-text-file "minecraft-env"
+         "export HOME=/home/minecraft USER=minecraft LOGNAME=minecraft SHELL=" %sh "\n"
+         "export PURPUR_RAM=4608M MC_WORLD_DIR=/srv/minecraft\n"
+         "export ZELLIJ_SOCKET_DIR=/home/minecraft/.cache/zellij-run\n"
+         "export MC_OPENSSL_LIB=" (specification->package "openssl") "/lib\n"
+         "export PATH="
+         (append ((assq-ref %store-path 'path)
+                  "bash-minimal" "coreutils" "grep" "sed" "findutils" "diffutils" "gzip" "procps"
+                  "unzip" "jq" "curl" "openjdk@25" (assq-ref (load "binaries.scm") 'zellij))
+                 '("\n"))))
 
 (define (as-minecraft log script . arguments)
   #~(make-forkexec-constructor
-     (list "/bin/sh" #$script #$@arguments)
+     (list #$%sh #$script #$@arguments)
      #:user "minecraft" #:group "minecraft"
      #:directory "/home/minecraft"
      #:log-file #$(string-append "/var/log/" log ".log")
-     #:environment-variables (list "PATH=/run/current-system/profile/bin")))
+     ;; the rest of PATH comes from /etc/minecraft/env, mc needs id before it sources that
+     #:environment-variables (list #$((assq-ref %store-path 'environment) "coreutils"))))
 
 ;; /srv/minecraft is its own subvolume, a new one belongs to root
 (define %directories

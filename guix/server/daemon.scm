@@ -24,7 +24,7 @@
                 #:group #$group
                 #:directory #$(or directory "/")
                 #:environment-variables #$(if environment
-                                              #~'#$environment
+                                              #~(list #$@environment)
                                               #~(default-environment-variables))
                 #:log-file #$(string-append "/var/log/" log ".log")))))
    (stop #~(make-kill-destructor))))
