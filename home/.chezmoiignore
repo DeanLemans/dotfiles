@@ -34,7 +34,6 @@
 .config/albert
 .config/kitty
 .config/zed
-.config/wallust
 .config/godot
 .config/autostart
 .config/gtk-3.0

@@ -37,8 +37,7 @@ flatpak:for obs + pixelorama
 python-pipx:for promnesia
 inotify-tools:instant link-agents-watch
 floorp-bin:browser"
-aur="wallust:colors from wallpaper
-albert:launcher
+aur="albert:launcher
 chezmoi_modify_manager:kde configs, apply fails without it"
 flatpaks="com.obsproject.Studio:obs
 com.orama_interactive.Pixelorama:pixelorama"
