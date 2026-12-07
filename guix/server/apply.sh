@@ -83,9 +83,9 @@ else
 	echo "arti didnt compile, the old one stays"
 	failed=1
 fi
-# nostr relay: not in guix either
+# nostr relay: not in guix either. make: jemalloc builds w/ it
 nostr_commit=dbf922f5c13b44e96b8509e111a96db37784b9e1
-if cargo_install rust rust:cargo gcc-toolchain cmake protobuf pkg-config openssl -- \
+if cargo_install rust rust:cargo gcc-toolchain cmake make protobuf pkg-config openssl -- \
 	cargo install --git https://github.com/scsibug/nostr-rs-relay --rev "$nostr_commit" --locked \
 	nostr-rs-relay; then
 	put_binary nostr nostr-rs-relay || failed=1

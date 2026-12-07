@@ -3,7 +3,8 @@
 # groups: networks (daemons), protocols (the site on each protocol), minecraft, system:
 #   server-status networks
 # web interface only on a socket for the group monit (my user): any other local user (a site
-# server, minecraft) cant switch checks off. no allow = no password (monit 6 source)
+# server, minecraft) cant switch checks off. a socket connection is always let in (monit 6 source),
+# allow is only there bc monit wont start its httpd w/o one
 set daemon 30
 set log /var/log/monit.log
 set pidfile /var/run/monit.pid
@@ -12,6 +13,7 @@ set statefile /var/lib/monit/state
 set httpd unixsocket /run/monit.sock
     gid monit
     permission 0660
+    allow localhost
 
 # disk
 check filesystem rootfs with path /

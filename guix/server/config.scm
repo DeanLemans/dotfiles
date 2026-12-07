@@ -225,7 +225,7 @@
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
-                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch" "arti")
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch" "arti" "i2pd")
                                                  (filter-map (lambda (entry)
                                                                (and (not (eq? (car entry) 'nncp))
                                                                     (symbol->string (car entry))))
