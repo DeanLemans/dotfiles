@@ -42,8 +42,9 @@ guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix
 build=/var/lib/build
 install -d -o build -g build -m 700 "$build"
 # guix util-linux has no runuser/setpriv (no pam, libcap-ng), s6-setuidgid only switches the user
+# fixed target dir: a failed build keeps what did compile, the next try starts from there (not /tmp)
 as_build() {
-	s6-setuidgid build env HOME="$build" "$@"
+	s6-setuidgid build env HOME="$build" CARGO_TARGET_DIR="$build/target" "$@"
 }
 cargo_install() { # packages... -- cargo install ... (--root goes on the end)
 	as_build guix time-machine -C "$repo/guix/channels.scm" -- shell "$@" --root "$build"
