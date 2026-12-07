@@ -237,7 +237,7 @@
 (define %services-apply
   (list (simple-service 'server-apply-script etc-service-type
                         `(("server-apply" ,(script "server-apply" (local-file "apply.sh")
-                                                   "git" "coreutils" "grep" "sed"))))
+                                                   "git" "coreutils" "grep" "sed" "s6"))))
         (simple-service 'server-apply shepherd-root-service-type
                         (list (shepherd-timer '(server-apply) "* * * * *"
                                               #~("/etc/server-apply")

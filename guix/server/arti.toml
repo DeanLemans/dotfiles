@@ -1,6 +1,6 @@
 # arti, the arti service in networks.scm, as the user arti (/etc/arti.toml).
 # one onion service with ssh (keys only) + the site. the address, as root:
-#   runuser -u arti -- /var/lib/arti-bin/arti -c /etc/arti.toml hss --nickname server onion-address
+#   guix shell s6 -- s6-setuidgid arti /var/lib/arti-bin/arti -c /etc/arti.toml hss --nickname server onion-address
 [storage]
 state_dir = "/var/lib/arti/state"
 cache_dir = "/var/lib/arti/cache"

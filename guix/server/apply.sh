@@ -41,8 +41,9 @@ guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix
 # after the reconfigure, it makes the user build
 build=/var/lib/build
 install -d -o build -g build -m 700 "$build"
+# guix util-linux has no runuser/setpriv (no pam, libcap-ng), s6-setuidgid only switches the user
 as_build() {
-	runuser -u build -- env HOME="$build" "$@"
+	s6-setuidgid build env HOME="$build" "$@"
 }
 cargo_install() { # packages... -- cargo install ... (--root goes on the end)
 	as_build guix time-machine -C "$repo/guix/channels.scm" -- shell "$@" --root "$build"
@@ -108,7 +109,7 @@ for service in $(cat /etc/restart-services) $changed; do
 	}
 done
 # after sops-secrets: it needs the secrets
-runuser -u minecraft -- /bin/sh /etc/minecraft/deploy || {
+s6-setuidgid minecraft /bin/sh /etc/minecraft/deploy || {
 	echo "minecraft files failed"
 	failed=1
 }
