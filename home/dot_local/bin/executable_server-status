@@ -4,11 +4,11 @@
 # `server-status herd` = every shepherd service, `server-status log <name>` = follow its log (both root: su)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
 monit_page() {
-	curl -fsS -m 5 --unix-socket /run/monit.sock "http://localhost$1"
+	curl -fsS -m 5 "http://127.0.0.1:2812$1"
 }
 case ${1:-} in
 	'')
-		# monits socket, group monit. box lines cut ∴ it fits a screen
+		# monits read-only port. box lines cut ∴ it fits a screen
 		if summary=$(monit_page /_summary); then
 			printf '%s\n' "$summary" | sed '/[┌├└]/d'
 		else

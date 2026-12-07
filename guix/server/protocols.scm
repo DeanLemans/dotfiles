@@ -4,6 +4,8 @@
 ;; all open to yggdrasil only (200::/7). not done: titan, terse, fsp
 '((gopher 70 tcp #t)
   (finger 79 tcp #t)
+  ;; http, only the server checks (smolnet.sh status). open to everyone like finger (nftables.conf)
+  (status 8079 tcp #t)
   (http 80 tcp #t)
   (spartan 300 tcp #t)
   (scorpion 1517 tcp #t)

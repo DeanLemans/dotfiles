@@ -1,6 +1,6 @@
 #!/bin/sh
 # the small protocols, run once per connection (shepherd, socat for the tls ones):
-#   smolnet.sh nex|spartan|text|scorpion|scroll|molerat|finger|mercury
+#   smolnet.sh nex|spartan|text|scorpion|scroll|molerat|finger|mercury|status
 # one request line in, the page out. site paths are lowercase a-z 0-9 . _ - / only
 # (site/build.sh slug), anything else is refused ∴ no way out of the tree
 root=/srv/site/gemini
@@ -29,13 +29,42 @@ resolve() {
 	printf '%s' "$root/$path"
 }
 
+# the server checks for anyone, also from the internet: monits read-only port (nothing can be
+# changed through it) + last backup + last apply
+server_status() {
+	if summary=$(curl -fsS -m 5 http://127.0.0.1:2812/_summary 2> /dev/null); then
+		printf '%s\n' "$summary" | sed '/[┌├└]/d'
+	else
+		echo "monit not answering"
+	fi
+	echo "last backup: $(date -r /var/backups/last-success '+%F %R' 2> /dev/null || echo never)"
+	echo "last apply: $(cat /var/log/server-apply.status 2> /dev/null || echo never)"
+}
+
 case $protocol in
 	# no request at all, ascii only
 	mercury) exec tr -cd '\n\r -~' < "$root/index.gmi" ;;
-	# the front page whatever is asked. read first ∵ closing w/ the query unread can cut the answer off
+	# `finger status@<server>` (or `echo status | curl telnet://<server>:79`) = server_status, else the
+	# front page. read first ∵ closing w/ the query unread can cut the answer off
 	finger)
 		IFS= read -r line
-		exec cat "$root/index.gmi"
+		case $(printf '%s' "$line" | tr -d '\r') in
+			# finger -l sends /W first
+			status | '/W status') ;;
+			*) exec cat "$root/index.gmi" ;;
+		esac
+		server_status
+		exit 0
+		;;
+	# http for browsers, whatever is asked: server_status as text. headers read till the empty line, same reason
+	status)
+		cr=$(printf '\r')
+		while IFS= read -r line; do
+			case $line in '' | "$cr") break ;; esac
+		done
+		printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\n'
+		server_status
+		exit 0
 		;;
 esac
 

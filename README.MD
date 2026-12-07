@@ -106,7 +106,7 @@ firefox based browsers have more customizability, thats mostly it. other people 
 **minecraft**
 
 - configs are in `guix/server/minecraft/`. velocity proxy (`velocity/`) sits in front of purpur (`purpur-server/`), players join on velocity. geyser + floodgate let bedrock players in
-- firewall only opens velocity + bedrock. modem forwards 2 rules: tcp + udp 25565 (velocity + voice chat), tcp + udp 19132 (bedrock: signaling + game). never forward purpur
+- firewall only opens velocity, bedrock + finger. modem forwards 4 rules: tcp + udp 25565 (velocity + voice chat), tcp + udp 19132 (bedrock: signaling + game), tcp 79 (finger), tcp 8079 (status page). never forward purpur
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt` has each with hash + url, the jars itself are not in the repo. remove a line = file gets removed
 - not in repo: world, logs, ops/bans, hyperzonelogin db (thats player passwords + totp, not going on github)
 - `server-apply` overwrites the configs on the server w/ the repo ones ∴ change settings in the repo, not on the server. paper/purpur rewrite own yml on start, idc
@@ -169,6 +169,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 **site**
 
+- server checks for anyone, read-only (monit table + last backup + last apply): `http://<server>:8079/` in a browser, `finger status@<server>`, or `echo status | curl -s telnet://<server>:79` w/o finger
 - `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts the html on gnunet
 - ipfs is off bc its 240mb ram for nothing. to turn it back on, `herd start ipfs` as root + `publish_ipfs` in the loop of `site-update`
 - converter is `site/`: sh + awk + lowdown, no pandoc

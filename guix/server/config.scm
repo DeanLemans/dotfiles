@@ -89,6 +89,8 @@
          (cons "@MAIN_PC@" (shared "mainPcAddress"))
          (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
          (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
+         (cons "@FINGER_PORT@" (number->string (protocol-port 'finger)))
+         (cons "@STATUS_PORT@" (number->string (protocol-port 'status)))
          (cons "@SITE_RULES@"
                (string-append "ip6 saddr 200::/7 tcp dport { " (protocol-ports 'tcp) " } accept\n"
                               "    ip6 saddr 200::/7 udp dport { " (protocol-ports 'udp) " } accept")))))
@@ -364,9 +366,8 @@
                       '())
                   %base-file-systems))
 
-   ;; monit: its socket (server-status), build: compiles arti + nostr (apply.sh)
+   ;; build: compiles arti + nostr (apply.sh)
    (groups (cons* (user-group (name "minecraft") (system? #t))
-                  (user-group (name "monit") (system? #t))
                   (user-group (name "build") (system? #t))
                   %base-groups))
 
@@ -378,7 +379,7 @@
                    ;; no wheel: nothing daily needs root (server-apply asks apply.sh), so a break-in on
                    ;; my user doesnt reach root. root jobs: su -. minecraft: read its files
                    ;; wheel back for now: root has no working password yet. remove it once `su -` works
-                   (supplementary-groups '("wheel" "netdev" "minecraft" "monit")))
+                   (supplementary-groups '("wheel" "netdev" "minecraft")))
                  (user-account
                    (name "minecraft")
                    (group "minecraft")

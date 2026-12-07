@@ -2,17 +2,19 @@
 # alert = only shows in `monit summary` + the log, no mail. checks every 30s.
 # groups: networks (daemons), protocols (the site on each protocol), minecraft, system:
 #   server-status networks
-# web interface only on a socket for the group monit (my user): any other local user (a site
-# server, minecraft) cant switch checks off. a socket connection is always let in (monit 6 source),
-# allow is only there bc monit wont start its httpd w/o one
+# reading: port 2812 on 127.0.0.1, read-only (server-status, `finger status@<server>` for anyone).
+# changing: the socket, root only (monit -c /var/lib/monit/monitrc ...). a socket connection is
+# always let in (monit 6 source), allow is for the port + bc monit wont start its httpd w/o one
 set daemon 30
 set log /var/log/monit.log
 set pidfile /var/run/monit.pid
 set idfile /var/lib/monit/id
 set statefile /var/lib/monit/state
-set httpd unixsocket /run/monit.sock
-    gid monit
-    permission 0660
+set httpd
+    port 2812 read-only
+    use address 127.0.0.1
+    unixsocket /run/monit.sock
+        permission 0600
     allow localhost
 
 # disk

@@ -27,6 +27,23 @@ testNothingOutsideTheSite() {
 	done
 }
 
+# status = the server checks, every other finger query the front page
+testFinger() {
+	assertEquals "front page" "$(request finger '')"
+	assertEquals "front page" "$(request finger dean)"
+	assertContains "$(request finger status)" "last apply:"
+	# no monit in the test ∴ the fallback line, not an empty table
+	assertContains "$(request finger status)" "monit not answering"
+	assertContains "$(request finger '/W status')" "last apply:"
+}
+
+# http: any request, the status as text
+testStatusPage() {
+	response=$(printf 'GET / HTTP/1.1\r\nHost: x\r\n\r\n' | sh "$SHUNIT_TMPDIR/smolnet.sh" status)
+	assertContains "$response" "HTTP/1.0 200 OK"
+	assertContains "$response" "last apply:"
+}
+
 testSpartan() {
 	assertContains "$(request spartan 'host /notes/a.gmi 0')" "a note"
 	assertContains "$(request spartan 'host /../secret 0')" "4 not found"

@@ -8,7 +8,7 @@
 (define daemon (load "daemon.scm"))
 (define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
-(define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
+(define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils" "curl" "sed"))
 
 ;; key.pem + cert.pem in directory, made once
 (define (self-signed-cert directory)
@@ -116,6 +116,7 @@ server \"*\" {
                                     "/var/lib/smolnet-tls/key.pem")))
                       #t)))
           (inetd-service 'finger)
+          (inetd-service 'status)
           (inetd-service 'nex)
           (inetd-service 'spartan)
           (inetd-service 'mercury)
