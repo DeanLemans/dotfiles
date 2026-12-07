@@ -8,7 +8,7 @@ no keys/passwords/tokens should be in here, if there is thats a mistake
 
 ## Stuff
 
-**shell/terminal**
+### shell/terminal
 
 - fish, with cd/cat/ls/du/df swapped for zoxide/bat/eza/dust/duf (falls back to normal ones if not installed)
 - kitty, theme is ANSI 1987
@@ -16,7 +16,7 @@ no keys/passwords/tokens should be in here, if there is thats a mistake
 	- it was writing straight into kitty.conf, so every time it ran it replaced my whole config, which is probb why terminal was fucked
 	- need to redo it so it writes to its own file (?)
 
-**desktop**
+### desktop
 
 - KDE plasma: colors/kwin/shortcuts/panels/mouse+touchpad/krunner/lockscreen/power
 	- used COSMIC before this, its cool and i like that its rust and open source but it wasnt finished enough for daily use, at least when i tried
@@ -25,7 +25,7 @@ no keys/passwords/tokens should be in here, if there is thats a mistake
 	- kde/qt apps like obs and krita still use the kde one, dont care enough to change that ATM
 - nemo sidebar bookmarks (music, repositories, manga, books ETC)
 
-**editors/dev**
+### editors/dev
 
 - zed
 - emacs, its [Emacs Bedrock](https://codeberg.org/ashton314/emacs-bedrock)
@@ -33,7 +33,7 @@ no keys/passwords/tokens should be in here, if there is thats a mistake
 - lazygit
 - git config
 
-**browser**
+### browser
 
 - floorp: user.js, userChrome.css, bookmarks
 - addons get installed by floorp policy file (`etc/floorp/policies.json`)
@@ -41,11 +41,11 @@ no keys/passwords/tokens should be in here, if there is thats a mistake
 	- downside is you cant uninstall them from inside floorp anymore, only disable
 	- addon settings (ublock filters, violentmonkey scripts, sidebery ETC) are not in here, floorp keeps them in own storage so id have to export them by hand
 
-**why floorp and not chrome/brave/whatever?**
+### why floorp and not chrome/brave/whatever?
 
 firefox based browsers have more customizability, thats mostly it. other people use them bc chrome must not become the only browser engine, which i get, but personally idc about that that much. floorp specifically bc of workspaces and the sidebar stuff
 
-**apps**
+### apps
 
 - obs (flatpak), scenes and profiles yes, stream key no ofc
 - pixelorama (flatpak), config + shortcuts + layouts
@@ -60,11 +60,11 @@ firefox based browsers have more customizability, thats mostly it. other people 
 	- server only listens on localhost now, was on 0.0.0.0 before which means anyone on same wifi could look through my history
 	- selfhosting this bc i want my browsing history on my own machine and not on some companys server, thats kinda the whole point of it
 
-**ai agents**
+### ai agents
 
 - memories + skills for ai agents, see [home/dot_agents/README.md](home/dot_agents/README.md)
 
-**background stuff (no systemd)**
+### background stuff (no systemd)
 
 - its all plain sh in ~/.local/bin, so it should work on the bsds too (never tested (?))
 - start-user-daemons starts link-agents-watch + promnesia-daemon
@@ -78,44 +78,55 @@ firefox based browsers have more customizability, thats mostly it. other people 
 
 `machine = server` in chezmoi. server runs guix system, all of it is in `guix/server/`. `mc` runs the minecraft server in zellij, firewall is nftables
 
-**files**
+dont want paid vps, so only my machines, no company in the middle if i can avoid it
 
-- `config.scm`: the system. top block is whatever differs per machine (user, host name, disks, boot, smart device, lan subnet, main pc address), change it there and nowhere else
-- `protocols.scm`: every site port. services, firewall + monit checks get made from it, so a port only exists once and using the same one twice is an error. `nftables.conf` + `monitrc` are templates for that (`@NAME@`)
+### why nonguix
+
+- reproducibility, whole server = `config.scm` + `channels.scm`
+- shepherd, no systemd
+- nonguix bc i care about it working, not gnu idealism (kernel + firmware + intel microcode)
+- guix if it can install it properly. if not, whatever is most practical. reproducible is nice, dont force it
+
+### files
+
+- `config.scm`: the system. top block is whatever differs per machine (user, host name, disks, boot, smart device, lan subnet, main pc address), only change those there
+- `protocols.scm`: every site port. services, firewall + monit checks get made from it ∴ each port is in 1 place, same port twice = error. `nftables.conf` + `monitrc` are templates for that (`@NAME@`)
 - `site.scm`, `networks.scm`, `minecraft.scm`: the services by job, `daemon.scm` is the shape they share. `home.scm`: user packages
 - `binaries.scm`: programs guix doesnt have, version + hash. update them there
 - `channels.scm`: pinned guix + nonguix + sops-guix. `guix/update-channels.sh` makes a new pin, read the diff before reconfigure
-- `guix/check.sh`: syntax check of every scm + sh file, takes seconds (runs on every commit). `guix/check.sh server` also does a dry run on the server, takes minutes but finds eval errors before they reach a reconfigure
+- `guix/check.sh`: syntax check of every scm + sh file, takes seconds (runs on every commit). `guix/check.sh server` also does a dry run on the server, slow (minutes) but catches eval errors before a reconfigure does
 
-**changing smth**
+### changing smth
 
 1. edit on main, `guix/check.sh server`, commit, push
-2. on the server run `server-apply` (no sudo): updates my scripts + asks root, a timer picks it up within a minute (`apply.sh`, log in `/var/log/server-apply.log`). root pulls its own https clone, reconfigures, builds arti + nostr as the user `build`, restarts whatever a reconfigure leaves on the old config + puts the minecraft files in place. then `mc restart` if it says so
+2. on the server `server-apply` (no sudo): updates my scripts + asks root, a timer picks it up within a minute (`apply.sh`, log in `/var/log/server-apply.log`)
+	- root pulls its own https clone, reconfigures, builds arti + nostr as user `build`, restarts whatever is still on the old config after reconfigure + puts the minecraft files in place
+	- `mc restart` if it says so
 3. if smth got a new name it needs a reboot, shepherd cant swap those while running
 
-**looking at it**
+### looking at it
 
 - `server-status` = monit table + mc status + plugins. `server-status networks` (or protocols, minecraft, system) is just one group, `server-status herd` is every shepherd service, `server-status log <name>` is its log
 - login prints the table when smth is failing, tty1 prints `server-status` once after boot
 - my user has no sudo (not in wheel), so a break-in there doesnt reach root. daily stuff doesnt need it, root jobs are `su -` (root password) or a root login on the console
-- shepherd disables a service that fails to start a few times in a row, and then `herd start` does nothing, so `herd enable <name>` (as root) first. site services retry every 5 sec so probb wont happen anymore
+- shepherd disables a service after it fails to start a few times in a row, then `herd start` does nothing ∴ `herd enable <name>` (as root) first. site services retry every 5 sec so probb wont happen anymore
 - `mc status|log|console|restart`
 - minecraft runs as its own user `minecraft` (files in `/home/minecraft`) so a bad plugin cant touch my account. `mc` switches to it on its own
 - in game: `!status` + `!backup` in chat, `mc-watch.sh` answers only who asked
 
-**minecraft**
+### minecraft
 
 - configs are in `guix/server/minecraft/`. velocity proxy (`velocity/`) sits in front of purpur (`purpur-server/`), players join on velocity. geyser + floodgate let bedrock players in
 - firewall only opens velocity, bedrock + finger. modem forwards 4 rules: tcp + udp 25565 (velocity + voice chat), tcp + udp 19132 (bedrock: signaling + game), tcp 79 (finger), tcp 8079 (status page). never forward purpur
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt` has each with hash + url, the jars itself are not in the repo. remove a line = file gets removed
 - not in repo: world, logs, ops/bans, hyperzonelogin db (thats player passwords + totp, not going on github)
-- `server-apply` overwrites the configs on the server w/ the repo ones ∴ change settings in the repo, not on the server. paper/purpur rewrite own yml on start, idc
+- `server-apply` overwrites the configs on the server with the repo ones ∴ change settings in the repo, not on the server. paper/purpur rewrite own yml on start, idc
 - "up" means the `Done (` line is in `logs/latest.log`, not just port open
 - each `start.sh` loops, so after a crash or `/restart` its back up after 5 sec. only stops for real on `mc stop` (makes a `.stop` file) or ctrl+c
 - `restart-script` in spigot.yml is empty on purpose, otherwise `/restart` starts a 2nd purpur outside zellij without console
 - leave `mc console` with ctrl+o then d, NOT ctrl+c (kills it)
 
-**how it works**
+### how it works
 
 ```
 player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
@@ -127,15 +138,15 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 	2. velocity itself doesnt check accounts (`online-mode = false`), hyperzonelogin does all of that. premium + skin site accounts go through yggdrasil (`entry/`: mojang, ely.by, littleskin), offline accounts use `/register` + `/login` (password 6-64 chars, 5 wrong = 5 min lock, `/totp add` for 2fa)
 	3. till thats done the player waits on purpur itself (`fallback-auth-server=purpur`, theres no separate limbo server), cant switch servers and has a temp HZLxxxxxx name
 	4. once logged in its `post-auth-default-server=purpur`, real name, playing
-- velocity hands the player to purpur with "modern forwarding": real name, uuid, ip + skin, signed with the forwarding secret. purpur has `online-mode=false` bc the login already happened on velocity, it only trusts that signed handoff, so connecting to 25565 directly gets you kicked
-- so purpur first, velocity after. velocity without purpur means everyone gets "server not found"
+- velocity hands the player to purpur with "modern forwarding": real name, uuid, ip + skin, signed with the forwarding secret. purpur has `online-mode=false` bc login already happened on velocity, it only trusts that signed handoff ∴ connecting to 25565 directly gets you kicked
+- start purpur first, then velocity. velocity without purpur = "server not found" for everyone
 - offline players get recognized by `offlinematch.conf`: all-0 uuid (zalith launcher), standard offline uuid, pcl2 launcher uuids, + a host starting with `offline` / `o-` (docs dont explain that one, probb joining via an address like `offline.<ip>` (?))
 - email recovery is `delivery-mode=LOG` and theres no smtp set up, so the code probb lands in the velocity log instead of a mail (?)
 - `online-mode` has to be `false` in velocity.toml, server.properties and `proxies.velocity` in paper-global.yml, all 3 the same (says hyperzonelogin docs). `true` in velocity = offline players cant get in
 - ⚠ players that arent logged in yet wait on the real server, and the docs warn the temp rename can get around ban plugins. their limbo mode (nanolimbo) would fix that but i havnt set it up
 - java 25 from guix. velocity gets 512M ram, purpur 4.5G (`minecraft.scm`, pc has 8)
 
-**which file does what**
+### which file does what
 
 - `velocity/velocity.toml`: port, server list, forwarding mode, online-mode (false, see above)
 - `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: the shared secret, has to match
@@ -152,7 +163,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 - `purpur-server/server.properties`, `purpur.yml`, `spigot.yml`, `bukkit.yml`, `config/paper-*.yml`: game settings
 - ports, addresses + server user: `home/.chezmoidata.toml`, used by the configs, firewall, monit + `mc-forward`
 
-**ssh into it**
+### ssh into it
 
 - yggdrasil: `ssh <serverUser>@<serverAddress>`, both in `home/.chezmoidata.toml`
 - or the tor onion service (arti), for when yggdrasil is down. the onion address is made from the key in `~/.local/share/arti`, not in repo. on main with tor running, in `~/.ssh/config`:
@@ -167,21 +178,21 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 - password login is off, keys only, same key as main pc
 - server clones over https (repos are public), it needs no github key. none there = a break-in cant push to my repos
 
-**site**
+### site
 
-- server checks for anyone, read-only (monit table + last backup + last apply): `http://<server>:8079/` in a browser, `finger status@<server>`, or `echo status | curl -s telnet://<server>:79` w/o finger
+- server checks for anyone, read-only (monit table + last backup + last apply): `http://<server>:8079/` in a browser, `finger status@<server>`, or `echo status | curl -s telnet://<server>:79` without finger
 - `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts the html on gnunet
 - ipfs is off bc its 240mb ram for nothing. to turn it back on, `herd start ipfs` as root + `publish_ipfs` in the loop of `site-update`
 - converter is `site/`: sh + awk + lowdown, no pandoc
 
-**secrets**
+### secrets
 
 - `sops guix/secrets/secrets.yaml`, recipient is in `.sops.yaml` (post-quantum age key, same key on main + `/root/.config/sops/age/keys.txt` on the server)
 - in there: dynv6 + duckdns token, velocity forwarding secret, purpur management secret. decrypted to `/run/secrets`, `server-apply` fills the mc ones into the configs
 - not yet: yggdrasil + ssh host keys, those need root on the box and a mistake locks me out, do it when im next to it
 - till then by hand: yggdrasil key, onion + i2p keys (`/var/lib/arti/state`, `/var/lib/i2pd`), gnunet + nncp keys, floodgate key, the world, hyperzonelogin db. all in the backup (`home-`, `world-` + `system-` files)
 
-**new machine**
+### new machine
 
 1. boot the guix image, `sh guix/server/format-disk.sh /dev/sdX` (erases it, makes the layout config.scm wants), `guix system init` with the pinned channels
 2. `passwd root` (as root, there is no sudo), put age key in `/root/.config/sops/age/keys.txt`
@@ -235,7 +246,7 @@ printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {} | .plugins.
 
 ## Current Tasks
 
-**later**
+### later
 
 - [ ] export addon settings (ublock/violentmonkey/sidebery/leechblock/dark reader/libredirect) and put them here (if nothing private in)
 - [ ] fix wallust kitty template so it writes to own file
@@ -245,7 +256,7 @@ printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {} | .plugins.
 - [ ] promnesia timer is pointless on server (no floorp), skip it there
 - [ ] backup `/var/lib/tor/ssh/` somewhere private
 
-**done**
+### done
 
 - [x] set up chezmoi properly + sync everything with whats actually on pc
 - [x] swap cosmic config for kde
