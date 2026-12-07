@@ -8,7 +8,7 @@
 (define daemon (load "daemon.scm"))
 (define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
-(define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils" "curl" "sed"))
+(define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
 
 ;; key.pem + cert.pem in directory, made once
 (define (self-signed-cert directory)

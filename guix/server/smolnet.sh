@@ -29,16 +29,9 @@ resolve() {
 	printf '%s' "$root/$path"
 }
 
-# the server checks for anyone, also from the internet: monits read-only port (nothing can be
-# changed through it) + last backup + last apply
+# server-status for anyone, also from the internet: written every 10 min by status-snapshot.sh, read-only
 server_status() {
-	if summary=$(curl -fsS -m 5 http://127.0.0.1:2812/_summary 2> /dev/null); then
-		printf '%s\n' "$summary" | sed '/[┌├└]/d'
-	else
-		echo "monit not answering"
-	fi
-	echo "last backup: $(date -r /var/backups/last-success '+%F %R' 2> /dev/null || echo never)"
-	echo "last apply: $(cat /var/log/server-apply.status 2> /dev/null || echo never)"
+	cat /run/server-status.txt 2> /dev/null || echo "no status yet, its written every 10 min"
 }
 
 case $protocol in

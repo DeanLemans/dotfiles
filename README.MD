@@ -180,7 +180,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 ### site
 
-- server checks for anyone, read-only (monit table + last backup + last apply): `http://<server>:8079/` in a browser or `curl <server>:8079`. on yggdrasil + tor also `finger status@<server>`
+- server checks for anyone, read-only (`server-status` output, written every 10 min by `status-snapshot.sh`): `http://<server>:8079/` in a browser or `curl <server>:8079`. on yggdrasil + tor also `finger status@<server>`
 - `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts the html on gnunet
 - ipfs is off bc its 240mb ram for nothing. to turn it back on, `herd start ipfs` as root + `publish_ipfs` in the loop of `site-update`
 - converter is `site/`: sh + awk + lowdown, no pandoc

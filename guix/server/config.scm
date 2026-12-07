@@ -244,6 +244,16 @@
                                               #~("/etc/server-apply")
                                               #:requirement '(networking user-processes))))))
 
+;; server-status for finger + the status page (smolnet.sh), see status-snapshot.sh
+(define %services-status-snapshot
+  (list (simple-service 'status-snapshot shepherd-root-service-type
+                        (list (shepherd-timer '(status-snapshot) "*/10 * * * *"
+                                              #~(#$(script "status-snapshot" (local-file "status-snapshot.sh")
+                                                           "coreutils" "curl" "grep" "sed" "s6")
+                                                 #$(local-file "../../home/dot_local/bin/executable_server-status"
+                                                               "server-status"))
+                                              #:requirement '(user-processes monit))))))
+
 ;; daily 04:30, see backup.sh
 (define %services-backup
   (list (simple-service 'backup shepherd-root-service-type
@@ -307,6 +317,7 @@
           %services-boot-report
           %services-backup
           %services-apply
+          %services-status-snapshot
           %services-networks
           %services-restart-list))
 
