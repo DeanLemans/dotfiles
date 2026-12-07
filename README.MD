@@ -106,7 +106,7 @@ firefox based browsers have more customizability, thats mostly it. other people 
 **minecraft**
 
 - configs are in `guix/server/minecraft/`. velocity proxy (`velocity/`) sits in front of purpur (`purpur-server/`), players join on velocity. geyser + floodgate let bedrock players in
-- firewall only opens velocity + bedrock. modem forwards 25565 to velocity (25566) so players dont type a port, never forward purpur
+- firewall only opens velocity + bedrock. modem forwards 2 rules: tcp + udp 25565 (velocity + voice chat), tcp + udp 19132 (bedrock: signaling + game). never forward purpur
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt` has each with hash + url, the jars itself are not in the repo. remove a line = file gets removed
 - not in repo: world, logs, ops/bans, hyperzonelogin db (thats player passwords + totp, not going on github)
 - `server-apply` overwrites the configs on the server w/ the repo ones ∴ change settings in the repo, not on the server. paper/purpur rewrite own yml on start, idc
@@ -118,12 +118,12 @@ firefox based browsers have more customizability, thats mostly it. other people 
 **how it works**
 
 ```
-player > velocity :25566 > hyperzonelogin (login) > purpur 127.0.0.1:25565
+player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 ```
 
 - players only ever talk to velocity. velocity reaches purpur over 127.0.0.1 (`[servers]` in velocity.toml), so purpur never needs to be reachable from outside
 - joining, step by step:
-	1. client connects to velocity on 25566
+	1. client connects to velocity on 25565
 	2. velocity itself doesnt check accounts (`online-mode = false`), hyperzonelogin does all of that. premium + skin site accounts go through yggdrasil (`entry/`: mojang, ely.by, littleskin), offline accounts use `/register` + `/login` (password 6-64 chars, 5 wrong = 5 min lock, `/totp add` for 2fa)
 	3. till thats done the player waits on purpur itself (`fallback-auth-server=purpur`, theres no separate limbo server), cant switch servers and has a temp HZLxxxxxx name
 	4. once logged in its `post-auth-default-server=purpur`, real name, playing

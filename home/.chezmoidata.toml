@@ -3,7 +3,7 @@
 serverUser = "d1user"
 serverAddress = "200:17a0:615a:fdab:1dcb:e0c5:b24a:c06f"   # yggdrasil
 mainPcAddress = "202:fef6:236d:c7b:4f56:66e3:a73a:f81b"    # yggdrasil, may ssh in + use 9p, netcat
-minecraftPort = 25566   # velocity, what players join
-purpurPort = 25565      # behind velocity, localhost only
+minecraftPort = 25565   # velocity, what players join. tcp + udp (voice chat), same port on the modem
+purpurPort = 25567      # behind velocity, localhost only
 bedrockPort = 19132     # geyser
-publicPort = 25565      # on the modem, forwards to minecraftPort
+publicPort = 25565      # on the modem, forwards to minecraftPort (tcp + udp)
