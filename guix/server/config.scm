@@ -244,9 +244,39 @@
                                               #~("/etc/server-apply")
                                               #:requirement '(networking user-processes))))))
 
+;; where the server can be reached, server-status prints it (∴ also the status page). built from
+;; .chezmoidata.toml + protocols.scm. the onion only has the ports in arti.toml
+(define %addresses
+  (let* ((ygg (string-append "[" (shared "serverAddress") "]"))
+         (name (shared "publicName"))
+         (onion (shared "onionAddress"))
+         (status (number->string (protocol-port 'status)))
+         (url (lambda (scheme host port) (format #f "    ~a://~a:~a/\n" scheme host port)))
+         (site-protocols '(http gemini gopher gophers finger spartan scorpion nex mercury text molerat scroll guppy)))
+    (plain-file "server-addresses"
+                (string-append
+                 "reachable at\n"
+                 "minecraft\n"
+                 "  java: " name " or " (shared "publicNameBackup") ", yggdrasil " ygg ":" (shared "minecraftPort") "\n"
+                 "  bedrock: " name ", port " (shared "bedrockPort") "\n"
+                 "status (this page)\n"
+                 "  http://" name ":" status "/ (curl " name ":" status ")\n"
+                 "  http://" ygg ":" status "/\n"
+                 "  finger status@" ygg ", tor: finger status@" onion "\n"
+                 "site\n"
+                 "  https://deanlemans.github.io\n"
+                 "  yggdrasil:\n"
+                 (apply string-append
+                        (map (lambda (protocol) (url protocol ygg (protocol-port protocol))) site-protocols))
+                 "  tor:\n"
+                 (apply string-append
+                        (map (lambda (protocol) (url protocol onion (protocol-port protocol))) '(http gemini gopher finger)))
+                 "  gnunet: gnunet-search deanlemans\n"))))
+
 ;; server-status for finger + the status page (smolnet.sh), see status-snapshot.sh
 (define %services-status-snapshot
-  (list (simple-service 'status-snapshot shepherd-root-service-type
+  (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))
+        (simple-service 'status-snapshot shepherd-root-service-type
                         (list (shepherd-timer '(status-snapshot) "*/10 * * * *"
                                               #~(#$(script "status-snapshot" (local-file "status-snapshot.sh")
                                                            "coreutils" "curl" "grep" "sed" "s6")

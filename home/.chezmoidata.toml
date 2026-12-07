@@ -7,3 +7,6 @@ minecraftPort = 25565   # velocity, what players join. tcp + udp (voice chat), s
 purpurPort = 25567      # behind velocity, localhost only
 bedrockPort = 19132     # geyser
 publicPort = 25565      # on the modem, forwards to minecraftPort (tcp + udp)
+publicName = "de-deanste-dean-mc.v6.rocks"         # dynv6, dns-update.sh keeps it on the public ip
+publicNameBackup = "de-deanste-dean-mc.duckdns.org"
+onionAddress = "ctyvmniboitguoqez4t6erjxd7f5ryozqmlgxjmzjosiprbr7cwtmbid.onion"   # arti, from /var/lib/arti/state

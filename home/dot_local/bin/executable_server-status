@@ -1,5 +1,6 @@
 #!/bin/sh
-# server: everything at a glance (also printed on tty1 after boot) = services, minecraft, plugins.
+# server: everything at a glance (also printed on tty1 after boot) = services, minecraft, plugins,
+# where its reachable.
 # `server-status networks` (or protocols, minecraft, system) = one group,
 # `server-status herd` = every shepherd service, `server-status log <name>` = follow its log (both root: su)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
@@ -24,6 +25,9 @@ case ${1:-} in
 		echo
 		# the systems copy: also works as the user minecraft (status-snapshot.sh)
 		/bin/sh /etc/minecraft/mc status
+		# config.scm writes it from the ports + addresses in the repo
+		echo
+		cat /etc/server-addresses
 		;;
 	herd) exec /run/privileged/bin/su -c 'herd status' ;;
 	log) exec /run/privileged/bin/su -c "tail -n 50 -f /var/log/${2:?usage: server-status log <name>}.log" ;;
