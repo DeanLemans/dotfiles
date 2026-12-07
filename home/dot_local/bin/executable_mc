@@ -236,6 +236,16 @@ $hashes
 LIST
 }
 
+# joined - left in purpurs log, a new log every start. only the server thread writes those lines,
+# chat is the async chat thread ∴ a player cant fake them. only the count: the status page is public
+players_online() {
+	joined=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16}( \(formerly known as [^)]*\))? joined the game$' \
+		"$PURPUR_DIR/logs/latest.log" || :)
+	left=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16} left the game$' \
+		"$PURPUR_DIR/logs/latest.log" || :)
+	echo $((joined - left))
+}
+
 print_status() {
 	newer=0 unknown=0 failed=0
 	running=$(newest_log_match "$PURPUR_DIR" 's/.*Loading Purpur \([^-]*\)-\([0-9]*\)-.*/\1 \2/p')
@@ -255,9 +265,11 @@ print_status() {
 		purpur_state="NEWER: build $latest"
 		newer=$((newer + 1))
 	fi
-	printf '%sminecraft %s%s\n' "$bold" "${version:-?}" "$plain"
 	purpur_running=$(server_state "$PURPUR_DIR" purpur.jar)
 	velocity_running=$(server_state "$VELOCITY_DIR" velocity.jar)
+	players=
+	[ "$purpur_running" != running ] || players=", players online: $(players_online)"
+	printf '%sminecraft %s%s%s\n' "$bold" "${version:-?}" "$players" "$plain"
 	print_row "purpur $purpur_running" "build ${build:-?}" "$purpur_state"
 	print_link "https://purpurmc.org/download/purpur"
 	print_row "velocity $velocity_running" "${velocity_version:-?}" "not checked"

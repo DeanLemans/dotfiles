@@ -9,6 +9,8 @@ monit_page() {
 }
 case ${1:-} in
 	'')
+		# only on a screen: the status page (status-snapshot.sh) is public, fastfetch shows the local ip ETC
+		[ ! -t 1 ] || fastfetch
 		# monits read-only port. box lines cut ∴ it fits a screen
 		if summary=$(monit_page /_summary); then
 			printf '%s\n' "$summary" | sed '/[┌├└]/d'
