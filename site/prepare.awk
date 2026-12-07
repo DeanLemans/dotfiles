@@ -1,11 +1,12 @@
 # obsidian note > plain markdown for lowdown. POSIX awk.
 #   awk -v ext=html|gmi -v srcdir=<dir of the note below the content root> -v published=<file> \
-#       -v assets=<file> -f prepare.awk note.md   (env SITE_TITLE = the note title)
+#       -v assets=<file> [-v labels=<file>] -f prepare.awk note.md   (env SITE_TITLE = the note title)
 # drops the frontmatter + the first h1 (title comes from the frontmatter, an h1 repeating it later
 # goes too, other h1 become h2: a page has one h1), callouts become a bold
 # title line, wikilinks + embeds become text, links to notes get the absolute site path (slug = same
 # as build.sh) or just their text when that note does not exist. local images get their site path
-# and are appended to the assets file (build.sh copies those files)
+# and are appended to the assets file (build.sh copies those files). code (inline + fenced) stays
+# as it is. for gmi the links go to the labels file as well (gmi.awk)
 function slug(s) {
 	s = tolower(s)
 	gsub(/ /, "-", s)
@@ -63,7 +64,11 @@ function srcs(line,    out, start, length_, value) {
 	return out line
 }
 
-function convert(link,    image, text, target, key) {
+function label(url, text) {
+	if (ext == "gmi") print url "\t" show_code(text) >> labels
+}
+
+function convert(link,    image, text, target, url, key) {
 	image = (substr(link, 1, 1) == "!")
 	if (image) link = substr(link, 2)
 	text = substr(link, 2, index(link, "](") - 2)
@@ -71,20 +76,30 @@ function convert(link,    image, text, target, key) {
 	sub(/\)$/, "", target)
 	sub(/^</, "", target)
 	sub(/>$/, "", target)
-	if (target ~ /^[a-z][a-z0-9+.-]*:/) return (image ? "!" : "") link
+	if (target ~ /^[a-z][a-z0-9+.-]*:/) {
+		url = target
+		sub(/[ \t]+".*"$/, "", url)
+		if (!image) label(url, text)
+		return (image ? "!" : "") link
+	}
 	if (image && target !~ /^[a-z][a-z0-9+.-]*:/ && isimage(target))
 		return "![" text "](" assetpath(target) ")"
 	if (image || target ~ /^#/) return text
 	if (target ~ /\.md(#.*)?$/) {
 		key = resolve(target)
-		if (key in pages) return "[" text "](" key "." ext (ext == "html" ? fragment : "") ")"
+		if (key in pages) {
+			url = key "." ext
+			label(url, text)
+			return "[" text "](" url (ext == "html" ? fragment : "") ")"
+		}
 	}
 	return text
 }
 
 function rewrite(line,    out, whole) {
 	out = ""
-	while (match(line, /!?\[[^][]*\]\(<?[^)>]*>?\)/)) {
+	# the target: <anything> or a url with at most one level of ( ) in it
+	while (match(line, /!?\[[^][]*\]\((<[^>]*>|([^()]|\([^()]*\))*)\)/)) {
 		whole = substr(line, RSTART, RLENGTH)
 		out = out substr(line, 1, RSTART - 1) convert(whole)
 		line = substr(line, RSTART + RLENGTH)
@@ -108,6 +123,40 @@ function wikilinks(line,    out, inner, bar, start) {
 	return out line
 }
 
+# `code` is not markdown: swapped for a marker while links are rewritten. a run of n backticks
+# is closed by the next run of exactly n
+function hide_code(line,    out, ticks, offset, end) {
+	codes = 0
+	out = ""
+	while (match(line, /`+/)) {
+		ticks = RLENGTH
+		out = out substr(line, 1, RSTART - 1)
+		line = substr(line, RSTART)
+		offset = ticks
+		end = 0
+		while (!end && match(substr(line, offset + 1), /`+/)) {
+			if (RLENGTH == ticks) end = offset + RSTART + ticks - 1
+			offset += RSTART + RLENGTH - 1
+		}
+		if (!end) {
+			out = out substr(line, 1, ticks)
+			line = substr(line, ticks + 1)
+			continue
+		}
+		code[++codes] = substr(line, 1, end)
+		out = out "\001" codes "\001"
+		line = substr(line, end + 1)
+	}
+	return out line
+}
+
+function show_code(line,    i, at) {
+	for (i = 1; i <= codes; i++)
+		if ((at = index(line, "\001" i "\001")))
+			line = substr(line, 1, at - 1) code[i] substr(line, at + length(i "") + 2)
+	return line
+}
+
 BEGIN {
 	while ((getline page < published) > 0) pages[page] = 1
 }
@@ -115,8 +164,29 @@ BEGIN {
 NR == 1 && $0 == "---" { frontmatter = 1; next }
 frontmatter { if ($0 == "---") frontmatter = 0; next }
 
-/^```/ { fenced = !fenced; print; next }
-fenced { print; next }
+# fenced code, also indented (in lists) or quoted (in callouts)
+{
+	bare = $0
+	sub(/^[ \t>]*/, "", bare)
+	# the quote ended ∴ its code block did too
+	if (fence != "" && quoted_fence && $0 !~ /^[ \t]*>/) fence = ""
+	if (fence != "") {
+		sub(/[ \t]+$/, "", bare)
+		if (index(bare, fence) == 1) {
+			gsub(substr(fence, 1, 1), "", bare)
+			if (bare == "") fence = ""
+		}
+		print
+		next
+	}
+	# ```x``` on one line is inline code, not a fence
+	if (match(bare, /^(```+|~~~+)/) && !(bare ~ /^`/ && substr(bare, RLENGTH + 1) ~ /`/)) {
+		fence = substr(bare, 1, RLENGTH)
+		quoted_fence = ($0 ~ /^[ \t]*>/)
+		print
+		next
+	}
+}
 
 # gemtext has no html
 ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
@@ -131,8 +201,9 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 		if (heading == "" || tolower(heading) == tolower(ENVIRON["SITE_TITLE"])) next
 		$0 = "#" $0
 	}
-	line = rewrite(wikilinks($0))
+	line = rewrite(wikilinks(hide_code($0)))
 	if (ext == "html") line = srcs(line)
+	line = show_code(line)
 	if (match(line, /^> *\[![A-Za-z]+\][+-]?/)) {
 		head = substr(line, RSTART, RLENGTH)
 		title = substr(line, RLENGTH + 1)

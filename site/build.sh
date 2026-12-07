@@ -5,18 +5,23 @@
 #   out/http    html: lowdown + the page template below (microformats + ARIA, no js),
 #               with the explorer tree on the left (explorer.awk) + footer.html.
 #               `unlisted: true` notes are not in the tree, links to them still work
-#   out/gemini  gemtext (lowdown), also served by nex + spartan
+#   out/gemini  gemtext (lowdown, link texts from gmi.awk), also served by nex + spartan
 #   out/gopher  geomyidae menus (.gph) made from the gemtext (gph.awk)
-# needs lowdown + awk. paths are lowercased, spaces become -, same as prepare.awk
+# built in a hidden dir of <out dir> + copied over the live trees only when everything worked
+# needs lowdown, awk + rsync. paths are lowercased, spaces become -, same as prepare.awk
 set -eu
+# any failing step of a pipeline fails the build, not just the last one
+set -o pipefail
 content=$1
 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
 sitename="Dean's amazing site"
 
-# frontmatter flag set to true / "true"
+# frontmatter flag set to true / "true". no pipe: w/ pipefail an early exit of grep fails it
 has_flag() { # file key
-	sed -n '2,/^---$/p' "$1" | grep -q "^$2: *[\"']\{0,1\}true[\"']\{0,1\} *\$"
+	awk -v key="$2" 'NR == 1 { next } /^---$/ { exit }
+		index($0, key ":") == 1 && substr($0, length(key) + 2) ~ /^ *["\047]?true["\047]? *$/ { found = 1; exit }
+		END { exit !found }' "$1"
 }
 
 # the published notes. same ignorePatterns as quartz.config.yaml: vault internals are not content
@@ -24,7 +29,7 @@ notes() {
 	find "$content" -name '*.md' ! -path '*/.*' ! -path '*/private/*' ! -path '*/templates/*' \
 		! -path '*/Plugin data/*' ! -path '*/@Plugin sync data*' |
 		while IFS= read -r file; do
-			has_flag "$file" publish && echo "$file"
+			if has_flag "$file" publish; then echo "$file"; fi
 		done
 }
 
@@ -40,7 +45,8 @@ page_of() {
 
 # frontmatter value, yaml quotes removed ('it''s' > it's)
 meta() {
-	sed -n "2,/^---\$/s/^$2: *//p" "$1" | head -n 1 |
+	awk -v key="$2" 'NR == 1 { next } /^---$/ { exit }
+		index($0, key ":") == 1 { sub(/^[^:]*: */, ""); print; exit }' "$1" |
 		sed -e "s/^'\(.*\)'\$/\1/;t quoted" -e 's/^"\(.*\)"$/\1/;s/\\"/"/g;b' -e ':quoted' -e "s/''/'/g"
 }
 
@@ -134,16 +140,17 @@ $(cat "$here/footer.html")
 HTML
 }
 
-# a rebuild starts empty so deleted notes disappear. the dirs stay (servers chroot into them)
-for tree in http gemini gopher; do
-	mkdir -p "$out/$tree"
-	find "$out/$tree/." ! -name . -prune -exec rm -rf {} +
-done
+# a build starts empty so deleted notes disappear
+mkdir -p "$out"
+stage=$(mktemp -d "$out/.build.XXXXXX")
+work=$(mktemp -d)
+trap 'rm -rf "$stage" "$work"' EXIT
+mkdir "$stage/http" "$stage/gemini" "$stage/gopher"
 
 # pass 1: every page. .published = what prepare.awk may link to, .pages = the explorer tree
 # (slug, title, original path)
-published=$out/.published
-pages=$out/.pages
+published=$work/published
+pages=$work/pages
 : > "$published"
 : > "$pages"
 notes | while IFS= read -r file; do
@@ -155,9 +162,9 @@ notes | while IFS= read -r file; do
 	has_flag "$file" unlisted || printf '%s\t%s\t%s\n' "$page" "$title" "${rel%.md}" >> "$pages"
 done
 
+[ -s "$published" ] || { echo "no note w/ publish: true in $content, site left as it was" >&2; exit 1; }
+
 # pass 2: convert
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 : > "$work/assets"
 notes | while IFS= read -r file; do
 	page=$(page_of "$file")
@@ -171,21 +178,23 @@ notes | while IFS= read -r file; do
 	lang=$(meta "$file" lang | tr -cd 'A-Za-z-')
 	[ -n "$lang" ] || lang=en
 	for tree in http gemini gopher; do
-		mkdir -p "$out/$tree/$(dirname "$page")"
+		mkdir -p "$stage/$tree/$(dirname "$page")"
 	done
 
 	SITE_TITLE=$title awk -v ext=html -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
-		lowdown -Thtml --html-no-skiphtml --html-no-escapehtml | fix_body > "$work/body.html"
+		lowdown --parse-no-metadata -Thtml --html-no-skiphtml --html-no-escapehtml | fix_body > "$work/body.html"
 	awk -v current="$page" -f "$here/explorer.awk" "$pages" > "$work/explorer.html"
-	html_page > "$out/http/$page.html"
+	html_page > "$stage/http/$page.html"
 
+	: > "$work/labels"
 	{
 		printf '# %s\n\n' "$title"
-		SITE_TITLE=$title awk -v ext=gmi -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -f "$here/prepare.awk" "$file" |
-			lowdown -Tgemini --gemini-link-noref
-	} > "$out/gemini/$page.gmi"
+		SITE_TITLE=$title awk -v ext=gmi -v srcdir="$dir" -v published="$published" -v assets="$work/assets" -v labels="$work/labels" -f "$here/prepare.awk" "$file" |
+			lowdown --parse-no-metadata -Tgemini --gemini-link-noref > "$work/body.gmi"
+		awk -v labels="$work/labels" -f "$here/gmi.awk" "$work/body.gmi"
+	} > "$stage/gemini/$page.gmi"
 
-	awk -f "$here/gph.awk" "$out/gemini/$page.gmi" > "$out/gopher/$page.gph"
+	awk -f "$here/gph.awk" "$stage/gemini/$page.gmi" > "$stage/gopher/$page.gph"
 done
 
 # pass 3: the images the notes use. one copy, hard linked into every tree (each server is
@@ -202,9 +211,12 @@ sort -u "$work/assets" |
 	awk -F"$tab" 'FILENAME == ARGV[1] { source[$1] = $2; next } $0 in source { print $0 "\t" source[$0]; next } { print "missing image " $0 > "/dev/stderr" }' "$work/images.map" - |
 	while IFS=$tab read -r key file; do
 		for tree in http gemini gopher; do
-			mkdir -p "$out/$tree$(dirname "$key")"
+			mkdir -p "$stage/$tree$(dirname "$key")"
 		done
-		cp "$file" "$out/http$key"
-		ln -f "$out/http$key" "$out/gemini$key"
-		ln -f "$out/http$key" "$out/gopher$key"
+		cp "$file" "$stage/http$key"
+		ln -f "$stage/http$key" "$stage/gemini$key"
+		ln -f "$stage/http$key" "$stage/gopher$key"
 	done
+
+# live. the three dirs themselves stay (servers chroot into them), each file is swapped at the end
+rsync -aH --delete --delay-updates "$stage/http" "$stage/gemini" "$stage/gopher" "$out/"

@@ -111,7 +111,7 @@
 ;; packages by job. only the ones in %packages-enabled get installed
 
 (define %packages-base
-  (specifications->packages '("btrfs-progs" "curl" "git" "monit" "smartmontools")))
+  (specifications->packages '("btrfs-progs" "curl" "git" "monit" "rsync" "smartmontools")))
 
 (define %packages-backup
   (specifications->packages '("btrbk" "age")))
