@@ -115,6 +115,9 @@ s6-setuidgid minecraft /bin/sh /etc/minecraft/deploy || {
 	failed=1
 }
 
+# the status page + finger show it right away, not after the next 10 min (status-snapshot.sh)
+herd trigger status-snapshot || failed=1
+
 [ "$failed" -eq 0 ] || fail "$commit, see the log"
 echo "server-apply: ok"
 echo "ok $(date '+%F %R'), $commit" > "$status"

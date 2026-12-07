@@ -69,6 +69,8 @@
          "export HOME=/home/minecraft USER=minecraft LOGNAME=minecraft SHELL=" %sh "\n"
          "export PURPUR_RAM=4608M MC_WORLD_DIR=/srv/minecraft\n"
          "export ZELLIJ_SOCKET_DIR=/home/minecraft/.cache/zellij-run\n"
+         ;; curl (mc status) also when run w/o my env, e.g. status-snapshot.sh
+         "export SSL_CERT_DIR=/etc/ssl/certs SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt\n"
          "export MC_OPENSSL_LIB=" (specification->package "openssl") "/lib\n"
          "export PATH="
          (append ((assq-ref %store-path 'path)
