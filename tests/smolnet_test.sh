@@ -1,0 +1,45 @@
+#!/bin/sh
+# guix/server/smolnet.sh: requests come from anyone ∴ nothing outside the site gets served
+oneTimeSetUp() {
+	site=$SHUNIT_TMPDIR/site
+	mkdir -p "$site/notes"
+	echo "front page" > "$site/index.gmi"
+	echo "a note" > "$site/notes/a.gmi"
+	echo "secret" > "$SHUNIT_TMPDIR/secret"
+	# a copy w/ the test site instead of the server paths
+	sed -e '/^PATH=/d' -e "s|^root=.*|root=$site|" guix/server/smolnet.sh > "$SHUNIT_TMPDIR/smolnet.sh"
+	grep -qx "root=$site" "$SHUNIT_TMPDIR/smolnet.sh" || fail "no root= line in smolnet.sh"
+}
+
+request() { # protocol line
+	printf '%s\r\n' "$2" | sh "$SHUNIT_TMPDIR/smolnet.sh" "$1"
+}
+
+testPages() {
+	assertEquals "front page" "$(request nex /)"
+	assertEquals "a note" "$(request nex /notes/a.gmi)"
+	assertEquals "a note" "$(request nex '/notes/a.gmi?query')"
+}
+
+testNothingOutsideTheSite() {
+	for path in ../secret /../secret /notes/../../secret '/%2e%2e/secret' /Index.gmi '/a b' /notes; do
+		assertEquals "$path" "not found" "$(request nex "$path")"
+	done
+}
+
+testSpartan() {
+	assertContains "$(request spartan 'host /notes/a.gmi 0')" "a note"
+	assertContains "$(request spartan 'host /../secret 0')" "4 not found"
+}
+
+testUrlProtocols() {
+	assertContains "$(request text text://host/notes/a.gmi)" "a note"
+	assertContains "$(request scorpion 'R scorpion://host/notes/a.gmi')" "a note"
+	assertContains "$(request scorpion 'S scorpion://host/')" "59 "
+	assertContains "$(request scroll 'scroll://host/notes/a.gmi en')" "a note"
+	assertContains "$(request scroll 'http://host/ en')" "59 "
+	assertContains "$(request molerat 'get host/notes/a.gmi')" "a note"
+	assertContains "$(request molerat 'put host/')" "read only"
+}
+
+. shunit2

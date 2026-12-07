@@ -16,6 +16,8 @@
 
 (define %home-packages
   (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) %nomadnet %nncp
+         ;; site-update: link check + graph view (graphviz below draws mermaid)
+         (assq-ref %binaries 'lychee) (assq-ref %binaries 'force-graph)
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"
@@ -23,7 +25,7 @@
            "kitty:terminfo" "ncurses"
            ;; fenv: fish login loads /etc/profile + ~/.profile (guix home) w/ it
            "fish-foreign-env"
-           "fastfetch" "gnunet" "lowdown" "kubo"))))
+           "fastfetch" "gnunet" "lowdown" "graphviz" "kubo"))))
 
 ;; plugins + quitcd from the same tarball nnn is built from ∴ versions always match
 (define (nnn-source-dir name path)

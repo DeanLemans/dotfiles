@@ -5,8 +5,8 @@
 # logs: ~/.local/state/promnesia/{serve,index}.log
 set -u
 . "$HOME/.local/lib/daemon-lock.sh"
-command -v promnesia >/dev/null 2>&1 || PATH=$HOME/.local/bin:$PATH
-command -v promnesia >/dev/null 2>&1 || exit 0
+command -v promnesia > /dev/null 2>&1 || PATH=$HOME/.local/bin:$PATH
+command -v promnesia > /dev/null 2>&1 || exit 0
 daemon_lock promnesia-daemon || exit 0
 
 db=$HOME/.local/share/promnesia/promnesia.sqlite
@@ -18,15 +18,15 @@ trap '[ -n "$serve" ] && kill "$serve" 2>/dev/null; [ -n "$tick" ] && kill "$tic
 
 minute=55 # ∴ first index after 5 min
 while :; do
-	if [ -z "$serve" ] || ! kill -0 "$serve" 2>/dev/null; then
+	if [ -z "$serve" ] || ! kill -0 "$serve" 2> /dev/null; then
 		promnesia serve --db "$db" --timezone Europe/Amsterdam \
-			--host 127.0.0.1 --port 13131 >>"$log/serve.log" 2>&1 &
+			--host 127.0.0.1 --port 13131 >> "$log/serve.log" 2>&1 &
 		serve=$!
 	fi
 	minute=$((minute + 1))
 	if [ "$minute" -ge 60 ]; then
 		minute=0
-		promnesia index >"$log/index.log" 2>&1
+		promnesia index > "$log/index.log" 2>&1
 	fi
 	sleep 60 &
 	tick=$!

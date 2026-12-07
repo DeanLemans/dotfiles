@@ -9,7 +9,7 @@ if [ ! -f purpur.jar ]; then
 	echo "start.sh: no purpur.jar in $PWD" >&2
 	exit 1
 fi
-if ! command -v java >/dev/null 2>&1; then
+if ! command -v java > /dev/null 2>&1; then
 	echo "start.sh: no java (needs 25+)" >&2
 	exit 1
 fi

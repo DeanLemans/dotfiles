@@ -11,7 +11,7 @@ btrbk_conf=$1
 recipient=$2
 out=/var/backups
 work=/var/lib/backup-work
-keep=3   # encrypted files per subvolume
+keep=3 # encrypted files per subvolume
 
 umask 077
 mkdir -p /home/.snapshots /srv/minecraft/.snapshots "$out" "$work"

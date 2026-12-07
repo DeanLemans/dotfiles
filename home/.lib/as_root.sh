@@ -19,7 +19,7 @@ as_root() {
 # name of that tool, also for paru --sudo (su ≠ sudo-like ∴ not in the list)
 root_tool_name() {
 	for t in run0 pkexec doas sudo pfexec; do
-		if command -v "$t" >/dev/null 2>&1; then
+		if command -v "$t" > /dev/null 2>&1; then
 			echo "$t"
 			return
 		fi
@@ -28,9 +28,9 @@ root_tool_name() {
 
 # y/N question on the terminal. no terminal (apply from a hook ETC) = no
 ask_yes_no() {
-	{ : </dev/tty; } 2>/dev/null || return 1
-	printf '%s [y/N] ' "$1" >/dev/tty
-	read -r _answer </dev/tty || return 1
+	{ : < /dev/tty; } 2> /dev/null || return 1
+	printf '%s [y/N] ' "$1" > /dev/tty
+	read -r _answer < /dev/tty || return 1
 	case $_answer in
 		[yY] | [yY][eE][sS]) return 0 ;;
 		*) return 1 ;;
@@ -55,7 +55,7 @@ etc_prefix() {
 		return
 	fi
 	case $(uname -s) in
-		*BSD|DragonFly) echo /usr/local/etc ;;
+		*BSD | DragonFly) echo /usr/local/etc ;;
 		*) echo /etc ;;
 	esac
 }

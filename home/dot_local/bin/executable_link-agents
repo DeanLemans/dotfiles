@@ -18,7 +18,7 @@ claude_project_slug() { printf '%s' "$1" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g'; }
 # warn <msg>: stderr + log ∵ the watcher + hook run w/o a terminal
 warn() {
 	printf '%s\n' "$1" >&2
-	mkdir -p "${log%/*}" && printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >>"$log"
+	mkdir -p "${log%/*}" && printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$log"
 }
 
 # make_symlink <src> <target>: make target a symlink to src, keep what was there as .bak

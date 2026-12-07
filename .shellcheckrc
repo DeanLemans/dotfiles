@@ -1,0 +1,13 @@
+# warnings that are wrong for this repo ∴ off here, no ignore lines in the scripts
+# sourced files are checked on their own or only exist on the server
+disable=SC1091
+# empty assignment: a= b=
+disable=SC1007
+# ls -t on purpose, sorts by date
+disable=SC2012,SC2045
+# A && B || C, single quoted $ + backticks: on purpose
+disable=SC2015,SC2016
+# subshell functions in site/build.sh, loop over 1 item + indirect call in site-update
+disable=SC2030,SC2031,SC2043,SC2317
+# -nt + pipefail are POSIX.1-2024, this shellcheck is older
+disable=SC3013,SC3040

@@ -22,7 +22,7 @@ chezmoi apply "$HOME/.local/bin"
 # into ~/.local/bin. a new version takes a while (rust, ~400 crates), 1.92+ rust needed for 2.9
 arti_version=2.9.0
 arti=$HOME/.local/bin/arti
-arti_before=$("$arti" --version 2>/dev/null || true)
+arti_before=$("$arti" --version 2> /dev/null || true)
 guix shell rust rust:cargo gcc-toolchain pkg-config openssl -- \
 	cargo install arti --version "$arti_version" --locked \
 	--features onion-service-service,static-sqlite \
@@ -59,8 +59,14 @@ for service in $services; do
 		failed=1
 		continue
 	fi
-	sudo herd enable "$service" && sudo herd restart "$service" || { echo "$service failed" >&2; failed=1; }
+	sudo herd enable "$service" && sudo herd restart "$service" || {
+		echo "$service failed" >&2
+		failed=1
+	}
 done
 # after sops-secrets: it needs the secrets
-sudo -u minecraft /bin/sh /etc/minecraft/deploy || { echo "minecraft files failed" >&2; failed=1; }
+sudo -u minecraft /bin/sh /etc/minecraft/deploy || {
+	echo "minecraft files failed" >&2
+	failed=1
+}
 exit "$failed"

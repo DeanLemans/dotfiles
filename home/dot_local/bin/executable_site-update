@@ -23,7 +23,7 @@ publish_gnunet() {
 # cid v1. the previous version is unpinned so the repo does not grow with every build,
 # `ipfs repo gc` frees the blocks
 publish_ipfs() {
-	old=$(cat "$state/site-ipfs-cid" 2>/dev/null || true)
+	old=$(cat "$state/site-ipfs-cid" 2> /dev/null || true)
 	cid=$(ipfs add -r -Q --cid-version=1 /srv/site/http) || return 1
 	printf '%s\n' "$cid" > "$state/site-ipfs-cid"
 	[ -z "$old" ] || [ "$old" = "$cid" ] || ipfs pin rm "$old" > /dev/null 2>&1 || true
@@ -33,6 +33,9 @@ publish_ipfs() {
 failed=0
 # ipfs is off (shepherd service ipfs not started): add publish_ipfs here to publish on it again
 for publish in publish_gnunet; do
-	"$publish" || { echo "$publish failed" >&2; failed=1; }
+	"$publish" || {
+		echo "$publish failed" >&2
+		failed=1
+	}
 done
 exit "$failed"

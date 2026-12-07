@@ -5,10 +5,10 @@
 daemon_lock() {
 	_lock=${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}}/$1-$(id -u).lock
 	mkdir -p "${_lock%/*}"
-	if ! mkdir "$_lock" 2>/dev/null; then
-		_pid=$(cat "$_lock/pid" 2>/dev/null) || _pid=
-		if [ -n "$_pid" ] && kill -0 "$_pid" 2>/dev/null &&
-			ps -o args= -p "$_pid" 2>/dev/null | grep -q "$1"; then
+	if ! mkdir "$_lock" 2> /dev/null; then
+		_pid=$(cat "$_lock/pid" 2> /dev/null) || _pid=
+		if [ -n "$_pid" ] && kill -0 "$_pid" 2> /dev/null &&
+			ps -o args= -p "$_pid" 2> /dev/null | grep -q "$1"; then
 			return 1
 		fi
 		rm -rf "$_lock"

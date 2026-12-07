@@ -20,10 +20,10 @@ fi
 
 PURPUR_DIR=$HOME/purpur-server
 VELOCITY_DIR=$HOME/velocity
-TIMEOUT=${MC_TIMEOUT:-300}   # seconds to wait for start/stop
+TIMEOUT=${MC_TIMEOUT:-300} # seconds to wait for start/stop
 
 server_process_running() { # jar
-	pgrep -u "$(id -u)" -f -- "-jar $1" >/dev/null
+	pgrep -u "$(id -u)" -f -- "-jar $1" > /dev/null
 }
 
 # up = log written after we started it + has the "Done (" line both servers print
@@ -39,9 +39,9 @@ start_server() { # name dir jar
 	echo "starting $1..."
 	# a leftover session w/ the same name (exited, or kept after its server quit)
 	# gets reused instead of running start.sh ∴ remove it first
-	zellij delete-session --force "$1" >/dev/null 2>&1 || :
+	zellij delete-session --force "$1" > /dev/null 2>&1 || :
 	touch "$2/.mc-started"
-	sleep 1   # ∴ the new log is strictly newer than the marker
+	sleep 1 # ∴ the new log is strictly newer than the marker
 	zellij attach --create-background "$1" -- sh -c \
 		'cd "$1" && ./start.sh; zellij delete-session --force "$ZELLIJ_SESSION_NAME"' sh "$2"
 	i=0
@@ -88,14 +88,17 @@ stop_server() { # name dir jar
 	else
 		echo "$1 not running"
 	fi
-	zellij delete-session --force "$1" >/dev/null 2>&1 || :
+	zellij delete-session --force "$1" > /dev/null 2>&1 || :
 }
 
 server_dir() {
 	case $1 in
 		purpur) echo "$PURPUR_DIR" ;;
 		velocity) echo "$VELOCITY_DIR" ;;
-		*) echo "unknown server '$1', use purpur or velocity" >&2; exit 1 ;;
+		*)
+			echo "unknown server '$1', use purpur or velocity" >&2
+			exit 1
+			;;
 	esac
 }
 
@@ -112,7 +115,7 @@ server_state() { # dir jar
 # colors only on a screen, not into pipes or files (mc-watch reads the output)
 if [ -t 1 ]; then
 	esc=$(printf '\033')
-	bold="$esc[1m" dim="$esc[2m" red="$esc[31m" green="$esc[32m" yellow="$esc[33m" plain="$esc[0m"
+	bold="${esc}[1m" dim="${esc}[2m" red="${esc}[31m" green="${esc}[32m" yellow="${esc}[33m" plain="${esc}[0m"
 else
 	bold= dim= red= green= yellow= plain=
 fi
@@ -136,7 +139,7 @@ print_link() {
 
 # versions come from the startup lines, in the newest log that has them
 newest_log_match() { # dir sed_script
-	for log in $(ls -t "$1"/logs/* 2>/dev/null); do
+	for log in $(ls -t "$1"/logs/* 2> /dev/null); do
 		found=$(zcat -f "$log" | sed -n "$2" | tail -n 1)
 		if [ -n "$found" ]; then
 			echo "$found"
@@ -147,9 +150,12 @@ newest_log_match() { # dir sed_script
 
 # the version a plugin says it is, from its own metadata
 jar_version() { # file
-	command -v unzip >/dev/null 2>&1 || { echo "needs unzip"; return 0; }
+	command -v unzip > /dev/null 2>&1 || {
+		echo "needs unzip"
+		return 0
+	}
 	for meta in paper-plugin.yml plugin.yml velocity-plugin.json; do
-		found=$(unzip -p "$1" "$meta" 2>/dev/null | tr -d '\r' |
+		found=$(unzip -p "$1" "$meta" 2> /dev/null | tr -d '\r' |
 			sed -n "s/^version: *['\"]*\([^'\" ]*\).*/\1/p; s/.*\"version\" *: *\"\([^\"]*\)\".*/\1/p" | head -n 1)
 		if [ -n "$found" ]; then
 			echo "$found"
@@ -172,9 +178,9 @@ other_link() { # file
 # to keep. only reports, changes nothing. counts into $newer, $unknown, $failed
 print_installed() { # title dir extension loaders minecraft_version
 	print_title "$1"
-	hashes=$(cd "$2" 2>/dev/null && sha512sum -- *."$3" 2>/dev/null) || return 0
+	hashes=$(cd "$2" 2> /dev/null && sha512sum -- *."$3" 2> /dev/null) || return 0
 	response=
-	if [ -n "$5" ] && command -v jq >/dev/null 2>&1; then
+	if [ -n "$5" ] && command -v jq > /dev/null 2>&1; then
 		request=$(printf '%s\n' "$hashes" | jq -R 'split(" ")[0]' |
 			jq -s --argjson loaders "$4" --arg version "$5" \
 				'{hashes: ., algorithm: "sha512", loaders: $loaders, game_versions: [$version]}')
@@ -225,7 +231,7 @@ print_installed() { # title dir extension loaders minecraft_version
 			link=
 		fi
 		print_link "${link:-link NOT CHECKED}"
-	done <<LIST
+	done << LIST
 $hashes
 LIST
 }
@@ -275,7 +281,7 @@ print_status() {
 }
 
 print_usage() {
-	cat <<USAGE
+	cat << USAGE
 usage: mc <command>
   start               start purpur, wait till its up, then velocity
   stop                stop velocity, then purpur (saves the world)
@@ -287,7 +293,7 @@ usage: mc <command>
 USAGE
 }
 
-if ! command -v zellij >/dev/null 2>&1; then
+if ! command -v zellij > /dev/null 2>&1; then
 	echo "needs zellij: sudo pacman -S zellij (guix: binaries.scm)" >&2
 	exit 1
 fi
@@ -309,7 +315,7 @@ case ${1:-} in
 		print_status
 		;;
 	console)
-		server_dir "${2:-}" >/dev/null
+		server_dir "${2:-}" > /dev/null
 		exec zellij attach "$2"
 		;;
 	log)

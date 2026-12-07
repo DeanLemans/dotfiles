@@ -4,7 +4,7 @@
 # POSIX sh, init system agnostic, started by start-user-daemons
 set -u
 . "$HOME/.local/lib/daemon-lock.sh"
-command -v socat >/dev/null 2>&1 || exit 0
+command -v socat > /dev/null 2>&1 || exit 0
 daemon_lock mc-forward || exit 0
 
 host={{ .serverAddress }}

@@ -7,7 +7,7 @@ if [ ! -f velocity.jar ]; then
 	echo "start.sh: no velocity.jar in $PWD" >&2
 	exit 1
 fi
-if ! command -v java >/dev/null 2>&1; then
+if ! command -v java > /dev/null 2>&1; then
 	echo "start.sh: no java (needs 25+)" >&2
 	exit 1
 fi

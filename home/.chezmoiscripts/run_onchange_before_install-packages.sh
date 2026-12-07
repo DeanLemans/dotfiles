@@ -12,7 +12,7 @@ set -eu
 machine=${DOTFILES_MACHINE:?"not set, run chezmoi init first"}
 [ "$machine" != server ] || exit 0
 
-if ! { : </dev/tty; } 2>/dev/null; then
+if ! { : < /dev/tty; } 2> /dev/null; then
 	echo "install-packages: no terminal, nothing asked or installed. to get asked:" >&2
 	echo "    chezmoi state delete-bucket --bucket=entryState && chezmoi apply" >&2
 	exit 0
@@ -47,7 +47,7 @@ com.orama_interactive.Pixelorama:pixelorama"
 has_login_manager() {
 	[ -e /etc/systemd/system/display-manager.service ] && return 0
 	for dm in plasmalogin sddm gdm lightdm greetd lemurs ly xdm; do
-		PATH=$PATH:/usr/sbin:/sbin command -v "$dm" >/dev/null 2>&1 && return 0
+		PATH=$PATH:/usr/sbin:/sbin command -v "$dm" > /dev/null 2>&1 && return 0
 	done
 	return 1
 }
@@ -62,15 +62,15 @@ ask_missing_packages() { # check-command lines
 		fi
 	done
 }
-pacman_has_package() { pacman -Q "$1" >/dev/null 2>&1; }
-flatpak_has_app() { flatpak info "$1" >/dev/null 2>&1; }
+pacman_has_package() { pacman -Q "$1" > /dev/null 2>&1; }
+flatpak_has_app() { flatpak info "$1" > /dev/null 2>&1; }
 
-if command -v pacman >/dev/null 2>&1; then
+if command -v pacman > /dev/null 2>&1; then
 	chosen=$(ask_missing_packages pacman_has_package "$pkgs")
 	# unquoted on purpose: split into package names
 	[ -n "$chosen" ] && as_root pacman -S --needed $chosen
 
-	if command -v paru >/dev/null 2>&1; then
+	if command -v paru > /dev/null 2>&1; then
 		chosen=$(ask_missing_packages pacman_has_package "$aur")
 		[ -n "$chosen" ] && paru --sudo "$(root_tool_name)" -S --needed $chosen
 	else
@@ -81,7 +81,7 @@ else
 	printf '%s\n%s\n' "$pkgs" "$aur" | sed 's/^/    /' >&2
 fi
 
-if command -v flatpak >/dev/null 2>&1; then
+if command -v flatpak > /dev/null 2>&1; then
 	chosen=$(ask_missing_packages flatpak_has_app "$flatpaks")
 	if [ -n "$chosen" ]; then
 		flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -89,8 +89,8 @@ if command -v flatpak >/dev/null 2>&1; then
 	fi
 fi
 
-if ! command -v promnesia >/dev/null 2>&1 && command -v pipx >/dev/null 2>&1 \
-	&& ask_yes_no "install promnesia (browser history, pipx)?"; then
+if ! command -v promnesia > /dev/null 2>&1 && command -v pipx > /dev/null 2>&1 &&
+	ask_yes_no "install promnesia (browser history, pipx)?"; then
 	pipx install promnesia
 	pipx inject promnesia browserexport sqlite_backup
 fi

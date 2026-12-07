@@ -54,7 +54,7 @@ case $protocol in
 		;;
 	# "host path length", an upload body is ignored
 	spartan)
-		IFS=' ' read -r host path length <<REQUEST
+		IFS=' ' read -r _ path _ << REQUEST
 $line
 REQUEST
 		if file=$(resolve "$path"); then
@@ -77,7 +77,10 @@ REQUEST
 	scorpion)
 		case ${line%% *} in
 			R) ;;
-			*) printf '59 only the R subprotocol, no ranges\r\n'; exit 0 ;;
+			*)
+				printf '59 only the R subprotocol, no ranges\r\n'
+				exit 0
+				;;
 		esac
 		if file=$(resolve "$(url_path "${line#* }")"); then
 			printf '20 %s text/gemini;charset=utf-8\r\n' "$(wc -c < "$file" | tr -d ' ')"
@@ -92,7 +95,10 @@ REQUEST
 		uri=${line%% *}
 		case $uri in
 			scroll://*) ;;
-			*) printf '59 bad request\r\n'; exit 0 ;;
+			*)
+				printf '59 bad request\r\n'
+				exit 0
+				;;
 		esac
 		if file=$(resolve "$(url_path "$uri")"); then
 			printf '20 text/gemini; lang=en\r\nDean Lemans\r\n\r\n%s\r\n' "$(date -u -r "$file" +%Y-%m-%dT%H:%M:%SZ)"
@@ -108,7 +114,10 @@ REQUEST
 	molerat)
 		case $line in
 			'get '*) ;;
-			*) printf '31\r\nmessage:read only, only get\r\n\r\n'; exit 0 ;;
+			*)
+				printf '31\r\nmessage:read only, only get\r\n\r\n'
+				exit 0
+				;;
 		esac
 		target=${line#get }
 		case $target in

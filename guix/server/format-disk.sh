@@ -7,7 +7,10 @@ set -eu
 disk=${1:?usage: sh format-disk.sh /dev/sdX}
 printf 'ERASE %s? type the device name to go on: ' "$disk"
 read -r answer
-[ "$answer" = "$disk" ] || { echo "aborted" >&2; exit 1; }
+[ "$answer" = "$disk" ] || {
+	echo "aborted" >&2
+	exit 1
+}
 
 # /dev/nvme0n1 + /dev/mmcblk0 name their partitions ...p1, /dev/sda ...1
 case $disk in

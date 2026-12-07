@@ -39,6 +39,19 @@
   (string-append "https://github.com/" repository "/releases/download/" tag "/" file))
 
 (list
+ ;; site/build.sh: link check
+ (cons 'lychee
+       (release-binary "lychee" "0.24.2"
+                       (github "lycheeverse/lychee" "lychee-v0.24.2" "lychee-x86_64-unknown-linux-musl.tar.gz")
+                       (base16-string->bytevector "73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5")
+                       '(("lychee" "bin/")) "https://lychee.cli.rs" license:expat))
+ ;; site/graph.js draws w/ it, build.sh copies it into the site
+ (cons 'force-graph
+       (release-binary "force-graph" "1.52.1"
+                       "https://registry.npmjs.org/force-graph/-/force-graph-1.52.1.tgz"
+                       (base16-string->bytevector "04869b063254674e65726935548140b85d811c39a57882e6dbe2f00720468092")
+                       '(("dist/force-graph.min.js" "lib/force-graph/") ("LICENSE" "lib/force-graph/"))
+                       "https://github.com/vasturiano/force-graph" license:expat))
  ;; static musl build, no-web = without zellijs web server
  (cons 'zellij
        (release-binary "zellij" "0.46.1"

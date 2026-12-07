@@ -8,5 +8,5 @@ set -eu
 . "$CHEZMOI_SOURCE_DIR/.lib/as_root.sh"
 
 [ "$(uname -s)" = Linux ] || exit 0
-PATH=$PATH:/usr/sbin:/sbin command -v ly >/dev/null 2>&1 || exit 0
+PATH=$PATH:/usr/sbin:/sbin command -v ly > /dev/null 2>&1 || exit 0
 install_root_file "$CHEZMOI_WORKING_TREE/etc/ly/config.ini" /etc/ly/config.ini
