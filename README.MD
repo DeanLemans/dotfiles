@@ -120,23 +120,23 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 ### which file does what
 
-- `velocity/velocity.toml`: port, server list, forwarding mode, online-mode
-- `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: the shared secret, has to match
-- `velocity/plugins/hyperzonelogin/` (comments chinese, docs at docs.h2l.icu also chinese, english one is a stub. this version uses `backend-server.conf`, current docs put that in `core.conf` ∴ check the version before copying from the docs)
+- `velocity/velocity.toml`: config for [velocity](https://github.com/PaperMC/Velocity) (perhaps switch to https://github.com/GemstoneGG/Velocity-CTD)
+- `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: shared secret, must match
+- `velocity/plugins/hyperzonelogin/` (version uses `backend-server.conf`, current docs puts `core.conf` ∴ check version before copying from docs)
 	- `modules.conf`: which parts are on (offline auth, yggdrasil, safe, skins)
 	- `backend-server.conf`: where players wait + go after login
 	- `offline-auth.conf`: password rules, lockout, email recovery, totp
 	- `offlinematch.conf`: what counts as offline player
 	- `entry/*.conf`: yggdrasil services (mojang, ely.by, littleskin)
 	- `safe.conf`: rate limits against bots
-	- `data/`: the db with player passwords + totp, NOT in repo
-- `purpur-server/server.properties`, `purpur.yml`, `spigot.yml`, `bukkit.yml`, `config/paper-*.yml`: game settings
-- ports, addresses + server user: `home/.chezmoidata.toml`, used by the configs, firewall, monit + `mc-forward`
+	- `data/`: db with player passwords + totp, NOT in repo
+- `purpur-server/server.properties`, `purpur.yml`, `spigot.yml`, `bukkit.yml`, `config/paper-*.yml`: game config
+- ports, addresses + server user: `home/.chezmoidata.toml`, used by configs, firewall, monit + `mc-forward`
 
-### ssh into it
+### ssh into that shit
 
 - yggdrasil: `ssh <serverUser>@<serverAddress>` (`home/.chezmoidata.toml`)
-- or the tor onion service (arti) for when yggdrasil is down. address is `onionAddress` in `home/.chezmoidata.toml`, made from the key in `/var/lib/arti/state` (not in repo). on main with tor running, in `~/.ssh/config`:
+- or tor onion service for when yggdrasil is down. address is `onionAddress` in `home/.chezmoidata.toml`, made from key in `/var/lib/arti/state` (not in repo). on main with tor running, in `~/.ssh/config`:
 
 	```
 	Host server
@@ -150,8 +150,8 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 ### site
 
-- status for anyone, read-only (`server-status` output, written every 10 min by `status-snapshot.sh`): `http://<server>:8079/` or `curl <server>:8079`, on yggdrasil + tor also `finger status@<server>`
-- `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts the html on gnunet
+- status for anyone, read-only (`server-status` output, written by `status-snapshot.sh`): `http://<server>:8079/` or `curl <server>:8079`, on yggdrasil + tor also `finger status@<server>`
+- `site-update` pulls `~/vault`, builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher) + puts html on gnunet
 - ipfs is off (240mb ram for nothing). back on: `herd start ipfs` as root + `publish_ipfs` in the loop of `site-update`
 - converter is `site/`: sh + awk + lowdown, no pandoc
 
@@ -162,10 +162,10 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 - not yet: yggdrasil + ssh host keys, need root on the box + a mistake locks me out, do it when im next to it
 - till then by hand: yggdrasil key, onion + i2p keys (`/var/lib/arti/state`, `/var/lib/i2pd`), gnunet + nncp keys, floodgate key, the world, hyperzonelogin db. all in the backup (`home-`, `world-` + `system-` files)
 
-### new server (untested, esp format-disk.sh)
+### new server
 
-1. boot the guix image, `sh guix/server/format-disk.sh /dev/sdX` (erases it, makes the layout config.scm wants), `guix system init` with the pinned channels
-2. `passwd root` (as root, there is no sudo), age key in `/root/.config/sops/age/keys.txt`
+1. boot guix iso thing, `sh guix/server/format-disk.sh /dev/sdX` (erases it, makes layout config.scm wants), `guix system init` with pinned channels
+2. `passwd root` (as root, no sudo), age key in `/root/.config/sops/age/keys.txt`
 3. `git clone https://github.com/DeanLemans/deanlemans.github.io.git ~/vault`, as root `chown -R <user>:users /srv/site`
 4. `server-apply` (builds arti + puts the minecraft files in place). nncp if i want it, as root: `nncp-cfgnew > /var/lib/nncp/nncp.hjson` + `chown nncp:nncp` it
 5. copy the by hand things from the backup
@@ -173,40 +173,27 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 ---
 
-## New machine (untested on a brand new one, cant be bothered)
+## New machine i totally did not test
 
 - [ ] install chezmoi
-- [ ] `chezmoi init deanlemans/dotfiles`, asks `main` or `server` (server = the guix box)
+- [ ] `chezmoi init deanlemans/dotfiles`, asks MAIN or SERVER
 - [ ] `chezmoi diff` then `chezmoi apply`
-- [ ] apps: `home/.chezmoiscripts/run_onchange_before_install-packages.sh` asks y/N per missing app (pacman + paru + flatpak + pipx), nothing without yes. ly only when theres no login manager yet
+- [ ] `.chezmoiscripts/run_onchange_before_install-packages.sh` asks per app. (ALSO some weird ly exception)
 	- said no + want it after all: `chezmoi state delete-bucket --bucket=entryState`, apply again
 	- ly/floorp config to /etc also asks first, only when the file changed
-- [ ] type pw in popup (run0/polkit, falls back to pkexec > doas > sudo, see `home/.lib/as_root.sh`)
-- [ ] main only: restart floorp, check `about:policies` for the addons
-- [ ] sign into mailbox.org in betterbird
-- [ ] redownload pixelorama extensions (discordrpc, timetracking), theyre binaries
-- [ ] agents: nothing, apply runs link-agents. codex/opencode installed later = the watcher links them within 5 min
+- [ ] type pw in popup (run0, polkit, > pkexec > doas > sudo `home/.lib/as_root.sh`)
+- [ ] main only: restart floorp, check `about:policies` for addons
 
 ---
 
 ## Updating
 
-- `home/` is the chezmoi source (`.chezmoiroot`), `etc/` + this readme are outside it so chezmoi doesnt see them
-- changed a tracked file > `chezmoi re-add`, `chezmoi cd`, commit, push. new file > `chezmoi add <path>`
-- check = `chezmoi status` or `chezmoi diff --reverse`
-- source changed somewhere else (pull, agent edited it)? apply first, re-add after, else re-add copies the pc version over it
-- `chezmoi apply` asks before rewriting local stuff except kde files (modify scripts skip that) ∴ `chezmoi diff` first. `--exclude=scripts` = only files, no install scripts
+- `home/` is chezmoi source (`.chezmoiroot`), `etc/`
+- changed a tracked file > `chezmoi re-add`, `chezmoi cd`, commit+ push.
+- check = `chezmoi status`
+- source changed somewhere else? apply first, re-add after, else re-add copies pc version over it
+- `chezmoi apply` asks before rewriting local stuff except kde files ∴ `chezmoi diff` first. `--exclude=scripts` = only files, no install scripts
 - godot/pixelorama/betterbird/floorp bookmarks rewrite own files whenever ∴ `chezmoi status` is never empty. idc, re-add when i want it saved
-- chezmoi doesnt delete files on other machines, thats what the empty remove_ files are for. delete those once every machine applied
-- equibop: re-add skips it, use this:
-
-```fish
-printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {} | .plugins.MusicRichPresence.apiKey = "" | .plugins.MusicRichPresence.username = ""' ~/.config/equibop/settings/settings.json | string collect) > (chezmoi source-path)/dot_config/private_equibop/settings/.settings.base.json
-```
-
-- kde is per machine: `home/.kde/<machine>/` (only main has one, `machine` is asked on `chezmoi init`)
-	- applied by [chezmoi_modify_manager](https://github.com/VorpalBlade/chezmoi_modify_manager) modify scripts (`home/dot_config/modify_*`), they skip keys kde keeps rewriting (uuids, popup sizes, icon positions ETC) so those dont show in `chezmoi status`
-	- re-add skips them, save with `sh (chezmoi source-path)/.kde/save.sh`
 
 ---
 
@@ -217,15 +204,13 @@ printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {} | .plugins.
 - [ ] export addon settings (ublock/violentmonkey/sidebery/leechblock/dark reader/libredirect) and put them here (if nothing private in)
 - [ ] create and put godot starter project on github, paste link here
 - [ ] dark css for promnesia sidebar maybe
-- [ ] (bi?)monthly `chezmoi re-add` so this doesnt go stale for months again
-- [ ] promnesia timer is pointless on server (no floorp), skip it there
 - [ ] backup `/var/lib/tor/ssh/` somewhere private
 
 ### done
 
 - [x] set up chezmoi properly + sync everything with whats actually on pc
 - [x] swap cosmic config for kde
-- [x] get rid of the dolphin file picker
+- [x] fuck off dolphin file picker
 - [x] per machine kde + minecraft server box
 - [x] ssh into server over tor
 - [x] promnesia browser history + hourly index
@@ -235,25 +220,23 @@ printf %s (jq --indent 4 '.plugins.PinDMs.userBasedCategoryList = {} | .plugins.
 
 ## References
 
-- [chezmoi](https://www.chezmoi.io)
-- [Manage different types of file - chezmoi](https://www.chezmoi.io/user-guide/manage-different-types-of-file/) (modify scripts, used for the equibop thing)
+- [Manage different types of file - chezmoi](https://www.chezmoi.io/user-guide/manage-different-types-of-file/)
 - [CachyOS](https://cachyos.org)
 - [Velocity](https://papermc.io/software/velocity)
 - [Purpur](https://purpurmc.org)
 - [Tor onion services setup](https://community.torproject.org/onion-services/setup/)
-- [HyperZoneLogin](https://github.com/HyperZoneLogin/HyperzoneLogin) + [docs](https://docs.h2l.icu/manual/zh/) (chinese)
+- [HyperZoneLogin](https://github.com/HyperZoneLogin/HyperzoneLogin) + [docs](https://docs.h2l.icu/manual/zh/)
 - [zoxide](https://github.com/ajeetdsouza/zoxide)
 - [Emacs Bedrock](https://codeberg.org/ashton314/emacs-bedrock)
 - [Floorp](https://floorp.app)
-- [Policy Templates for Firefox](https://mozilla.github.io/policy-templates/) (floorp uses the same policies)
-- [xdg-desktop-portal](https://github.com/flatpak/xdg-desktop-portal)
+- [Policy Templates for Firefox](https://mozilla.github.io/policy-templates/)
 - [Equibop](https://github.com/Equicord/Equibop)
 - [Betterbird](https://www.betterbird.eu)
 - <https://pixelorama.org>
 - [promnesia](https://github.com/karlicoss/promnesia)
-- [HPI](https://github.com/karlicoss/HPI) (promnesia uses this for reading browser history)
+- [HPI](https://github.com/karlicoss/HPI)
 - [browserexport](https://github.com/purarue/browserexport)
-- [chezmoi source state attributes](https://www.chezmoi.io/reference/source-state-attributes/) (the `remove_` thing)
+- [chezmoi source state attributes](https://www.chezmoi.io/reference/source-state-attributes/)
 - [chezmoi update](https://www.chezmoi.io/reference/commands/update/)
 - [inotify-tools](https://github.com/inotify-tools/inotify-tools)
 - [fswatch](https://github.com/emcrisostomo/fswatch)
