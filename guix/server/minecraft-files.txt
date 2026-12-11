@@ -6,8 +6,8 @@
 # servers
 
 # servers
-f0d394373d0debd85c47d7be3b4f3f0bcedefdc1945f6b5dbbab7e9b591a8ca4e18286b4a6c620867d4a2a4e913cb56e2762189a16f6c4ab7cb235d74ffa5d27 purpur-server/purpur.jar https://api.purpurmc.org/v2/purpur/26.4/2663/download
-6b2c8c1360f5ae5257b5767384fb222731540ec9cb993a8995ffc8c7cd03a6327728fb64da94b17fc1f2c1ef8da650b068c2ab681a129b83744aad89181916fa velocity/velocity.jar    https://github.com/GemstoneGG/Velocity-CTD/releases/download/build-432/velocity-ctd-fatjar-4.3.2-SNAPSHOT-432.jar
+e3c9f3a9a1ba5176ef9097d3fd9f2b7bae6dffe3110952d81327b4bfec617f67db2c96461e99c946828eb71a766594c65f93bb2633deb9d0514758af8d40dafc purpur-server/purpur.jar https://api.purpurmc.org/v2/purpur/26.3/2662/download
+fdb28bc4ab538ccfc861cfb45ea3da7c94be73ea725532d5756ec39dd2a4f32a331f692d5216b95af18fde7e7ae2b5b532d9dd565ed13f80793e73e8200ae264 velocity/velocity.jar    https://fill-data.papermc.io/v1/objects/0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75/velocity-4.3.1-45.jar
 
 # purpur plugins
 f2e528e558d027da18f9a442a80cc74b083d1c6c74b4a914b22385df8709c3e6bf8697fc032fa5cd8137e5b81c09e958bb7fdd8c34f1bac6558137736ce75f41 purpur-server/plugins/AxGraves-1.32.2.jar                 https://cdn.modrinth.com/data/Cz6msz34/versions/MdUKntqn/AxGraves-1.32.2.jar
@@ -37,7 +37,7 @@ d4eafb0f69c1d342dc88b56779526faf92c0873ed801b5d87f342d62eab3eecf81c4e658650a9ddd
 3f5b6c58e33fb6b3cf2d8b8ca95f39c9f64a1bafd4fef957a31b46795d5db1d79e7a54928879f737a707899c3ba80ae2a62df35913ab7af48231b1b580b8c0e1 /srv/minecraft/world/datapacks/blasting-smelts-glass.zip                  https://cdn.modrinth.com/data/yQr7wOEY/versions/xkJL8UNO/crafting_smelting_blasting_smelts_glass_v4.12.zip
 afb70a2705c68f6ff183e2188fe90ec4bacb20fa2257f230ca68fcd73f7b7ce15c96eb6bb515199aa246e761fca37060a0891c4d179e92e05e85f9ccb9c96d55 /srv/minecraft/world/datapacks/hoe-effective-cactus.zip                   https://cdn.modrinth.com/data/Xqq7IBeE/versions/mbv2YMaH/effective_tools_hoe_cactus_v3.12.zip
 66d9f80f09bca12887e1d6afba6cd461f1b7ab6c7411bd73053af4d8284b9dfc761667d961950009ce5635a1a3a3096c9990285b2897aa1b7be39c1c58f34d75 /srv/minecraft/world/datapacks/hoe-effective-froglights.zip               https://cdn.modrinth.com/data/dpLYDTiH/versions/wiAm38qU/effective_tools_hoe_froglights_v3.12.zip
-1742e55a9ad141b276e093e858e5cfd4bc377427ca77a4ce69dc14f7cf35662f9eeff20ae75708af233c5c3588ec73c0286eeeabaf2b4ec73597ff8cac42b178 /srv/minecraft/world/datapacks/matcha-flavoured.zip                       https://cdn.modrinth.com/data/QI0EmgZ1/versions/EBLHLYvk/MF_DP_1_12_11.zip
+26a54080ab131fcb1f9a1c170bb0d8920db44596021ac6d7654775afc5ffdc8662d707325e241408b4aa774748a2e4be1722a649c1fe70ac644d6b1e4ac09dcb /srv/minecraft/world/datapacks/matcha-flavoured.zip                       https://cdn.modrinth.com/data/QI0EmgZ1/versions/hOTmOyW0/MFDP_1_12_10_26_3.zip
 5777fdfa415b235284eb2c18e9d1992df76e2890ba8123919be0c694435ea786c53ee8e13257c316d93d0c078edb931454643aea1517c0417f93ba909d2136e5 /srv/minecraft/world/datapacks/more-dyed-wool-and-carpet.zip              https://cdn.modrinth.com/data/z9M75QAX/versions/STeEMkKn/crafting_re_dye_more_dyed_wool_and_carpet_v5.13.zip
 278b677dee4055d927a099511b638865b590936edd6a8853017abe5871ef2ceb818c0c205e0a251d9409d019c355c6f4912d67380ee14533189153c5505af46b /srv/minecraft/world/datapacks/one-step-dyed-shulker-boxes.zip            https://cdn.modrinth.com/data/cNHq7t9M/versions/bZAKXfHP/crafting_misc_one_step_dyed_shulker_boxes_v4.12.zip
 79a9ee9f85f64fd33dfc72a48c42da98e2630dd498e3f328e534b79145fadda322b96a10fdac989ee2c74781b1816ef379cd44d74fc32453b9133475c22a2443 /srv/minecraft/world/datapacks/pickaxe-effective-glass.zip                https://cdn.modrinth.com/data/y87pO5HP/versions/FpuUj41X/effective_tools_pickaxe_glass_v3.12.zip

@@ -18,9 +18,6 @@ online-mode = false
 # Should the proxy enforce the new public key security standard? By default, this is on.
 force-key-authentication = false
 
-# velocity-ctd: tell clients the proxy doesnt report chat (same goal as freedomchat on purpur)
-prevents-chat-reports = true
-
 # If client's ISP/AS sent from this proxy is different from the one from Mojang's
 # authentication server, the player is kicked. This disallows some VPN and proxy
 # connections but is a weak form of protection.

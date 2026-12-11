@@ -121,7 +121,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 ### which file does what
 
-- `velocity/velocity.toml`: config for [velocity-ctd](https://github.com/GemstoneGG/Velocity-CTD) (velocity fork, fatjar from its github releases)
+- `velocity/velocity.toml`: config for [velocity](https://github.com/PaperMC/Velocity) (perhaps switch to https://github.com/GemstoneGG/Velocity-CTD)
 - `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: shared secret, must match
 - `velocity/plugins/hyperzonelogin/` (version uses `backend-server.conf`, current docs puts `core.conf` ∴ check version before copying from docs)
 	- `modules.conf`: which parts are on (offline auth, yggdrasil, safe, skins)
@@ -223,7 +223,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 - [Manage different types of file - chezmoi](https://www.chezmoi.io/user-guide/manage-different-types-of-file/)
 - [CachyOS](https://cachyos.org)
-- [Velocity-CTD](https://github.com/GemstoneGG/Velocity-CTD)
+- [Velocity](https://papermc.io/software/velocity)
 - [Purpur](https://purpurmc.org)
 - [Tor onion services setup](https://community.torproject.org/onion-services/setup/)
 - [HyperZoneLogin](https://github.com/HyperZoneLogin/HyperzoneLogin) + [docs](https://docs.h2l.icu/manual/zh/)
