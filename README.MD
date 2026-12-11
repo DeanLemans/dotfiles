@@ -89,10 +89,9 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
 - runs as user `minecraft` (files = `/home/minecraft`) so bad plugin cant touch main acc. `mc status|log|console|restart`, switches to that user on its own.
 - minecraft: `!status` + `!backup` chat, `mc-watch.sh` answers only who asked
 - firewall only opens velocity, bedrock + status page. 
-  - modem forwards tcp + udp 25565 (velocity + voice chat), 
+  - modem forwards tcp 25565 (velocity), 
   - tcp + udp 19132 (bedrock), 
   - tcp 8079. 
-  - tcp 8443 (browser voice chat page, `voice.scm`)
   - never forward purpur
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt`, each with hash + url, jars not in repo. remove
 - not in repo: world, logs, bans, hyperzonelogin db

@@ -3,12 +3,10 @@
 serverUser = "d1user"
 serverAddress = "200:17a0:615a:fdab:1dcb:e0c5:b24a:c06f"   # yggdrasil
 mainPcAddress = "202:fef6:236d:c7b:4f56:66e3:a73a:f81b"    # yggdrasil, may ssh in + use 9p, netcat
-minecraftPort = 25565   # velocity, what players join. tcp + udp (voice chat), same port on the modem
+minecraftPort = 25565   # velocity, what players join. tcp, same port on the modem
 purpurPort = 25567      # behind velocity, localhost only
 bedrockPort = 19132     # geyser
-voicePort = 8443        # browser voice chat page (nginx, https), same port on the modem
-voiceBridgePort = 8090  # voice web bridge websocket, localhost only, nginx in front
-publicPort = 25565      # on the modem, forwards to minecraftPort (tcp + udp)
+publicPort = 25565      # on the modem, forwards to minecraftPort (tcp)
 publicName = "de-deanste-dean-mc.v6.rocks"         # dynv6, dns-update.sh keeps it on the public ip
 publicNameBackup = "de-deanste-dean-mc.duckdns.org"
 onionAddress = "ctyvmniboitguoqez4t6erjxd7f5ryozqmlgxjmzjosiprbr7cwtmbid.onion"   # arti, from /var/lib/arti/state

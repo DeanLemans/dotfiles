@@ -113,10 +113,7 @@
                                            ,(configs-with-ports
                                              (list (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
                                                    (cons "@PURPUR_PORT@" (shared "purpurPort"))
-                                                   (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
-                                                   (cons "@VOICE_PORT@" (shared "voicePort"))
-                                                   (cons "@VOICE_BRIDGE_PORT@" (shared "voiceBridgePort"))
-                                                   (cons "@VOICE_NAME@" (shared "publicNameBackup"))))))))))
+                                                   (cons "@BEDROCK_PORT@" (shared "bedrockPort"))))))))))
         (simple-service 'minecraft-directories activation-service-type %directories)
         (simple-service 'diod shepherd-root-service-type
                         (list (shepherd-service
