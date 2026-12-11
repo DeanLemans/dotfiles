@@ -603,5 +603,6 @@ gut/run_externally_options_dialog_size = Vector2i(1300, 1336)
 gut/shortcuts_dialog_size = Vector2i(960, 864)
 gut/editor_window_size = Vector2i(-1, -1)
 gut/editor_window_on_top = false
+gdquest_gdscript_formatter/lint_line_length = 100
 shortcuts = []
 builtin_action_overrides = []

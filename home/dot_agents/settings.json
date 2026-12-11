@@ -1,25 +1,9 @@
 {
-  "permissions": {
-    "deny": [
-      "Read(~/.ssh/**)",
-      "Edit(~/.ssh/**)",
-      "Read(~/.gnupg/**)",
-      "Edit(~/.gnupg/**)",
-      "Read(~/.config/sops/**)",
-      "Edit(~/.config/sops/**)",
-      "Read(~/.config/age/**)",
-      "Edit(~/.config/age/**)",
-      "Read(~/.agents/.credentials.json)",
-      "Edit(~/.agents/.credentials.json)",
-      "Bash(git push *)",
-      "Bash(git -C * push *)"
-    ]
-  },
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "\"$HOME/.local/bin/link-agents\" >/dev/null 2>&1; nohup \"$HOME/.local/bin/link-agents-watch\" >/dev/null 2>&1 & exit 0" }
+          { "type": "command", "command": "\"$HOME/.local/bin/link-delta-memory\" >/dev/null 2>&1; nohup \"$HOME/.local/bin/link-delta-memory-watch\" >/dev/null 2>&1 & exit 0" }
         ]
       }
     ]

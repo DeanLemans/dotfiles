@@ -9,3 +9,4 @@
 - [project-facts](project-facts.md): misc facts: tests in scripts/test (GUT, Dean runs them), mermaid links point to github, sintutiers org
 - [ci-godot-version-mismatch](ci-godot-version-mismatch.md): editor is Godot 4.8 (rc1 since ~2026-11-27) but CI exports with 4.7.2 on purpose; 4.8 inlines PackedScene refs as sub_resources that 4.7 cant parse
 - [modding-direction](modding-direction.md): game stays .gd; core mods (.gd) + general mods (later .sgd); mods add + replace/disable core; web = playtest only for now
+- [build-alternatives-as-toggles](build-alternatives-as-toggles.md): look/feel variants > build all, switch via export, default = my pick

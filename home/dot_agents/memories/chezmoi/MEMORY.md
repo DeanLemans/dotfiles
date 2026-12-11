@@ -1,1 +1,4 @@
 - [dotfiles-repo](dotfiles-repo.md): chezmoi dotfiles facts: public repo, per-machine data, sudo install scripts (never apply unasked), commit only when asked
+- [no-builds-or-dry-runs](no-builds-or-dry-runs.md): no server builds or guix dry runs unless Dean asks, local syntax check only
+- [site-build-direction](site-build-direction.md): future site goals (mf2, aria, json-ld, mermaid, bases, graph, embeds), suckless, not asked work yet
+- [no-screenshots](no-screenshots.md): no browser screenshots of the site, Dean tests the looks
