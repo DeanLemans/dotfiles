@@ -18,6 +18,9 @@ online-mode = false
 # Should the proxy enforce the new public key security standard? By default, this is on.
 force-key-authentication = false
 
+# velocity-ctd: tell clients the proxy doesnt report chat (same goal as freedomchat on purpur)
+prevents-chat-reports = true
+
 # If client's ISP/AS sent from this proxy is different from the one from Mojang's
 # authentication server, the player is kicked. This disallows some VPN and proxy
 # connections but is a weak form of protection.
@@ -76,9 +79,9 @@ modinfo = false
 # A larger window tolerates short bursts while still enforcing the configured limits over time.
 interval = 7
 # Maximum average number of packets per second a client may send. -1 disables this check.
-packets-per-second = -1
+packets-per-second = 500
 # Maximum average number of compressed (on-wire) bytes per second a client may send. -1 disables this check.
-bytes-per-second = -1
+bytes-per-second = 1048576
 # Maximum average number of decompressed bytes per second a client may send.
 # Protects against compression bomb attacks where small packets expand to excessive sizes after decompression.
 # -1 disables this check.

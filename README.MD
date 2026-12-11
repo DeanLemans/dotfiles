@@ -92,6 +92,7 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
   - modem forwards tcp + udp 25565 (velocity + voice chat), 
   - tcp + udp 19132 (bedrock), 
   - tcp 8079. 
+  - tcp 8443 (browser voice chat page, `voice.scm`)
   - never forward purpur
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt`, each with hash + url, jars not in repo. remove
 - not in repo: world, logs, bans, hyperzonelogin db
@@ -120,7 +121,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 ### which file does what
 
-- `velocity/velocity.toml`: config for [velocity](https://github.com/PaperMC/Velocity) (perhaps switch to https://github.com/GemstoneGG/Velocity-CTD)
+- `velocity/velocity.toml`: config for [velocity-ctd](https://github.com/GemstoneGG/Velocity-CTD) (velocity fork, fatjar from its github releases)
 - `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: shared secret, must match
 - `velocity/plugins/hyperzonelogin/` (version uses `backend-server.conf`, current docs puts `core.conf` ∴ check version before copying from docs)
 	- `modules.conf`: which parts are on (offline auth, yggdrasil, safe, skins)
@@ -222,7 +223,7 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 - [Manage different types of file - chezmoi](https://www.chezmoi.io/user-guide/manage-different-types-of-file/)
 - [CachyOS](https://cachyos.org)
-- [Velocity](https://papermc.io/software/velocity)
+- [Velocity-CTD](https://github.com/GemstoneGG/Velocity-CTD)
 - [Purpur](https://purpurmc.org)
 - [Tor onion services setup](https://community.torproject.org/onion-services/setup/)
 - [HyperZoneLogin](https://github.com/HyperZoneLogin/HyperzoneLogin) + [docs](https://docs.h2l.icu/manual/zh/)

@@ -273,7 +273,7 @@ print_status() {
 	print_row "purpur $purpur_running" "build ${build:-?}" "$purpur_state"
 	print_link "https://purpurmc.org/download/purpur"
 	print_row "velocity $velocity_running" "${velocity_version:-?}" "not checked"
-	print_link "https://papermc.io/downloads/velocity"
+	print_link "https://github.com/GemstoneGG/Velocity-CTD/releases"
 	print_installed "purpur plugins" "$PURPUR_DIR/plugins" jar '["purpur","paper","spigot","bukkit"]' "$version"
 	print_installed "velocity plugins" "$VELOCITY_DIR/plugins" jar '["velocity"]' "$version"
 	# enabled = in the worlds datapacks folder

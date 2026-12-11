@@ -1,0 +1,10 @@
+# bukkit permissions (bukkit.yml permissions-file), this server has no permissions plugin.
+# default: true = every player gets the children
+everyone:
+  default: true
+  children:
+    # minepacks: backpack.use is off by default, size.3 = 3 rows
+    backpack.use: true
+    backpack.size.3: true
+    backpack.clean: true
+    backpack.sort: true

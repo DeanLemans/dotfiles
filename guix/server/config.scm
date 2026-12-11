@@ -89,6 +89,7 @@
          (cons "@MAIN_PC@" (shared "mainPcAddress"))
          (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
          (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
+         (cons "@VOICE_PORT@" (shared "voicePort"))
          (cons "@STATUS_PORT@" (number->string (protocol-port 'status)))
          (cons "@SITE_RULES@"
                (string-append "ip6 saddr 200::/7 tcp dport { " (protocol-ports 'tcp) " } accept\n"
@@ -226,7 +227,7 @@
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
-                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch" "arti" "i2pd")
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch" "arti" "i2pd" "nginx")
                                                  (filter-map (lambda (entry)
                                                                (and (not (eq? (car entry) 'nncp))
                                                                     (symbol->string (car entry))))
@@ -335,6 +336,7 @@
 (define %services-minecraft ((load "minecraft.scm") shared))
 (define %services-networks ((load "networks.scm") %user protocol-port))
 (define %services-site ((load "site.scm") protocol-port (shared "serverAddress")))
+(define %services-voice ((load "voice.scm") shared))
 
 (define %services-enabled
   (append %services-base
@@ -346,6 +348,7 @@
           %services-console
           %services-minecraft
           %services-site
+          %services-voice
           %services-boot-report
           %services-backup
           %services-apply
