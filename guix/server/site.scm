@@ -40,6 +40,7 @@
                  (list #$@%low-priority #$@(smolnet name))
                  (list (endpoint (make-socket-address AF_INET INADDR_ANY #$port))
                        (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY #$port)))
+                 #:service-name-stem #$(symbol->string name)
                  #:user "nobody" #:group "nogroup"))
        (stop #~(make-inetd-destructor)))))
 
