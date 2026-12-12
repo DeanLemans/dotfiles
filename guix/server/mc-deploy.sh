@@ -73,9 +73,9 @@ merge() { # repo_file filled_file destination
 	esac
 	last=$HOME/.mc-overrides$3
 	if [ ! -f "$3" ]; then
-		cp "$2" "$work/merged"
+		cp -f "$2" "$work/merged"
 	else
-		cp "$3" "$work/merged"
+		cp -f "$3" "$work/merged"
 		if [ -f "$last" ]; then
 			removed=$(removed_keys "$format" "$last" "$1")
 			[ -z "$removed" ] || yq -i -p "$format" -o "$format" "del($removed)" "$work/merged"
@@ -85,7 +85,7 @@ merge() { # repo_file filled_file destination
 		mv "$work/merged.new" "$work/merged"
 	fi
 	mkdir -p "${last%/*}"
-	cp "$1" "$last"
+	cp -f "$1" "$last"
 }
 
 (cd /etc/minecraft/configs && find . -type f) > "$work/configs"
