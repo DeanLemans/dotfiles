@@ -18,7 +18,7 @@ if [ ! -p .console ]; then
 	rm -f .console
 	mkfifo -m 600 .console
 fi
-# <>: also open for writing ∴ java never gets EOF. stdout duplicates logs/latest.log
+# <>: also open for writing ∴ java never gets EOF. stdout > shepherd log: latest.log rotates on every respawn
 case $server in
 	purpur)
 		exec java -Xms"$PURPUR_RAM" -Xmx"$PURPUR_RAM" \
@@ -30,7 +30,7 @@ case $server in
 			-XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 \
 			-XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 \
 			-Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true \
-			-jar purpur.jar --nogui --world-container "$MC_WORLD_DIR" 0<> .console > /dev/null
+			-jar purpur.jar --nogui --world-container "$MC_WORLD_DIR" 0<> .console
 		;;
 	velocity)
 		# geyser needs libcrypto, guix has no system one
@@ -38,6 +38,6 @@ case $server in
 		exec java -Xms512M -Xmx512M \
 			-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions \
 			-XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch -XX:MaxInlineLevel=15 \
-			-jar velocity.jar 0<> .console > /dev/null
+			-jar velocity.jar 0<> .console
 		;;
 esac

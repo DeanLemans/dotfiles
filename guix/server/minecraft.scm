@@ -98,7 +98,9 @@
                            #:log-file (string-append "/home/minecraft/.local/state/" (symbol->string name) ".log"))
                   #:stop (make-kill-destructor SIGTERM #:grace-period grace-period)
                   #:respawn? #t
-                  #:respawn-delay 5))
+                  #:respawn-delay 5
+                  ;; 3 crashes in 5 min = failing, not a silent loop (mc status shows it)
+                  #:respawn-limit (quote (3 . 300))))
        (register-services
         (list (server 'purpur '() 180)
               (server 'velocity '(purpur) 30)
