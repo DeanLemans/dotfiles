@@ -71,7 +71,7 @@
         "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")
         ((assq-ref %store-path 'environment)
-         "bash-minimal" "coreutils" "grep" "sed" "gawk" "findutils" "diffutils" "jq" "curl"
+         "bash-minimal" "coreutils" "grep" "sed" "gawk" "findutils" "diffutils" "jq" "yq" "curl"
          "openjdk@25" %shepherd)))
 
 (define %environment

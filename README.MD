@@ -99,7 +99,7 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt`, each with hash + url, jars not in repo. remove
 - updates: `sh guix/server/mc-files.sh update guix/server/minecraft-files.txt` on main pc, read diff, commit. `mc status` uses the same script to say whats newer
 - not in repo: world, logs, bans, hyperzonelogin db
-- every server start (`mc-run.sh` > `mc-deploy.sh`) overwrites configs on server with repo ones ∴ change settings in repo. jars + datapack zips the repo doesnt list get removed
+- configs in repo = only what differs from default (yml, json, properties). every server start (`mc-run.sh` > `mc-deploy.sh`) merges them into the servers own files, server keeps its defaults + migrations. key removed from repo = server writes its default again. other files (toml, conf, txt, datapacks) get copied whole. jars + datapack zips the repo doesnt list get removed
 - `restart-script` spigot.yml empty on purpose, else `/restart` starts 2nd purpur outside zellij without console
 - java 25 from guix. velocity 512M ram, purpur 4.5G (`minecraft.scm`)
 

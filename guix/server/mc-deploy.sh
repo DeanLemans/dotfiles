@@ -1,5 +1,5 @@
 #!/bin/sh
-# mc-run.sh, before java: downloads + configs of the applied system for one server, repo wins.
+# mc-run.sh, before java: downloads + configs of the applied system for one server.
 # jars + datapack zips in the folders below that the repo doesnt list get removed
 set -eu
 . /etc/minecraft/env
@@ -51,6 +51,43 @@ while read -r source destination; do
 	printf '%s\n' "$destination" >> "$work/deployed"
 done < /etc/minecraft/downloads
 
+# keys of the last overrides that are gone now, as yq paths: deleted ∴ the server writes its default
+removed_keys() { # format last current
+	yq -p "$1" -o json "$2" > "$work/last.json"
+	yq -p "$1" -o json "$3" > "$work/current.json"
+	jq -rn --slurpfile last "$work/last.json" --slurpfile current "$work/current.json" '
+		def leaves: to_entries[] | .key as $k
+			| if (.value | type) == "object" then .value | leaves | [$k] + . else [$k] end;
+		[$current[0] // {} | leaves] as $keep
+		| [$last[0] // {} | leaves | select(. as $path | $keep | index([$path]) | not)]
+		| map("." + (map("[" + tojson + "]") | join(""))) | join(", ")'
+}
+
+# yml, json + properties are overrides: merged into the servers own file, it keeps its defaults +
+# migrations. > $work/merged
+merge() { # repo_file filled_file destination
+	case $3 in
+		*.properties) format=props ;;
+		*.json) format=json ;;
+		*) format=yaml ;;
+	esac
+	last=$HOME/.mc-overrides$3
+	if [ ! -f "$3" ]; then
+		cp "$2" "$work/merged"
+	else
+		cp "$3" "$work/merged"
+		if [ -f "$last" ]; then
+			removed=$(removed_keys "$format" "$last" "$1")
+			[ -z "$removed" ] || yq -i -p "$format" -o "$format" "del($removed)" "$work/merged"
+		fi
+		yq eval-all -p "$format" -o "$format" 'select(fileIndex == 0) * select(fileIndex == 1)' \
+			"$work/merged" "$2" > "$work/merged.new"
+		mv "$work/merged.new" "$work/merged"
+	fi
+	mkdir -p "${last%/*}"
+	cp "$1" "$last"
+}
+
 (cd /etc/minecraft/configs && find . -type f) > "$work/configs"
 while IFS= read -r file; do
 	file=${file#./}
@@ -62,14 +99,22 @@ while IFS= read -r file; do
 	mine "$destination" || continue
 	mode=644
 	[ ! -x "$source" ] || mode=755
+	filled=$source
 	if grep -q '@MC_[A-Z_]*_SECRET@' "$source"; then
 		mode=600
 		# over stdin ∴ not in the process list
 		printf 's|@MC_FORWARDING_SECRET@|%s|g\ns|@MC_MANAGEMENT_SECRET@|%s|g\n' "$forwarding" "$management" |
 			sed -f - "$source" > "$work/filled"
-		source=$work/filled
+		filled=$work/filled
 	fi
-	put "$source" "$destination" "$mode"
+	case $file in
+		datapacks/*) ;;
+		*.yml | *.json | *.properties)
+			merge "$source" "$filled" "$destination"
+			filled=$work/merged
+			;;
+	esac
+	put "$filled" "$destination" "$mode"
 done < "$work/configs"
 
 for file in "$@"; do
