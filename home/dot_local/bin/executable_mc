@@ -26,9 +26,10 @@ server_process_running() { # jar
 	pgrep -u "$(id -u)" -f -- "-jar $1" > /dev/null
 }
 
-# up = log written after we started it + has the "Done (" line both servers print
+# up = a log written since we started it has the "Done (" line both servers print. the servers roll
+# latest.log into a .gz at midnight ∴ also the rolled ones
 server_is_up() { # dir
-	[ "$1/logs/latest.log" -nt "$1/.mc-started" ] && grep -q 'Done (' "$1/logs/latest.log"
+	find "$1/logs" -name '*.log*' -newer "$1/.mc-started" -exec zgrep -q 'Done (' {} + 2> /dev/null
 }
 
 start_server() { # name dir jar
