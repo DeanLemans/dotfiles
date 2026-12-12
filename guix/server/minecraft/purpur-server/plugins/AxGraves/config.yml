@@ -3,7 +3,7 @@ prefix: '<gradient:#FF00FF:#DD00FF><b>AxGraves</b></gradient> &7» '
 # how fast should the graves disappear
 # set to -1 to make graves never despawn
 # in seconds
-despawn-time-seconds: 3600
+despawn-time-seconds: -1
 
 # should graves drop all items on the ground when they expire?
 # if false: items will be removed
