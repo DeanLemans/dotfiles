@@ -99,9 +99,9 @@ settings:
       seconds: '%02d seconds'
   blocks:
     barrel:
-      rows: 3
+      rows: 6
     ender_chest:
-      six-rows: false
+      six-rows: true
       use-permissions-for-rows: false
       persist-hidden-rows: true
     beehive:
@@ -201,7 +201,7 @@ world-settings:
       observer:
         disable-clock: false
       anvil:
-        allow-colors: false
+        allow-colors: true
         use-mini-message: false
         iron-ingots-used-for-repair: 0
         obsidian-used-for-damage: 0
@@ -235,9 +235,9 @@ world-settings:
       campfire:
         lit-when-placed: true
       chest:
-        open-with-solid-block-on-top: false
+        open-with-solid-block-on-top: true
       composter:
-        sneak-to-bulk-process: false
+        sneak-to-bulk-process: true
       coral:
         die-outside-water: true
       dispenser:
@@ -264,7 +264,7 @@ world-settings:
         gets-moist-from-below: false
         use-alpha-farmland: false
         disable-trampling: false
-        only-players-trample: false
+        only-players-trample: true
         feather-fall-distance-affects-trampling: false
         trample-height: -1.0
       flowering_azalea:
@@ -297,9 +297,9 @@ world-settings:
       sculk_shrieker:
         can-summon-default: false
       sign:
-        allow-colors: false
+        allow-colors: true
       slab:
-        break-individual-slabs-when-sneaking: false
+        break-individual-slabs-when-sneaking: true
       spawner:
         deactivate-by-redstone: false
         fix-mc-238526: false
@@ -337,8 +337,8 @@ world-settings:
         instant-decay: false
     tools:
       hoe:
-        replant-crops: false
-        replant-nether-warts: false
+        replant-crops: true
+        replant-nether-warts: true
     ridable-settings:
       babies-are-ridable: true
       untamed-tamables-are-ridable: true
@@ -346,7 +346,7 @@ world-settings:
       use-dismounts-underwater-tag: true
     mobs:
       allay:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -354,7 +354,7 @@ world-settings:
           scale: 1.0
         can-pick-up-loot: default
       armadillo:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -367,7 +367,7 @@ world-settings:
             min: 1
             max: 1
       axolotl:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 14.0
@@ -381,7 +381,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       bat:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -398,7 +398,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       bee:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -418,7 +418,7 @@ world-settings:
         always-drop-exp: false
         dies-after-sting: true
       blaze:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -428,7 +428,7 @@ world-settings:
         takes-damage-from-water: true
         always-drop-exp: false
       bogged:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -436,7 +436,7 @@ world-settings:
           scale: 1.0
         can-pick-up-loot: default
       breeze:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -476,7 +476,7 @@ world-settings:
             max: 0.09
         always-drop-exp: false
       cat:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -496,7 +496,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       cave_spider:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -505,7 +505,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       chicken:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -521,7 +521,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       cod:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 3.0
@@ -529,7 +529,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       copper_golem:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         can-swim: false
@@ -543,7 +543,7 @@ world-settings:
         can-open-barrel: false
         can-open-shulker: false
       cow:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -562,14 +562,14 @@ world-settings:
           damage: 2.0
         always-drop-exp: false
       creaking:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
           max_health: 1.0
           scale: 1.0
       creeper:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -584,7 +584,7 @@ world-settings:
         always-drop-exp: false
         encircle-target: false
       dolphin:
-        ridable: false
+        ridable: true
         controllable: true
         spit:
           cooldown: 20
@@ -618,7 +618,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       drowned:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -634,7 +634,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       elder_guardian:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 80.0
@@ -642,7 +642,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       ender_dragon:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -653,7 +653,7 @@ world-settings:
         takes-damage-from-water: false
         can-ride-vehicles: false
       enderman:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -669,7 +669,7 @@ world-settings:
         ignore-projectiles: false
         always-drop-exp: false
       endermite:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -678,7 +678,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       evoker:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -688,7 +688,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       fox:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -706,7 +706,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       frog:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-jump-height: 0.6499999761581421
@@ -717,7 +717,7 @@ world-settings:
             min: 2
             max: 5
       ghast:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -727,7 +727,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       giant:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         movement-speed: 0.5
@@ -742,7 +742,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       glow_squid:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 10.0
@@ -751,7 +751,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       goat:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -766,7 +766,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       guardian:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 30.0
@@ -786,7 +786,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       hoglin:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -821,7 +821,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       husk:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -836,7 +836,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       illusioner:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         movement-speed: 0.5
@@ -848,7 +848,7 @@ world-settings:
         always-drop-exp: false
         spawn-in-raids: false
       iron_golem:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         can-swim: false
@@ -860,7 +860,7 @@ world-settings:
         healing-calms-anger: false
         always-drop-exp: false
       llama:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -883,7 +883,7 @@ world-settings:
         join-caravans: true
         always-drop-exp: false
       magma_cube:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -892,7 +892,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       mooshroom:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -937,7 +937,7 @@ world-settings:
             max: 1
         always-drop-exp: false
       ocelot:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -953,7 +953,7 @@ world-settings:
         always-drop-exp: false
         spawn-below-sea-level: false
       panda:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -968,7 +968,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       parched:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -978,7 +978,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       parrot:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -989,7 +989,7 @@ world-settings:
         can-breed: false
         always-drop-exp: false
       phantom:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -1021,7 +1021,7 @@ world-settings:
           min: 0
           max: 0
       pig:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -1037,7 +1037,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       piglin:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1049,7 +1049,7 @@ world-settings:
         ignores-armor-with-gold-trim: false
         can-pick-up-loot: default
       piglin_brute:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1059,7 +1059,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       pillager:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1069,7 +1069,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       polar_bear:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1081,7 +1081,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       pufferfish:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 3.0
@@ -1089,7 +1089,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       rabbit:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1107,7 +1107,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       ravager:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -1136,7 +1136,7 @@ world-settings:
         always-drop-exp: false
         avoid-rabbits: false
       salmon:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 3.0
@@ -1144,7 +1144,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       sheep:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1160,7 +1160,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       shulker:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1176,7 +1176,7 @@ world-settings:
         change-color-with-dye: false
         always-drop-exp: false
       silverfish:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1188,7 +1188,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       skeleton:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1200,7 +1200,7 @@ world-settings:
         bow-accuracy: 14 - difficulty * 4
         can-pick-up-loot: default
       skeleton_horse:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         can-swim: false
         attributes:
@@ -1216,7 +1216,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       slime:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1225,7 +1225,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       snow_golem:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         leave-trail-when-ridden: false
@@ -1241,7 +1241,7 @@ world-settings:
         takes-damage-from-water: true
         always-drop-exp: false
       sniffer:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1250,7 +1250,7 @@ world-settings:
         breeding:
           cooldown-in-ticks: 6000
       squid:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 10.0
@@ -1261,7 +1261,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       spider:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -1270,7 +1270,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       stray:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1280,7 +1280,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       strider:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -1296,17 +1296,17 @@ world-settings:
         takes-damage-from-water: true
         always-drop-exp: false
       sulfur_cube:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         takes-damage-from-water: false
         always-drop-exp: false
       tadpole:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
       trader_llama:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         controllable: true
         attributes:
@@ -1328,7 +1328,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       tropical_fish:
-        ridable: false
+        ridable: true
         controllable: true
         attributes:
           max_health: 3.0
@@ -1336,7 +1336,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       turtle:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1351,7 +1351,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       vex:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -1361,7 +1361,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       villager:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1397,7 +1397,7 @@ world-settings:
           nearest-bed-sensor: 48
         can-pick-up-loot: default
       vindicator:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1409,7 +1409,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       wandering_trader:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1422,13 +1422,13 @@ world-settings:
         allow-trading: true
         always-drop-exp: false
       warden:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         can-use-sonic-boom: true
         can-ride-vehicles: false
       witch:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1437,7 +1437,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       wither:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         ridable-max-y: 320.0
@@ -1453,7 +1453,7 @@ world-settings:
         play-spawn-sound: true
         always-drop-exp: false
       wither_skeleton:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1463,7 +1463,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       wolf:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1481,7 +1481,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       zoglin:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1490,7 +1490,7 @@ world-settings:
         takes-damage-from-water: false
         always-drop-exp: false
       zombie:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1507,7 +1507,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       zombie_horse:
-        ridable: false
+        ridable: true
         ridable-in-water: false
         can-swim: false
         attributes:
@@ -1532,7 +1532,7 @@ world-settings:
           scale: 1.0
         always-drop-exp: false
       zombie_villager:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1552,7 +1552,7 @@ world-settings:
         always-drop-exp: false
         can-pick-up-loot: default
       zombified_piglin:
-        ridable: false
+        ridable: true
         ridable-in-water: true
         controllable: true
         attributes:
@@ -1671,23 +1671,23 @@ world-settings:
         ignore-creative-players: false
       player:
         netherite-fire-resistance:
-          duration: 0
+          duration: 300
           amplifier: 0
           ambient: false
           show-particles: false
           show-icon: true
         idle-timeout:
-          kick-if-idle: true
+          kick-if-idle: false
           tick-nearby-entities: true
-          count-as-sleeping: false
-          update-tab-list: false
+          count-as-sleeping: true
+          update-tab-list: true
           mobs-target: true
         exp-dropped-on-death:
           equation: expLevel * 7
           maximum: 100
         teleport-if-outside-border: false
         teleport-on-nether-ceiling-damage: false
-        totem-of-undying-works-in-inventory: false
+        totem-of-undying-works-in-inventory: true
         fix-stuck-in-portal: false
         one-punch-in-creative: false
         sleep-ignore-nearby-mobs: false
@@ -1698,11 +1698,11 @@ world-settings:
         ridable-in-water: false
         curse-of-binding:
           remove-with-weakness: false
-        shift-right-click-repairs-mending-points: 0
+        shift-right-click-repairs-mending-points: 1
         exp-pickup-delay-ticks: 2
         allow-void-trading: false
       silk-touch:
-        enabled: false
+        enabled: true
         spawner-name: <reset><white>Monster Spawner
         minimal-level: 1
         spawner-lore:

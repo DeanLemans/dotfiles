@@ -4,7 +4,6 @@
 # like a minecraft name (. = bedrock players)
 . /etc/minecraft/env
 cd "$HOME" || exit 1
-cache=$HOME/.cache/mc-watch-status
 
 console() { # command
 	zellij --session purpur action write-chars --pane-id terminal_0 "$1" < /dev/null &&
@@ -18,12 +17,10 @@ reply() { # player, lines on stdin
 }
 
 status_lines() {
-	# mc status asks modrinth ∴ at most once a minute however often people type it
-	if [ ! -f "$cache" ] || [ $(($(date +%s) - $(date -r "$cache" +%s))) -ge 60 ]; then
-		sh /etc/minecraft/mc status > "$cache" || echo "mc status failed" >> "$cache"
-	fi
-	# chat has no fixed width ∴ squeeze the columns
-	grep -E '^(minecraft |  purpur |  velocity |updates:|mc status failed)|NEWER' "$cache" | sed 's/^ *//; s/  */ /g'
+	# server-status, written every 10 min by status-snapshot.sh (mc status asks modrinth, not once per
+	# !status). chat has no fixed width ∴ squeeze the columns
+	{ cat /run/server-status.txt 2> /dev/null || echo "no status yet, its written every 10 min"; } |
+		sed 's/^ *//; s/  */ /g'
 }
 
 backup_line() {

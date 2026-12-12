@@ -16,7 +16,7 @@
 _version: 31
 anticheat:
   anti-xray:
-    enabled: false
+    enabled: true
     engine-mode: 1
     hidden-blocks:
     - copper_ore
@@ -54,12 +54,12 @@ chunks:
   auto-save-interval: default
   delay-chunk-unloads-by: 10s
   entity-per-chunk-save-limit:
-    arrow: -1
-    ender_pearl: -1
-    experience_orb: -1
-    fireball: -1
-    small_fireball: -1
-    snowball: -1
+    arrow: 16
+    ender_pearl: 16
+    experience_orb: 16
+    fireball: 16
+    small_fireball: 16
+    snowball: 16
   fixed-chunk-inhabited-time: -1
   flush-regions-on-save: false
   max-auto-save-chunks-per-tick: 24
@@ -141,9 +141,18 @@ entities:
   spawning:
     all-chunks-are-slime-chunks: false
     alt-item-despawn-rate:
-      enabled: false
+      enabled: true
       items:
-        cobblestone: 300
+        cobblestone: 1200
+        cobbled_deepslate: 1200
+        netherrack: 1200
+        dirt: 1200
+        gravel: 1200
+        andesite: 1200
+        diorite: 1200
+        granite: 1200
+        tuff: 1200
+        rotten_flesh: 1200
     count-all-mobs-for-spawning: false
     creative-arrow-despawn-rate: default
     despawn-range-shape: ELLIPSOID
