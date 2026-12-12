@@ -1,10 +1,25 @@
 #!/bin/sh
-# runs as the user minecraft, apply.sh calls it after a reconfigure: puts the downloads, configs +
-# own datapacks of the system into place. repo wins, what a server changed gets overwritten.
-# removes what an earlier run put there + the repo no longer has, other files stay
+# mc-run.sh, before java: downloads + configs of the applied system for one server, repo wins.
+# jars + datapack zips in the folders below that the repo doesnt list get removed
 set -eu
 . /etc/minecraft/env
 cd "$HOME"
+
+case ${1:-} in
+	purpur)
+		mine() { case $1 in "$HOME"/purpur-server/* | "$MC_WORLD_DIR"/*) return 0 ;; *) return 1 ;; esac }
+		set -- "$HOME"/purpur-server/plugins/*.jar "$MC_WORLD_DIR"/world/datapacks/*.zip \
+			"$MC_WORLD_DIR"/datapacks-available/*.zip
+		;;
+	velocity)
+		mine() { case $1 in "$HOME"/velocity/*) return 0 ;; *) return 1 ;; esac }
+		set -- "$HOME"/velocity/plugins/*.jar "$HOME"/velocity/plugins/*/extensions/*.jar
+		;;
+	*)
+		echo "usage: mc-deploy.sh purpur|velocity" >&2
+		exit 1
+		;;
+esac
 
 for secret in mc-forwarding-secret mc-management-secret; do
 	if [ ! -s "/run/secrets/$secret" ]; then
@@ -18,9 +33,7 @@ management=$(cat /run/secrets/mc-management-secret)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 : > "$work/deployed"
-changed=0
 
-# a new file + rename: a running java keeps reading the old one
 put() { # source destination mode
 	cmp -s "$1" "$2" && return 0
 	mkdir -p "${2%/*}"
@@ -29,12 +42,11 @@ put() { # source destination mode
 	chmod "$3" "$2.new"
 	mv "$2.new" "$2"
 	echo "updated $2"
-	changed=1
 }
 
-# jars + datapacks, lines "store_file destination"
 while read -r source destination; do
 	case $destination in /*) ;; *) destination=$HOME/$destination ;; esac
+	mine "$destination" || continue
 	put "$source" "$destination" 644
 	printf '%s\n' "$destination" >> "$work/deployed"
 done < /etc/minecraft/downloads
@@ -44,17 +56,15 @@ while IFS= read -r file; do
 	file=${file#./}
 	source=/etc/minecraft/configs/$file
 	case $file in
-		datapacks/*)
-			destination=$MC_WORLD_DIR/world/$file
-			printf '%s\n' "$destination" >> "$work/deployed"
-			;;
+		datapacks/*) destination=$MC_WORLD_DIR/world/$file ;;
 		*) destination=$HOME/$file ;;
 	esac
+	mine "$destination" || continue
 	mode=644
 	[ ! -x "$source" ] || mode=755
 	if grep -q '@MC_[A-Z_]*_SECRET@' "$source"; then
 		mode=600
-		# the secrets go in over stdin ∴ never in a process list
+		# over stdin ∴ not in the process list
 		printf 's|@MC_FORWARDING_SECRET@|%s|g\ns|@MC_MANAGEMENT_SECRET@|%s|g\n' "$forwarding" "$management" |
 			sed -f - "$source" > "$work/filled"
 		source=$work/filled
@@ -62,21 +72,9 @@ while IFS= read -r file; do
 	put "$source" "$destination" "$mode"
 done < "$work/configs"
 
-if [ -f .deployed ]; then
-	while IFS= read -r old; do
-		grep -qxF -- "$old" "$work/deployed" && continue
-		rm -f -- "$old"
-		echo "removed $old"
-		changed=1
-	done < .deployed
-fi
-cp "$work/deployed" .deployed
-
-# a new machine wouldnt get these
-for file in "$HOME"/purpur-server/plugins/*.jar "$HOME"/velocity/plugins/*.jar \
-	"$HOME"/velocity/plugins/*/extensions/*.jar "$MC_WORLD_DIR"/world/datapacks/*.zip; do
+for file in "$@"; do
 	[ -e "$file" ] || continue
-	grep -qxF -- "$file" "$work/deployed" || echo "not in minecraft-files.txt: $file"
+	grep -qxF -- "$file" "$work/deployed" && continue
+	rm -f -- "$file"
+	echo "removed $file, not in minecraft-files.txt"
 done
-
-[ "$changed" -eq 0 ] || echo "mc restart to load the changes"

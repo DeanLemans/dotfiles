@@ -1,6 +1,5 @@
-# every jar + datapack of the minecraft server, the reconfigure downloads them + server-apply puts them in place
-# sha512 path url   (path is from /home/minecraft, no spaces). new version: change path + url, then
-#   curl -fsSL <url> | sha512sum
+# sha512 path url   (path from /home/minecraft, no version in it)
+# update: sh guix/server/mc-files.sh update guix/server/minecraft-files.txt, new minecraft version = purpur line by hand
 # datapacks-available = not enabled, to enable one add the line again w/ world/datapacks
 # servers
 # servers
@@ -10,22 +9,22 @@ e3c9f3a9a1ba5176ef9097d3fd9f2b7bae6dffe3110952d81327b4bfec617f67db2c96461e99c946
 fdb28bc4ab538ccfc861cfb45ea3da7c94be73ea725532d5756ec39dd2a4f32a331f692d5216b95af18fde7e7ae2b5b532d9dd565ed13f80793e73e8200ae264 velocity/velocity.jar    https://fill-data.papermc.io/v1/objects/0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75/velocity-4.3.1-45.jar
 
 # purpur plugins
-f2e528e558d027da18f9a442a80cc74b083d1c6c74b4a914b22385df8709c3e6bf8697fc032fa5cd8137e5b81c09e958bb7fdd8c34f1bac6558137736ce75f41 purpur-server/plugins/AxGraves-1.32.2.jar                 https://cdn.modrinth.com/data/Cz6msz34/versions/MdUKntqn/AxGraves-1.32.2.jar
-5532808fa4e08a9156832d54462435b7ff058d0159a14f171bbf1899b16ffb35c74e98ca9e7ca7fec43d4e7b46f9ac18a3386533b8d0b16cbc16fb048a9c47e4 purpur-server/plugins/FreedomChat-Paper-1.7.10.jar        https://cdn.modrinth.com/data/MubyTbnA/versions/EizopLcV/FreedomChat-Paper-1.7.10.jar
-482d2efdd861cb61e3917c5a0a7c8d05b710177c2d3a95003f4ecdd625db44e08437cf6b92e008457ad6f1e4cefe21565cdf251a82152db89973ad58198f4ee7 purpur-server/plugins/GSit-3.9.0.jar                      https://cdn.modrinth.com/data/GOHbQGyX/versions/qANr4L2u/GSit-3.9.0.jar
+f2e528e558d027da18f9a442a80cc74b083d1c6c74b4a914b22385df8709c3e6bf8697fc032fa5cd8137e5b81c09e958bb7fdd8c34f1bac6558137736ce75f41 purpur-server/plugins/AxGraves.jar                        https://cdn.modrinth.com/data/Cz6msz34/versions/MdUKntqn/AxGraves-1.32.2.jar
+5532808fa4e08a9156832d54462435b7ff058d0159a14f171bbf1899b16ffb35c74e98ca9e7ca7fec43d4e7b46f9ac18a3386533b8d0b16cbc16fb048a9c47e4 purpur-server/plugins/FreedomChat-Paper.jar               https://cdn.modrinth.com/data/MubyTbnA/versions/EizopLcV/FreedomChat-Paper-1.7.10.jar
+482d2efdd861cb61e3917c5a0a7c8d05b710177c2d3a95003f4ecdd625db44e08437cf6b92e008457ad6f1e4cefe21565cdf251a82152db89973ad58198f4ee7 purpur-server/plugins/GSit.jar                            https://cdn.modrinth.com/data/GOHbQGyX/versions/qANr4L2u/GSit-3.9.0.jar
 156084d8a0d64d34154819e891f5578202a1927d11e519984fcdaf84131b3255c1e7305422d982ae65f92423f48280763c8f75ff7a9783426bedc3354a9f78ec purpur-server/plugins/hurricane-spigot.jar                https://download.geysermc.org/v2/projects/hurricane/versions/2.1/builds/4/downloads/spigot
-ac4ff0eba72ebdfcf4fa93a4075a97071cb3d2201d60a441d5baa71d073aa27d247fc1a4c4b6d9422a9039a8f1b5a9c16b1e84418cfb03c17082987159714520 purpur-server/plugins/ImageFrame-2026.1.6-paper.jar       https://cdn.modrinth.com/data/lJFOpcEj/versions/6krhHOy4/ImageFrame-2026.1.6.0.jar
-4c40665e3ea783dbe035a67734da053c663cd50b2c12409a453164dde08942569029979bcf4fc179560e1f7d10698c56939e7dbe79156feb7393e4437723a81b purpur-server/plugins/instantrestock_2.6.8.jar            https://cdn.modrinth.com/data/7pdfxYHV/versions/9M9nEfaP/instantrestock_2.6.8.jar
+ac4ff0eba72ebdfcf4fa93a4075a97071cb3d2201d60a441d5baa71d073aa27d247fc1a4c4b6d9422a9039a8f1b5a9c16b1e84418cfb03c17082987159714520 purpur-server/plugins/ImageFrame.jar                      https://cdn.modrinth.com/data/lJFOpcEj/versions/6krhHOy4/ImageFrame-2026.1.6.0.jar
+4c40665e3ea783dbe035a67734da053c663cd50b2c12409a453164dde08942569029979bcf4fc179560e1f7d10698c56939e7dbe79156feb7393e4437723a81b purpur-server/plugins/instantrestock.jar                  https://cdn.modrinth.com/data/7pdfxYHV/versions/9M9nEfaP/instantrestock_2.6.8.jar
 0cf2e14d773e4eabfa4431f3ee5b10ca6c59ffc214c61dd8b0424f0167a07fba666e993af9fcc2731743ac570984c949d56572bd611a26c93b61da7fd689d3cd purpur-server/plugins/InvSee++.jar                        https://cdn.modrinth.com/data/bYazc7fd/versions/Dn3Qshtz/InvSee%2B%2B.jar
-aaa5f992f7a6ef30a7621d1a8403b05eb03e00cbf4e442581d8f7cc26a1e1c7a646dac64b7a30367dcb29421c49ad29131f72bbbdc69f65eff0d44cdb6ca4e43 purpur-server/plugins/MarriageMaster-2.9.4-Standalone.jar https://github.com/GeorgH93/MarriageMaster/releases/download/v2.9.4/MarriageMaster-2.9.4-Standalone.jar
-0c6a2a10ef56e71e18040bac008818ecc2316f7d8823898bccd2a512535fee0c174d57df42c49e0c8ae9d17acedadb86ee6f9ef6705acd0de5b0ef25082cb92b purpur-server/plugins/Minepacks-2.5.9.1-Standalone.jar    https://github.com/GeorgH93/Minepacks/releases/download/v2.5.9.1/Minepacks-2.5.9.1-Standalone.jar
+aaa5f992f7a6ef30a7621d1a8403b05eb03e00cbf4e442581d8f7cc26a1e1c7a646dac64b7a30367dcb29421c49ad29131f72bbbdc69f65eff0d44cdb6ca4e43 purpur-server/plugins/MarriageMaster.jar                  https://github.com/GeorgH93/MarriageMaster/releases/download/v2.9.4/MarriageMaster-2.9.4-Standalone.jar
+0c6a2a10ef56e71e18040bac008818ecc2316f7d8823898bccd2a512535fee0c174d57df42c49e0c8ae9d17acedadb86ee6f9ef6705acd0de5b0ef25082cb92b purpur-server/plugins/Minepacks.jar                       https://github.com/GeorgH93/Minepacks/releases/download/v2.5.9.1/Minepacks-2.5.9.1-Standalone.jar
 
 # velocity plugins + geyser extensions
 d774622391a3ba9add81d0ed389f646d7cd9c826b2fa3bc4d7c5470ff02101b3f93e42640220a10e2bea2172fce02cb4c3d196301c22faec4a0f3e5d6c481fdd velocity/plugins/floodgate-velocity.jar                          https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/velocity
 37264ca5e54c6d8f6e3e650d6ef8b43df86f5dbfcbfdcb4c355d1c288efd7b0f7b040ef409162865bc491accdbb6759c049334c8e9074900d9ddb2fffb915cb6 velocity/plugins/Geyser-Velocity.jar                             https://cdn.modrinth.com/data/wKkoqHrH/versions/9DWSFxCy/Geyser-Velocity.jar
-afcd15ff8732fab20cc758630a1c5743603c57f5c68bd814994ea5b35f65e632dc06137e81e8e6f9157a0e12552bbe0da688c3cdf9da18b92a0df9fa1f90f956 velocity/plugins/HyperZoneLogin-26.W48.2-WEEKLY-3d42f601-all.jar https://github.com/HyperZoneLogin/HyperzoneLogin/releases/download/weekly-2026.W48/HyperZoneLogin-26.W48.2-WEEKLY-3d42f601-all.jar
-d4eafb0f69c1d342dc88b56779526faf92c0873ed801b5d87f342d62eab3eecf81c4e658650a9ddd61e2854a0f8480675b1b7c7ca70d66e145fb7addb8a269d8 velocity/plugins/ViaBackwards-5.13.0-velocity.jar                https://cdn.modrinth.com/data/NpvuJQoq/versions/LXAcsvtV/ViaBackwards-5.13.0.jar
-9d43d3664a01412a8013b227f5e2df8b0d52c13028ed527fc246ab2805a53b37afa51257dd9df92ae6a4905c6330c27cc4526bc526457f5378bb5ddbd311e636 velocity/plugins/ViaVersion-5.13.0-velocity.jar                  https://cdn.modrinth.com/data/P1OZGk5p/versions/pUWEudRB/ViaVersion-5.13.0.jar
+afcd15ff8732fab20cc758630a1c5743603c57f5c68bd814994ea5b35f65e632dc06137e81e8e6f9157a0e12552bbe0da688c3cdf9da18b92a0df9fa1f90f956 velocity/plugins/HyperZoneLogin.jar                              https://github.com/HyperZoneLogin/HyperzoneLogin/releases/download/weekly-2026.W48/HyperZoneLogin-26.W48.2-WEEKLY-3d42f601-all.jar
+d4eafb0f69c1d342dc88b56779526faf92c0873ed801b5d87f342d62eab3eecf81c4e658650a9ddd61e2854a0f8480675b1b7c7ca70d66e145fb7addb8a269d8 velocity/plugins/ViaBackwards.jar                                https://cdn.modrinth.com/data/NpvuJQoq/versions/LXAcsvtV/ViaBackwards-5.13.0.jar
+9d43d3664a01412a8013b227f5e2df8b0d52c13028ed527fc246ab2805a53b37afa51257dd9df92ae6a4905c6330c27cc4526bc526457f5378bb5ddbd311e636 velocity/plugins/ViaVersion.jar                                  https://cdn.modrinth.com/data/P1OZGk5p/versions/pUWEudRB/ViaVersion-5.13.0.jar
 64a5269cf8ab79eed5760bb5e9c8b5077980f62db2e165b45691f86f84ce2c210b0fb15c104ea81d381c77dddb30d652f9a5c0a946f1c7b65c29bca8b6a178ed velocity/plugins/Geyser-Velocity/extensions/EmoteOffhand.jar     https://download.geysermc.org/v2/projects/emoteoffhand/versions/1.0.1/builds/3/downloads/emoteoffhand
 
 # datapacks, enabled

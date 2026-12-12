@@ -126,8 +126,7 @@
   (specifications->packages '("btrbk" "age")))
 
 (define %packages-minecraft
-  (cons (assq-ref (load "binaries.scm") 'zellij)
-        (specifications->packages '("openjdk@25" "jq" "unzip"))))
+  (specifications->packages '("openjdk@25" "jq" "unzip")))
 
 (define %packages-files
   (specifications->packages '("diod" "netcat-openbsd")))
@@ -152,7 +151,7 @@
                  (nftables-configuration
                   (ruleset %nftables-ruleset)))
         (service openntpd-service-type)
-        ;; ram runs low: asks the biggest process to quit (java saves the world, start.sh restarts it),
+        ;; ram runs low: asks the biggest process to quit (java saves the world, shepherd restarts it),
         ;; the kernel would just kill it. never what i need to get back in
         (service earlyoom-service-type
                  (earlyoom-configuration
@@ -226,7 +225,7 @@
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
-                                         (append '("sops-secrets" "monit" "nftables" "diod" "mc-watch" "arti" "i2pd")
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd")
                                                  (filter-map (lambda (entry)
                                                                (and (not (eq? (car entry) 'nncp))
                                                                     (symbol->string (car entry))))
@@ -234,17 +233,23 @@
                                          "\n" 'suffix)))))))
 
 ;; server-apply (my user, no sudo) leaves a request, root applies it within a minute, see apply.sh.
-;; the timer runs /etc/server-apply ∴ a new apply.sh is used w/o restarting the timer
+;; the timer runs /etc/server-apply ∴ a new apply.sh is used w/o restarting the timer.
+;; build-binaries: arti + nostr (build.sh), after each apply + daily
 (define %services-apply
   (list (simple-service 'server-apply-script etc-service-type
                         `(("server-apply" ,(script "server-apply" (local-file "apply.sh")
-                                                   "git" "gnupg" "coreutils" "grep" "sed" "s6"))
+                                                   "git" "gnupg" "coreutils" "grep" "sed"))
                           ;; apply.sh only applies commits signed w/ this key (public, gpg --export)
                           ("server-apply-key.asc" ,(local-file "signing-key.asc"))))
         (simple-service 'server-apply shepherd-root-service-type
                         (list (shepherd-timer '(server-apply) "* * * * *"
                                               #~("/etc/server-apply")
-                                              #:requirement '(networking user-processes))))))
+                                              #:requirement '(networking user-processes))
+                              (shepherd-timer '(build-binaries) "0 5 * * *"
+                                              #~(#$(script "build-binaries" (local-file "build.sh")
+                                                           "coreutils" "grep" "s6" "diffutils")
+                                                 #$(local-file "../channels.scm"))
+                                              #:requirement '(networking user-processes guix-daemon))))))
 
 ;; where the server can be reached, server-status prints it (∴ also the status page). built from
 ;; .chezmoidata.toml + protocols.scm. the onion only has the ports in arti.toml

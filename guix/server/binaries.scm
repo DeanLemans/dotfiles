@@ -52,12 +52,6 @@
                        (base16-string->bytevector "04869b063254674e65726935548140b85d811c39a57882e6dbe2f00720468092")
                        '(("dist/force-graph.min.js" "lib/force-graph/") ("LICENSE" "lib/force-graph/"))
                        "https://github.com/vasturiano/force-graph" license:expat))
- ;; static musl build, no-web = without zellijs web server
- (cons 'zellij
-       (release-binary "zellij" "0.46.1"
-                       (github "zellij-org/zellij" "v0.46.1" "zellij-no-web-x86_64-unknown-linux-musl.tar.gz")
-                       (nix-base32-string->bytevector "1gzhcmsrnmkxgmi21rlpyw9vwfmzd0ql3448qr39n4pxv139k0gk")
-                       '(("zellij" "bin/")) "https://zellij.dev" license:expat))
  (cons 'lazygit
        (release-binary "lazygit" "0.67.0"
                        (github "jesseduffield/lazygit" "v0.67.0" "lazygit_0.67.0_linux_x86_64.tar.gz")

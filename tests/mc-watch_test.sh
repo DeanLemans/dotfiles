@@ -3,11 +3,11 @@
 oneTimeSetUp() {
 	bin=$SHUNIT_TMPDIR/bin
 	mkdir "$bin"
-	# tail = the server log, zellij = the console
+	# tail = the server log, mc = the console
 	printf '#!/bin/sh\ncat "%s/log"\n' "$SHUNIT_TMPDIR" > "$bin/tail"
-	printf '#!/bin/sh\necho "$*" >> "%s/console"\n' "$SHUNIT_TMPDIR" > "$bin/zellij"
-	chmod +x "$bin/tail" "$bin/zellij"
-	sed '/^\. \/etc\/minecraft\/env$/d' guix/server/mc-watch.sh > "$SHUNIT_TMPDIR/mc-watch.sh"
+	printf '#!/bin/sh\necho "$*" >> "%s/console"\n' "$SHUNIT_TMPDIR" > "$bin/mc"
+	chmod +x "$bin/tail" "$bin/mc"
+	sed '/^\. \/etc\/minecraft\/env$/d; s|sh /etc/minecraft/mc |mc |' guix/server/mc-watch.sh > "$SHUNIT_TMPDIR/mc-watch.sh"
 }
 
 # the console lines the watcher types for these log lines

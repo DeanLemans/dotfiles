@@ -73,7 +73,9 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
 ### changing smth
 
 1. on server `server-apply` (no sudo): updates scripts + root, timer picks it within minute (`apply.sh`, log `/var/log/server-apply.log`)
-	- root pulls its own https clone, only applies it when the commit is signed with my key (`guix/server/signing-key.asc`), reconfigures, builds arti + nostr as user `build`, restarts what is still on the old config + puts the minecraft files in place
+	- root pulls its own https clone, only applies it when the commit is signed with my key (`guix/server/signing-key.asc`), reconfigures + restarts what is still on the old config
+	- then `build.sh` builds arti + nostr as user `build`, own log `/var/log/server-build.log` (also daily). failed build ≠ failed apply
+	- minecraft takes the new files on its next start: `mc restart` (mc status says when its on an older apply)
 2. smth new name = reboot, shepherd cant swap while running
 
 ### looking at shit
@@ -86,7 +88,8 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
 ### minecraft
 
 - configs in `guix/server/minecraft/`. velocity proxy (`velocity/`) in front of purpur (`purpur-server/`).
-- runs as user `minecraft` (files = `/home/minecraft`) so bad plugin cant touch main acc. `mc status|log|console|restart`, switches to that user on its own.
+- runs as user `minecraft` (files = `/home/minecraft`) so bad plugin cant touch main acc. `mc status|log|console|cmd|restart`, switches to that user on its own.
+- that user has its own shepherd (root service `minecraft`): purpur, velocity (needs purpur), mc-watch. crash, `/stop` or `/restart` = shepherd starts it again after 5 sec, `mc stop` = stays off. its service list changed = `herd restart minecraft` as root (kicks everyone) or reboot
 - minecraft: `!status` + `!backup` chat, `mc-watch.sh` answers only who asked
 - firewall only opens velocity, bedrock + status page. 
   - modem forwards tcp 25565 (velocity), 
@@ -94,10 +97,9 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
   - tcp 8079. 
   - never forward purpur
 - jars, plugins + datapacks: `guix/server/minecraft-files.txt`, each with hash + url, jars not in repo. remove
+- updates: `sh guix/server/mc-files.sh update guix/server/minecraft-files.txt` on main pc, read diff, commit. `mc status` uses the same script to say whats newer
 - not in repo: world, logs, bans, hyperzonelogin db
-- `server-apply` overwrites configs on server with repo ones ∴ change settings in repo.
-- "up" = the `Done (` line in `logs/latest.log`, not just port open
-- each `start.sh` loops: after crash or `/restart` its back after 5 sec. only stops for real on `mc stop` (makes a `.stop` file) or ctrl+c
+- every server start (`mc-run.sh` > `mc-deploy.sh`) overwrites configs on server with repo ones ∴ change settings in repo. jars + datapack zips the repo doesnt list get removed
 - `restart-script` spigot.yml empty on purpose, else `/restart` starts 2nd purpur outside zellij without console
 - java 25 from guix. velocity 512M ram, purpur 4.5G (`minecraft.scm`)
 

@@ -1,6 +1,5 @@
-;; minecraft as its own user (config.scm: no sudo, no login) + the 9p server for its files.
-;; jars + datapacks (minecraft-files.txt), configs (minecraft/) + secrets get put in place by
-;; mc-deploy.sh. a procedure: (shared name) > the services
+;; minecraft as its own user w/ its own shepherd, + the 9p server for its files.
+;; a procedure: (shared name) > the services
 (use-modules (gnu)
              (guix base16)
              (guix download)
@@ -14,7 +13,7 @@
 (define %store-path (load "store-path.scm"))
 (define %sh (assq-ref %store-path 'sh))
 
-;; lines "sha512 path url" > (path download), downloaded + checked by the reconfigure
+;; "sha512 path url" > (path download)
 (define %downloads
   (call-with-input-file (string-append (current-source-directory) "/minecraft-files.txt")
     (lambda (port)
@@ -34,13 +33,13 @@
                                 entries)))
                    (_ (error "bad line in minecraft-files.txt:" line))))))))))
 
-;; "store_file path" lines. also keeps the downloads from guix gc
+;; also keeps the downloads from guix gc
 (define %download-lines
   (apply mixed-text-file "minecraft-downloads"
          (append-map (match-lambda ((path download) (list download " " path "\n")))
                      %downloads)))
 
-;; minecraft/ w/ the ports filled in. secrets stay placeholders: the store is readable by everyone
+;; ports filled in. secrets stay placeholders: the store is world readable
 (define (configs-with-ports substitutions)
   (computed-file
    "minecraft-configs"
@@ -61,33 +60,60 @@
                            #:encoding "UTF-8"))))
                    (find-files #$output))))))
 
-;; sourced by mc, mc-watch + mc-deploy, PATH = what they + start.sh run. test box has 7.7G ∴ 4.5G,
-;; not the default 6G. worlds in the btrfs world subvolume (snapshots). openssl: guix has no system
-;; libcrypto, geysers bedrock library wants one (velocity/start.sh)
+;; for the minecraft shepherd + all it starts, mc sources it too. test box has 7.7G ∴ 4.5G
+(define %shepherd (specification->package "shepherd"))
+(define %socket "/home/minecraft/.local/run/shepherd/socket")
+(define %environment-variables
+  (list "HOME=/home/minecraft" "USER=minecraft" "LOGNAME=minecraft"
+        #~(string-append "SHELL=" #$%sh)
+        "PURPUR_RAM=4608M" "MC_WORLD_DIR=/srv/minecraft"
+        (string-append "MC_SHEPHERD_SOCKET=" %socket)
+        "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+        #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")
+        ((assq-ref %store-path 'environment)
+         "bash-minimal" "coreutils" "grep" "sed" "gawk" "findutils" "diffutils" "jq" "curl"
+         "openjdk@25" %shepherd)))
+
 (define %environment
-  (apply mixed-text-file "minecraft-env"
-         "export HOME=/home/minecraft USER=minecraft LOGNAME=minecraft SHELL=" %sh "\n"
-         "export PURPUR_RAM=4608M MC_WORLD_DIR=/srv/minecraft\n"
-         "export ZELLIJ_SOCKET_DIR=/home/minecraft/.cache/zellij-run\n"
-         ;; curl (mc status) also when run w/o my env, e.g. status-snapshot.sh
-         "export SSL_CERT_DIR=/etc/ssl/certs SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt\n"
-         "export MC_OPENSSL_LIB=" (specification->package "openssl") "/lib\n"
-         "export PATH="
-         (append ((assq-ref %store-path 'path)
-                  "bash-minimal" "coreutils" "grep" "sed" "findutils" "diffutils" "gzip" "procps"
-                  "unzip" "jq" "curl" "openjdk@25" (assq-ref (load "binaries.scm") 'zellij))
-                 '("\n"))))
+  (computed-file "minecraft-env"
+                 #~(call-with-output-file #$output
+                     (lambda (port)
+                       (for-each (lambda (variable) (format port "export ~a\n" variable))
+                                 (list #$@%environment-variables))))))
 
-(define (as-minecraft log script . arguments)
-  #~(make-forkexec-constructor
-     (list #$%sh #$script #$@arguments)
-     #:user "minecraft" #:group "minecraft"
-     #:directory "/home/minecraft"
-     #:log-file #$(string-append "/var/log/" log ".log")
-     ;; the rest of PATH comes from /etc/minecraft/env, mc needs id before it sources that
-     #:environment-variables (list #$((assq-ref %store-path 'environment) "coreutils"))))
+;; paths under /etc/minecraft ∴ the next start runs the new scripts. a change in here = `herd restart
+;; minecraft` as root (kicks everyone) or reboot. sigterm = world saved
+(define %minecraft-shepherd
+  (scheme-file
+   "minecraft-shepherd.scm"
+   #~(begin
+       (use-modules (shepherd service))
+       (define (server name requirement grace-period)
+         (service (list name)
+                  #:requirement requirement
+                  #:documentation "mc-run.sh: the files of the applied system, then java."
+                  #:start (make-forkexec-constructor
+                           (list #$%sh "/etc/minecraft/mc-run.sh" (symbol->string name))
+                           #:directory "/home/minecraft"
+                           #:log-file (string-append "/home/minecraft/.local/state/" (symbol->string name) ".log"))
+                  #:stop (make-kill-destructor SIGTERM #:grace-period grace-period)
+                  #:respawn? #t
+                  #:respawn-delay 5))
+       (register-services
+        (list (server 'purpur '() 180)
+              (server 'velocity '(purpur) 30)
+              (service '(mc-watch)
+                       #:documentation "Answers !status + !backup in minecraft chat."
+                       #:start (make-forkexec-constructor
+                                (list #$%sh "/etc/minecraft/mc-watch.sh")
+                                #:directory "/home/minecraft"
+                                #:log-file "/home/minecraft/.local/state/mc-watch.log")
+                       #:stop (make-kill-destructor)
+                       #:respawn? #t
+                       #:respawn-delay 5)))
+       (start-in-the-background '(purpur velocity mc-watch)))))
 
-;; /srv/minecraft is its own subvolume, a new one belongs to root
+;; a new subvolume belongs to root. shepherd wants its socket folder 700 + owned
 (define %directories
   #~(begin
       (use-modules (guix build utils))
@@ -96,18 +122,23 @@
                     (mkdir-p directory)
                     (chown directory (passwd:uid user) (passwd:gid user))
                     (chmod directory mode))
-                  '("/home/minecraft" "/srv/minecraft")
-                  '(#o750 #o755)))))
+                  '("/home/minecraft" "/srv/minecraft" "/home/minecraft/.local"
+                    "/home/minecraft/.local/run" "/home/minecraft/.local/run/shepherd" "/home/minecraft/.local/state")
+                  '(#o750 #o755 #o700 #o700 #o700 #o700)))))
 
-;; diod: no auth + unencrypted ∴ nftables only lets the main pc in, over yggdrasil
-;; no stop on minecraft: java gets sigterm at shutdown = clean save, `mc stop` before reboots is nicer
+;; diod: no auth, unencrypted ∴ nftables only lets the main pc in
 (lambda (shared)
   (list (simple-service 'minecraft-scripts etc-service-type
                         `(("minecraft"
                            ,(file-union "minecraft"
                                         `(("env" ,%environment)
+                                          ("shepherd.scm" ,%minecraft-shepherd)
                                           ("mc" ,(local-file "../../home/dot_local/bin/executable_mc" "mc"))
-                                          ("deploy" ,(local-file "mc-deploy.sh"))
+                                          ("mc-run.sh" ,(local-file "mc-run.sh"))
+                                          ("mc-deploy.sh" ,(local-file "mc-deploy.sh"))
+                                          ("mc-watch.sh" ,(local-file "mc-watch.sh"))
+                                          ("mc-files.sh" ,(local-file "mc-files.sh"))
+                                          ("files" ,(local-file "minecraft-files.txt"))
                                           ("downloads" ,%download-lines)
                                           ("configs"
                                            ,(configs-with-ports
@@ -130,17 +161,18 @@
                                                "--export" "/home/minecraft/velocity")
                                          #:log-file "/var/log/diod.log"))
                                (stop #~(make-kill-destructor)))))
+        ;; stop = velocity, then purpur
         (simple-service 'minecraft shepherd-root-service-type
                         (list (shepherd-service
                                (provision '(minecraft))
-                               (requirement '(networking user-processes user-homes))
-                               (one-shot? #t)
-                               (documentation "Start purpur + velocity (mc start) at boot.")
-                               (start (as-minecraft "minecraft" "/etc/minecraft/mc" "start")))
-                              (shepherd-service
-                               (provision '(mc-watch))
-                               (requirement '(user-processes user-homes))
-                               (respawn-delay 5)
-                               (documentation "Answers !status + !backup in minecraft chat.")
-                               (start (as-minecraft "mc-watch" (local-file "mc-watch.sh")))
-                               (stop #~(make-kill-destructor)))))))
+                               (requirement '(networking user-processes user-homes sops-secrets))
+                               (documentation "The minecraft users shepherd: purpur, velocity, mc-watch (mc).")
+                               (start #~(make-forkexec-constructor
+                                         (list #$(file-append %shepherd "/bin/shepherd")
+                                               "--socket" #$%socket
+                                               "--config" "/etc/minecraft/shepherd.scm"
+                                               "--logfile" "/home/minecraft/.local/state/shepherd.log")
+                                         #:user "minecraft" #:group "minecraft"
+                                         #:directory "/home/minecraft"
+                                         #:environment-variables (list #$@%environment-variables)))
+                               (stop #~(make-kill-destructor SIGTERM #:grace-period 240)))))))
