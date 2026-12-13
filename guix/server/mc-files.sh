@@ -115,12 +115,18 @@ other() { # path url
 			case $end in -[0-9]*) end=.${asset##*.} ;; esac
 			version=$tag
 			link=https://github.com/$repo/releases
-			candidate=$(get "https://api.github.com/repos/$repo/releases?per_page=20" |
-				jq -r --arg kind "$(printf '%s' "$tag" | tr -d 0-9)" \
-					--arg start "$start" --arg end "$end" '
-					[.[] | select((.draft | not) and (.tag_name | gsub("[0-9]"; "")) == $kind)
-					 | .assets[] | select((.name | startswith($start)) and (.name | endswith($end)))
-					 | .browser_download_url][0] // empty') || return 1
+			# once per repo per run: github allows 60 requests an hour w/o login, vane is 6 lines
+			releases=$work/github-$(printf '%s' "$repo" | tr / -).json
+			[ ! -f "$releases.failed" ] || return 1
+			[ -s "$releases" ] || get "https://api.github.com/repos/$repo/releases?per_page=20" > "$releases" || {
+				: > "$releases.failed"
+				return 1
+			}
+			candidate=$(jq -r --arg kind "$(printf '%s' "$tag" | tr -d 0-9)" \
+				--arg start "$start" --arg end "$end" '
+				[.[] | select((.draft | not) and (.tag_name | gsub("[0-9]"; "")) == $kind)
+				 | .assets[] | select((.name | startswith($start)) and (.name | endswith($end)))
+				 | .browser_download_url][0] // empty' "$releases") || return 1
 			[ -n "$candidate" ] || return 1
 			[ "$candidate" = "$2" ] || new_url=$candidate
 			new_version=$(printf '%s' "$candidate" | sed 's|.*/releases/download/\([^/]*\)/.*|\1|')

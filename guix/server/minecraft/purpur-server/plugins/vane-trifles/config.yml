@@ -2,3 +2,6 @@ Version: 4
 Storage:
   ItemBackpack:
     Enabled: false
+FastWalking:
+  SpeedLevel: 1
+  Duration: 1000

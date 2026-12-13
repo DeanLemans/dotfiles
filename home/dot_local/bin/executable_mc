@@ -100,7 +100,7 @@ print_status() {
 	fi
 	for section in "servers:purpur-server/purpur.jar velocity/velocity.jar" \
 		"purpur plugins:purpur-server/plugins/" "velocity plugins:velocity/plugins/" \
-		"datapacks:world/datapacks/" "resource pack:resourcepack/"; do
+		"resource pack:resourcepack/" "datapacks:world/datapacks/"; do
 		printf '\n%s%s%s\n' "$bold" "${section%%:*}" "$plain"
 		for prefix in ${section#*:}; do
 			printf '%s\n' "$checked" | awk -F '\t' -v prefix="$prefix" 'index($1, prefix) == 1'
