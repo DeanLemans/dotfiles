@@ -88,7 +88,7 @@ guix system, all of in `guix/server/`. `mc` runs minecraft zellij, firewall = nf
 ### minecraft
 
 - configs in `guix/server/minecraft/`. velocity proxy (`velocity/`) in front of purpur (`purpur-server/`).
-- runs as user `minecraft` (files = `/home/minecraft`) so bad plugin cant touch main acc. `mc status|log|console|cmd|restart`, switches to that user on its own.
+- runs as user `minecraft` so bad plugin cant touch main acc. all its files in `/srv/minecraft` (servers, plugin data, world), own subvolume ∴ one backup snapshot is one moment. backup does `save-off` + `save-all flush` first, `save-on` after the snapshot. `mc status|log|console|cmd|restart`, switches to that user on its own.
 - that user has its own shepherd (root service `minecraft`): purpur, velocity (needs purpur), mc-watch. crash, `/stop` or `/restart` = shepherd starts it again after 5 sec, `mc stop` = stays off. its service list changed = `herd restart minecraft` as root (kicks everyone) or reboot
 - minecraft: `!status` + `!backup` chat, `mc-watch.sh` answers only who asked
 - firewall only opens velocity, bedrock + status page. 

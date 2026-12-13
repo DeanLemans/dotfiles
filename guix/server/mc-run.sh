@@ -4,8 +4,8 @@ set -eu
 . /etc/minecraft/env
 server=${1:-}
 case $server in
-	purpur) cd "$HOME/purpur-server" ;;
-	velocity) cd "$HOME/velocity" ;;
+	purpur) cd "$MC_DATA_DIR/purpur-server" ;;
+	velocity) cd "$MC_DATA_DIR/velocity" ;;
 	*)
 		echo "usage: mc-run.sh purpur|velocity" >&2
 		exit 1
@@ -30,7 +30,7 @@ case $server in
 			-XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 \
 			-XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 \
 			-Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true \
-			-jar purpur.jar --nogui --world-container "$MC_WORLD_DIR" 0<> .console
+			-jar purpur.jar --nogui --world-container "$MC_DATA_DIR" 0<> .console
 		;;
 	velocity)
 		# geyser needs libcrypto, guix has no system one

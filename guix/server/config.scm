@@ -296,7 +296,7 @@
   (list (simple-service 'backup shepherd-root-service-type
                         (list (shepherd-timer '(backup) "30 4 * * *"
                                               #~(#$(script "backup" (local-file "backup.sh")
-                                                           "btrbk" "btrfs-progs" "coreutils" "tar" "zstd" "age")
+                                                           "btrbk" "btrfs-progs" "coreutils" "grep" "tar" "zstd" "age")
                                                  #$(local-file "btrbk.conf")
                                                  #$(local-file "backup-recipient.txt"))
                                               #:requirement '(user-processes))))))

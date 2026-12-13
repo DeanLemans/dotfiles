@@ -16,7 +16,45 @@ umask 077
 mkdir -p /home/.snapshots /srv/.snapshots "$out" "$work"
 chmod 755 "$out"
 
+# purpur writes the world whenever it wants: save-off + save-all flush first ∴ the snapshot is what a
+# clean stop leaves. save-on right after the snapshot, before the slow part (send, zstd, age). purpur
+# not running = nothing writes. "Saved the game" only comes from the server thread, chat cant fake it.
+# plugins (backpacks, graves, accounts) still write while it runs ∴ those are as safe as a power cut
+mc=/etc/minecraft/mc
+log=/srv/minecraft/purpur-server/logs/latest.log
+# set before save-off: one that reached purpur but still failed gets its save-on too
+saving_off=1
+save_on() {
+	[ -z "$saving_off" ] || /bin/sh "$mc" cmd purpur save-on ||
+		echo "backup: save-on failed, purpur saves nothing until: mc cmd purpur save-on" >&2
+	saving_off=
+}
+trap save_on EXIT
+trap 'exit 1' HUP INT TERM
+if answer=$(/bin/sh "$mc" cmd purpur save-off 2>&1); then
+	before=$(wc -l < "$log")
+	/bin/sh "$mc" cmd purpur save-all flush
+	waited=0
+	until tail -n +$((before + 1)) "$log" | grep -q '^\[[0-9:]*\] \[Server thread/INFO\]: Saved the game$'; do
+		if [ "$waited" -ge 300 ]; then
+			echo "backup: purpur didnt say 'Saved the game' in 5 min, no backup" >&2
+			exit 1
+		fi
+		sleep 1
+		waited=$((waited + 1))
+	done
+else
+	case $answer in
+		*"isnt running"*) saving_off= ;;
+		*)
+			echo "backup: save-off failed, no backup: $answer" >&2
+			exit 1
+			;;
+	esac
+fi
+
 btrbk -c "$btrbk_conf" run
+save_on
 
 date=$(date +%F)
 for entry in home:/home/.snapshots world:/srv/.snapshots; do

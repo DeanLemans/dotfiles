@@ -60,13 +60,15 @@
                            #:encoding "UTF-8"))))
                    (find-files #$output))))))
 
-;; for the minecraft shepherd + all it starts, mc sources it too. test box has 7.7G ∴ 4.5G
+;; for the minecraft shepherd + all it starts, mc sources it too. test box has 7.7G ∴ 4.5G.
+;; MC_DATA_DIR = everything a backup needs (servers, plugin data, world), one subvolume ∴ one snapshot.
+;; the home only has the shepherd socket + shepherd logs
 (define %shepherd (specification->package "shepherd"))
 (define %socket "/home/minecraft/.local/run/shepherd/socket")
 (define %environment-variables
   (list "HOME=/home/minecraft" "USER=minecraft" "LOGNAME=minecraft"
         #~(string-append "SHELL=" #$%sh)
-        "PURPUR_RAM=4608M" "MC_WORLD_DIR=/srv/minecraft"
+        "PURPUR_RAM=4608M" "MC_DATA_DIR=/srv/minecraft"
         (string-append "MC_SHEPHERD_SOCKET=" %socket)
         "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")
@@ -115,7 +117,8 @@
                        #:respawn-delay 5)))
        (start-in-the-background '(purpur velocity mc-watch)))))
 
-;; a new subvolume belongs to root. shepherd wants its socket folder 700 + owned
+;; a new subvolume belongs to root. shepherd wants its socket folder 700 + owned. /srv/minecraft 750:
+;; plugin data (login db) + secrets are in there, my user reads it through the group
 (define %directories
   #~(begin
       (use-modules (guix build utils))
@@ -126,7 +129,7 @@
                     (chmod directory mode))
                   '("/home/minecraft" "/srv/minecraft" "/home/minecraft/.local"
                     "/home/minecraft/.local/run" "/home/minecraft/.local/run/shepherd" "/home/minecraft/.local/state")
-                  '(#o750 #o755 #o700 #o700 #o700 #o700)))))
+                  '(#o750 #o750 #o700 #o700 #o700 #o700)))))
 
 ;; diod: no auth, unencrypted ∴ nftables only lets the main pc in
 (lambda (shared)
@@ -158,9 +161,7 @@
                                                "--foreground" "--no-auth" "--no-hostname-lookup"
                                                "--allsquash" "--squashuser" "minecraft"
                                                "--listen" "[::]:564"
-                                               "--export" "/srv/minecraft"
-                                               "--export" "/home/minecraft/purpur-server"
-                                               "--export" "/home/minecraft/velocity")
+                                               "--export" "/srv/minecraft")
                                          #:log-file "/var/log/diod.log"))
                                (stop #~(make-kill-destructor)))))
         ;; stop = velocity, then purpur

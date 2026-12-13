@@ -8,8 +8,8 @@ fi
 . /etc/minecraft/env
 cd "$HOME"
 
-PURPUR_DIR=$HOME/purpur-server
-VELOCITY_DIR=$HOME/velocity
+PURPUR_DIR=$MC_DATA_DIR/purpur-server
+VELOCITY_DIR=$MC_DATA_DIR/velocity
 
 herd() {
 	command herd -s "$MC_SHEPHERD_SOCKET" "$@"
@@ -100,7 +100,7 @@ print_status() {
 	fi
 	for section in "servers:purpur-server/purpur.jar velocity/velocity.jar" \
 		"purpur plugins:purpur-server/plugins/" "velocity plugins:velocity/plugins/" \
-		"datapacks:$MC_WORLD_DIR/world/datapacks/"; do
+		"datapacks:world/datapacks/"; do
 		printf '\n%s%s%s\n' "$bold" "${section%%:*}" "$plain"
 		for prefix in ${section#*:}; do
 			printf '%s\n' "$checked" | awk -F '\t' -v prefix="$prefix" 'index($1, prefix) == 1'
@@ -110,11 +110,11 @@ print_status() {
 			print_link "$link"
 		done
 	done
-	for pack in /etc/minecraft/configs/datapacks/*/; do
+	for pack in /etc/minecraft/configs/world/datapacks/*/; do
 		[ -d "$pack" ] || continue
 		pack=${pack%/}
 		print_row "${pack##*/}" "" own
-		print_link "dotfiles repo: guix/server/minecraft/datapacks/${pack##*/}"
+		print_link "dotfiles repo: guix/server/minecraft/world/datapacks/${pack##*/}"
 	done
 	# counts datapacks-available too
 	newer=$(printf '%s\n' "$checked" | grep -c '	NEWER' || :)

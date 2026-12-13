@@ -3,17 +3,16 @@
 # jars + datapack zips in the folders below that the repo doesnt list get removed
 set -eu
 . /etc/minecraft/env
-cd "$HOME"
+cd "$MC_DATA_DIR"
 
 case ${1:-} in
 	purpur)
-		mine() { case $1 in "$HOME"/purpur-server/* | "$MC_WORLD_DIR"/*) return 0 ;; *) return 1 ;; esac }
-		set -- "$HOME"/purpur-server/plugins/*.jar "$MC_WORLD_DIR"/world/datapacks/*.zip \
-			"$MC_WORLD_DIR"/datapacks-available/*.zip
+		mine() { case $1 in purpur-server/* | world/* | datapacks-available/*) return 0 ;; *) return 1 ;; esac }
+		set -- purpur-server/plugins/*.jar world/datapacks/*.zip datapacks-available/*.zip
 		;;
 	velocity)
-		mine() { case $1 in "$HOME"/velocity/*) return 0 ;; *) return 1 ;; esac }
-		set -- "$HOME"/velocity/plugins/*.jar "$HOME"/velocity/plugins/*/extensions/*.jar
+		mine() { case $1 in velocity/*) return 0 ;; *) return 1 ;; esac }
+		set -- velocity/plugins/*.jar velocity/plugins/*/extensions/*.jar
 		;;
 	*)
 		echo "usage: mc-deploy.sh purpur|velocity" >&2
@@ -44,8 +43,8 @@ put() { # source destination mode
 	echo "updated $2"
 }
 
+# destinations relative to $MC_DATA_DIR
 while read -r source destination; do
-	case $destination in /*) ;; *) destination=$HOME/$destination ;; esac
 	mine "$destination" || continue
 	put "$source" "$destination" 644
 	printf '%s\n' "$destination" >> "$work/deployed"
@@ -71,7 +70,7 @@ merge() { # repo_file filled_file destination
 		*.json) format=json ;;
 		*) format=yaml ;;
 	esac
-	last=$HOME/.mc-overrides$3
+	last=.mc-overrides/$3
 	if [ ! -f "$3" ]; then
 		cp -f "$2" "$work/merged"
 	else
@@ -92,11 +91,7 @@ merge() { # repo_file filled_file destination
 while IFS= read -r file; do
 	file=${file#./}
 	source=/etc/minecraft/configs/$file
-	case $file in
-		datapacks/*) destination=$MC_WORLD_DIR/world/$file ;;
-		*) destination=$HOME/$file ;;
-	esac
-	mine "$destination" || continue
+	mine "$file" || continue
 	mode=644
 	[ ! -x "$source" ] || mode=755
 	filled=$source
@@ -108,13 +103,13 @@ while IFS= read -r file; do
 		filled=$work/filled
 	fi
 	case $file in
-		datapacks/*) ;;
+		world/datapacks/*) ;;
 		*.yml | *.json | *.properties)
-			merge "$source" "$filled" "$destination"
+			merge "$source" "$filled" "$file"
 			filled=$work/merged
 			;;
 	esac
-	put "$filled" "$destination" "$mode"
+	put "$filled" "$file" "$mode"
 done < "$work/configs"
 
 for file in "$@"; do

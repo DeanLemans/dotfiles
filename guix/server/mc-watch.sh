@@ -29,7 +29,7 @@ backup_line() {
 }
 
 # -F: follows a new latest.log. -n 0: old chat stays unanswered
-tail -n 0 -F "$HOME/purpur-server/logs/latest.log" |
+tail -n 0 -F "$MC_DATA_DIR/purpur-server/logs/latest.log" |
 	sed -u -n 's/^\[[0-9:]*\] \[Async Chat Thread - #[0-9]*\/INFO\]: \(\[Not Secure\] \)\{0,1\}<\(\.\{0,1\}[A-Za-z0-9_]\{1,16\}\)> !\([a-z]*\)$/\2 \3/p' |
 	while read -r player command; do
 		case $command in
