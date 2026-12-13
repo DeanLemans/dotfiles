@@ -7,3 +7,7 @@ SpawnProtection:
   Enabled: false
 WorldProtection:
   Enabled: false
+HazardProtection:
+  Enabled: false
+  WorldRebuild:
+    Enabled: false
