@@ -31,6 +31,7 @@ grep -v '^#' "$manifest" | grep -v '^ *$' > "$work/lines" || :
 
 loaders() { # path
 	case $1 in
+		resourcepack/*) echo '["minecraft"]' ;;
 		*.zip) echo '["datapack"]' ;;
 		velocity/*) echo '["velocity"]' ;;
 		*) echo '["paper","purpur","spigot","bukkit"]' ;;
@@ -104,15 +105,19 @@ other() { # path url
 			new_version="$newest build $build"
 			;;
 		https://github.com/*/releases/download/*)
-			# same kind of tag (weekly-, v..) + asset w/ same start + end
+			# same kind of tag (weekly-, v..) + asset w/ same start (till the version) + end (last -part,
+			# or the extension when that part is the version): vane-core- + .jar, Minepacks- + -Standalone.jar
 			repo=$(printf '%s' "$2" | sed 's|https://github.com/\([^/]*/[^/]*\)/.*|\1|')
 			tag=$(printf '%s' "$2" | sed 's|.*/releases/download/\([^/]*\)/.*|\1|')
 			asset=${2##*/}
+			start=$(printf '%s' "$asset" | sed 's/-[0-9].*/-/')
+			end=-${asset##*-}
+			case $end in -[0-9]*) end=.${asset##*.} ;; esac
 			version=$tag
 			link=https://github.com/$repo/releases
 			candidate=$(get "https://api.github.com/repos/$repo/releases?per_page=20" |
 				jq -r --arg kind "$(printf '%s' "$tag" | tr -d 0-9)" \
-					--arg start "${asset%%-*}-" --arg end "-${asset##*-}" '
+					--arg start "$start" --arg end "$end" '
 					[.[] | select((.draft | not) and (.tag_name | gsub("[0-9]"; "")) == $kind)
 					 | .assets[] | select((.name | startswith($start)) and (.name | endswith($end)))
 					 | .browser_download_url][0] // empty') || return 1

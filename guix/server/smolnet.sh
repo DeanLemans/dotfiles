@@ -49,12 +49,23 @@ case $protocol in
 		server_status
 		exit 0
 		;;
-	# http for browsers, whatever is asked: server_status as text. headers read till the empty line, same reason
+	# http for browsers, whatever is asked: server_status as text. headers read till the empty line, same reason.
+	# except the minecraft resource pack (minecraft.scm), vane sends players this url
 	status)
 		cr=$(printf '\r')
+		IFS= read -r request || exit 0
 		while IFS= read -r line; do
 			case $line in '' | "$cr") break ;; esac
 		done
+		case $request in
+			'GET /resourcepack.zip '*)
+				pack=/etc/minecraft/resourcepack.zip
+				printf 'HTTP/1.0 200 OK\r\nContent-Type: application/zip\r\nContent-Length: %d\r\nConnection: close\r\n\r\n' \
+					"$(wc -c < "$pack")"
+				cat "$pack"
+				exit 0
+				;;
+		esac
 		printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\n'
 		server_status
 		exit 0

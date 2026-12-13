@@ -39,7 +39,32 @@
          (append-map (match-lambda ((path download) (list download " " path "\n")))
                      %downloads)))
 
-;; ports filled in. secrets stay placeholders: the store is world readable
+;; matcha + vane as one pack: vane sends its pack w/ replace ∴ the client keeps only one. only
+;; pack.mcmeta + pack.png are in both, matcha's win. smolnet.sh serves it on the status port
+(define %resource-pack
+  (let ((download (lambda (path) (second (assoc path %downloads)))))
+    (computed-file
+     "minecraft-resourcepack"
+     (with-imported-modules '((guix build utils))
+       #~(begin
+           (use-modules (guix build utils) (ice-9 popen) (ice-9 rdelim))
+           (let ((unzip #$(file-append (specification->package "unzip") "/bin/unzip")))
+             (mkdir "pack")
+             (invoke unzip "-q" #$(download "resourcepack/vane.zip") "-d" "pack")
+             (invoke unzip "-q" "-o" #$(download "resourcepack/matcha.zip") "-d" "pack")
+             (mkdir #$output)
+             (with-directory-excursion "pack"
+               (invoke #$(file-append (specification->package "zip") "/bin/zip")
+                       "-q" "-X" "-r" (string-append #$output "/resourcepack.zip") "."))
+             (let* ((pipe (open-pipe* OPEN_READ #$(file-append (specification->package "coreutils") "/bin/sha1sum")
+                                      (string-append #$output "/resourcepack.zip")))
+                    (sum (car (string-split (read-line pipe) #\space))))
+               (close-pipe pipe)
+               (call-with-output-file (string-append #$output "/sha1")
+                 (lambda (port) (display sum port))))))))))
+
+;; ports filled in. secrets stay placeholders: the store is world readable.
+;; substitutions: (placeholder . string or gexp), a gexp runs in the build
 (define (configs-with-ports substitutions)
   (computed-file
    "minecraft-configs"
@@ -52,7 +77,9 @@
                             (filled (fold (lambda (pair text)
                                             (string-replace-substring text (car pair) (cdr pair)))
                                           text
-                                          '#$substitutions)))
+                                          (list #$@(map (match-lambda ((placeholder . value)
+                                                                       #~(cons #$placeholder #$value)))
+                                                        substitutions)))))
                        (unless (string=? text filled)
                          (make-file-writable file)
                          (call-with-output-file file
@@ -68,7 +95,7 @@
 (define %environment-variables
   (list "HOME=/home/minecraft" "USER=minecraft" "LOGNAME=minecraft"
         #~(string-append "SHELL=" #$%sh)
-        "PURPUR_RAM=4608M" "MC_DATA_DIR=/srv/minecraft"
+        "PURPUR_RAM=4096M" "MC_DATA_DIR=/srv/minecraft"
         (string-append "MC_SHEPHERD_SOCKET=" %socket)
         "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")
@@ -145,11 +172,18 @@
                                           ("mc-files.sh" ,(local-file "mc-files.sh"))
                                           ("files" ,(local-file "minecraft-files.txt"))
                                           ("downloads" ,%download-lines)
+                                          ("resourcepack.zip" ,(file-append %resource-pack "/resourcepack.zip"))
                                           ("configs"
                                            ,(configs-with-ports
                                              (list (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
                                                    (cons "@PURPUR_PORT@" (shared "purpurPort"))
-                                                   (cons "@BEDROCK_PORT@" (shared "bedrockPort"))))))))))
+                                                   (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
+                                                   (cons "@RESOURCE_PACK_URL@"
+                                                         (format #f "http://~a:~a/resourcepack.zip" (shared "publicName")
+                                                                 (first (assq-ref (load "protocols.scm") 'status))))
+                                                   (cons "@RESOURCE_PACK_SHA1@"
+                                                         #~(call-with-input-file #$(file-append %resource-pack "/sha1")
+                                                             get-string-all))))))))))
         (simple-service 'minecraft-directories activation-service-type %directories)
         (simple-service 'diod shepherd-root-service-type
                         (list (shepherd-service

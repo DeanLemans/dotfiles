@@ -22,22 +22,21 @@ fi
 case $server in
 	purpur)
 		exec java -Xms"$PURPUR_RAM" -Xmx"$PURPUR_RAM" \
-			-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
-			-XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch \
+			-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC \
+			-XX:+AlwaysPreTouch -XX:+UseTransparentHugePages -XX:+UseCompactObjectHeaders \
 			-XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M \
-			-XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 \
+			-XX:G1ReservePercent=20 -XX:G1MixedGCCountTarget=4 \
 			-XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 \
 			-XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 \
 			-XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 \
-			-Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true \
+			'-Xlog:gc*:file=gc.log:time,uptime:filecount=5,filesize=10M' \
 			-jar purpur.jar --nogui --world-container "$MC_DATA_DIR" 0<> .console
 		;;
 	velocity)
 		# geyser needs libcrypto, guix has no system one
 		export LD_LIBRARY_PATH="$MC_OPENSSL_LIB"
 		exec java -Xms512M -Xmx512M \
-			-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions \
-			-XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch -XX:MaxInlineLevel=15 \
+			-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+AlwaysPreTouch -XX:+UseCompactObjectHeaders \
 			-jar velocity.jar 0<> .console
 		;;
 esac

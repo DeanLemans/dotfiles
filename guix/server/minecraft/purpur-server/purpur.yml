@@ -36,15 +36,7 @@ world-settings:
         ridable: true
       bee:
         ridable: true
-      blaze:
-        ridable: true
-      bogged:
-        ridable: true
-      breeze:
-        ridable: true
       cat:
-        ridable: true
-      cave_spider:
         ridable: true
       chicken:
         ridable: true
@@ -54,49 +46,21 @@ world-settings:
         ridable: true
       cow:
         ridable: true
-      creaking:
-        ridable: true
-      creeper:
-        ridable: true
       dolphin:
         ridable: true
-      drowned:
-        ridable: true
-      elder_guardian:
-        ridable: true
-      ender_dragon:
-        ridable: true
       enderman:
-        ridable: true
-      endermite:
-        ridable: true
-      evoker:
         ridable: true
       fox:
         ridable: true
       frog:
         ridable: true
-      ghast:
-        ridable: true
-      giant:
-        ridable: true
       glow_squid:
         ridable: true
       goat:
         ridable: true
-      guardian:
-        ridable: true
-      hoglin:
-        ridable: true
-      husk:
-        ridable: true
-      illusioner:
-        ridable: true
       iron_golem:
         ridable: true
       llama:
-        ridable: true
-      magma_cube:
         ridable: true
       mooshroom:
         ridable: true
@@ -104,19 +68,11 @@ world-settings:
         ridable: true
       panda:
         ridable: true
-      parched:
-        ridable: true
       parrot:
-        ridable: true
-      phantom:
         ridable: true
       pig:
         ridable: true
       piglin:
-        ridable: true
-      piglin_brute:
-        ridable: true
-      pillager:
         ridable: true
       polar_bear:
         ridable: true
@@ -124,31 +80,17 @@ world-settings:
         ridable: true
       rabbit:
         ridable: true
-      ravager:
-        ridable: true
       salmon:
         ridable: true
       sheep:
         ridable: true
-      shulker:
-        ridable: true
-      silverfish:
-        ridable: true
-      skeleton:
-        ridable: true
       skeleton_horse:
-        ridable: true
-      slime:
         ridable: true
       snow_golem:
         ridable: true
       sniffer:
         ridable: true
       squid:
-        ridable: true
-      spider:
-        ridable: true
-      stray:
         ridable: true
       strider:
         ridable: true
@@ -162,31 +104,9 @@ world-settings:
         ridable: true
       turtle:
         ridable: true
-      vex:
-        ridable: true
-      villager:
-        ridable: true
-      vindicator:
-        ridable: true
-      wandering_trader:
-        ridable: true
-      warden:
-        ridable: true
-      witch:
-        ridable: true
-      wither:
-        ridable: true
-      wither_skeleton:
-        ridable: true
       wolf:
         ridable: true
-      zoglin:
-        ridable: true
-      zombie:
-        ridable: true
       zombie_horse:
-        ridable: true
-      zombie_villager:
         ridable: true
       zombified_piglin:
         ridable: true

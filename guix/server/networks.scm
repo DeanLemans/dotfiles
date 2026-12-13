@@ -139,7 +139,7 @@
              #:auto-start? #f
              #:prepare #~(unless (file-exists? "/var/lib/lokinet")
                            (mkdir "/var/lib/lokinet" #o700)))
-     ;; web page only on 127.0.0.1 (the first account made there is the admin):
+     ;; off for now (ram). web page only on 127.0.0.1 (the first account made there is the admin):
      ;; ssh -L 12345:127.0.0.1:12345, then http://127.0.0.1:12345
      (daemon '(ssb) "secure scuttlebutt (tilde friends)."
              (list (file-append tildefriends "/bin/tildefriends") "run"
@@ -149,8 +149,10 @@
                                        ",broadcast=false,discovery=false"))
              #:user "tildefriends" #:directory "/var/lib/tildefriends"
              #:environment '("HOME=/var/lib/tildefriends")
-             #:prepare (own-directory "tildefriends"))
-     ;; the binary is put there by apply.sh
+             #:prepare (own-directory "tildefriends")
+             #:auto-start? #f)
+     ;; off for now (ram). the binary is put there by apply.sh
      (daemon '(nostr) "nostr relay (nostr-rs-relay)."
              (list "/var/lib/nostr-bin/nostr-rs-relay" "--config" nostr.toml "--db" "/var/lib/nostr")
-             #:user "nostr" #:directory "/var/lib/nostr" #:prepare (own-directory "nostr"))))))
+             #:user "nostr" #:directory "/var/lib/nostr" #:prepare (own-directory "nostr")
+             #:auto-start? #f)))))

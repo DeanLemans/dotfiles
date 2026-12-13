@@ -1,0 +1,8 @@
+Version: 6
+ResourcePack:
+  CustomResourcePack:
+    Enabled: true
+    Url: "@RESOURCE_PACK_URL@"
+    Sha1: "@RESOURCE_PACK_SHA1@"
+HideCommands:
+  Enabled: false
