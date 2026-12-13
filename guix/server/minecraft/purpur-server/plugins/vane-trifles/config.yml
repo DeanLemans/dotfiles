@@ -5,3 +5,5 @@ Storage:
 FastWalking:
   SpeedLevel: 1
   Duration: 1000
+RecipeUnlock:
+  Enabled: false
