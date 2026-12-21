@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"B": "minecraft:book",
+		"D": "minecraft:diamond",
+		"#": "minecraft:obsidian"
+	},
+	"pattern": [
+		" B ",
+		"D#D",
+		"###"
+	],
+	"result": {
+		"id": "minecraft:enchanting_table"
+	}
+}

@@ -1,0 +1,12 @@
+# small server settings, runs on every start
+
+# gamerules are per dimension. matcha sets its own once, only where the first player was
+execute in minecraft:overworld run gamerule keep_inventory true
+execute in minecraft:the_nether run gamerule keep_inventory false
+execute in minecraft:the_end run gamerule keep_inventory false
+
+# border is per dimension world data, no config for it. nether + end stay default (none)
+execute in minecraft:overworld run worldborder set 60000
+
+# heart floor: matcha sets $Hard to 6 in its own load + pack load order isnt fixed ∴ 1 tick after all loads
+schedule function welcome:hearts_floor 1t

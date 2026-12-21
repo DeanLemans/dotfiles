@@ -29,3 +29,11 @@ done
 sleep 1
 cat "$status"
 case $(cat "$status") in ok*) ;; *) exit 1 ;; esac
+
+# minecraft isnt restarted by the apply, its files load on the next start. /etc copy = the just applied one
+kill "$follower"
+trap - EXIT
+[ -t 0 ] && [ "$(/bin/sh /etc/minecraft/mc state purpur)" = running ] || exit 0
+printf 'restart minecraft? kicks everyone [y/N] '
+read -r answer
+case $answer in y | Y) /bin/sh /etc/minecraft/mc restart ;; esac

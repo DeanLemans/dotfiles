@@ -131,6 +131,7 @@ usage: mc <command>
   stop                stop velocity + purpur (saves the world)
   restart             stop + start, loads the files of the last apply
   status              whats running, plugins, datapacks + if they are up to date
+  state <server>      running, starting, stopping, failing or stopped
   cmd <server> <command...>   run a console command, e.g. mc cmd purpur list
   console <server>    its log + type commands (ctrl+c leaves, the server keeps running)
   log <server>        follow its log file
@@ -152,6 +153,10 @@ case ${1:-} in
 		;;
 	status)
 		print_status
+		;;
+	state)
+		server_dir "${2:-}" > /dev/null
+		server_state "$2"
 		;;
 	cmd)
 		[ $# -ge 3 ] || {
