@@ -2,7 +2,7 @@
 # guix/server/minecraft/world/datapacks: the server only logs a broken reference ∴ checked here
 packs=guix/server/minecraft/world/datapacks
 # namespaces of other packs (the zips) + vanilla, the server pack overrides some of their files
-others='matcha minecraft'
+others='afk_announcer matcha minecraft'
 
 # ns:path of what a pack has: kind = function (.mcfunction) or advancement (.json)
 defined() { # pack kind extension
