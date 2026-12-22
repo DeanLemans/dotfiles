@@ -15,3 +15,6 @@ execute in minecraft:overworld run worldborder set 60000
 
 # heart floor: matcha sets $Hard to 6 in its own load + pack load order isnt fixed ∴ 1 tick after all loads
 schedule function server:hearts_floor 1t
+
+# for the welcome:rejoin advancement, already there = error, changes nothing
+scoreboard objectives add left_game minecraft.custom:minecraft.leave_game
