@@ -7,7 +7,9 @@ oneTimeSetUp() {
 	printf '#!/bin/sh\ncat "%s/log"\n' "$SHUNIT_TMPDIR" > "$bin/tail"
 	printf '#!/bin/sh\necho "$*" >> "%s/console"\n' "$SHUNIT_TMPDIR" > "$bin/mc"
 	chmod +x "$bin/tail" "$bin/mc"
-	sed '/^\. \/etc\/minecraft\/env$/d; s|sh /etc/minecraft/mc |mc |' guix/server/mc-watch.sh > "$SHUNIT_TMPDIR/mc-watch.sh"
+	printf 'written 2026-12-22 12:00:00, every 10 min\nlast backup: 2026-12-22 03:00\n' > "$SHUNIT_TMPDIR/server-status.txt"
+	sed "/^\. \/etc\/minecraft\/env$/d; s|sh /etc/minecraft/mc |mc |; s|/run/server-status.txt|$SHUNIT_TMPDIR/server-status.txt|" \
+		guix/server/mc-watch.sh > "$SHUNIT_TMPDIR/mc-watch.sh"
 }
 
 # the console lines the watcher types for these log lines

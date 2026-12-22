@@ -4,8 +4,8 @@ set -eu
 . /etc/minecraft/env
 server=${1:-}
 case $server in
-	purpur) cd "$MC_DATA_DIR/purpur-server" ;;
-	velocity) cd "$MC_DATA_DIR/velocity" ;;
+	purpur) cd "$PURPUR_DIR" ;;
+	velocity) cd "$VELOCITY_DIR" ;;
 	*)
 		echo "usage: mc-run.sh purpur|velocity" >&2
 		exit 1

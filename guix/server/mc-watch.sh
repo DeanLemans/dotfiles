@@ -20,16 +20,13 @@ status_lines() {
 		sed 's/^ *//; s/  */ /g'
 }
 
+# server-status writes the line, up to 10 min old like !status
 backup_line() {
-	if made=$(date -r /var/backups/last-success '+%F %R' 2> /dev/null); then
-		echo "last backup: $made"
-	else
-		echo "last backup: never"
-	fi
+	grep '^last backup:' /run/server-status.txt 2> /dev/null || echo "no status yet, its written every 10 min"
 }
 
 # -F: follows a new latest.log. -n 0: old chat stays unanswered
-tail -n 0 -F "$MC_DATA_DIR/purpur-server/logs/latest.log" |
+tail -n 0 -F "$PURPUR_DIR/logs/latest.log" |
 	sed -u -n 's/^\[[0-9:]*\] \[Async Chat Thread - #[0-9]*\/INFO\]: \(\[Not Secure\] \)\{0,1\}<\(\.\{0,1\}[A-Za-z0-9_]\{1,16\}\)> !\([a-z]*\)$/\2 \3/p' |
 	while read -r player command; do
 		case $command in

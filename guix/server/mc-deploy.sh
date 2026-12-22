@@ -5,7 +5,8 @@ set -eu
 . /etc/minecraft/env
 cd "$MC_DATA_DIR"
 
-case ${1:-} in
+server=${1:-}
+case $server in
 	purpur)
 		mine() { case $1 in purpur-server/* | world/* | datapacks-available/*) return 0 ;; *) return 1 ;; esac }
 		set -- purpur-server/plugins/*.jar world/datapacks/*.zip datapacks-available/*.zip
@@ -118,3 +119,13 @@ for file in "$@"; do
 	rm -f -- "$file"
 	echo "removed $file, not in minecraft-files.txt"
 done
+
+# own datapacks (folders, the zips are depth 1) = the repo: files + packs it dropped go
+if [ "$server" = purpur ] && [ -d world/datapacks ]; then
+	find world/datapacks -mindepth 2 -type f | while IFS= read -r file; do
+		grep -qxF -- "./$file" "$work/configs" && continue
+		rm -f -- "$file"
+		echo "removed $file, not in the repo"
+	done
+	find world/datapacks -mindepth 1 -type d -empty -delete
+fi

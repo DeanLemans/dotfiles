@@ -96,6 +96,7 @@
   (list "HOME=/home/minecraft" "USER=minecraft" "LOGNAME=minecraft"
         #~(string-append "SHELL=" #$%sh)
         "PURPUR_RAM=4096M" "MC_DATA_DIR=/srv/minecraft"
+        "PURPUR_DIR=/srv/minecraft/purpur-server" "VELOCITY_DIR=/srv/minecraft/velocity"
         (string-append "MC_SHEPHERD_SOCKET=" %socket)
         "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")

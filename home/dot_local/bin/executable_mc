@@ -8,9 +8,6 @@ fi
 . /etc/minecraft/env
 cd "$HOME"
 
-PURPUR_DIR=$MC_DATA_DIR/purpur-server
-VELOCITY_DIR=$MC_DATA_DIR/velocity
-
 herd() {
 	command herd -s "$MC_SHEPHERD_SOCKET" "$@"
 }
