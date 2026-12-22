@@ -193,4 +193,6 @@ done < "$work/lines"
 
 if [ "$mode" = update ]; then
 	cat "$work/new" > "$manifest"
+	# the server pack has parts made from the zips
+	[ ! -d "${manifest%/*}/minecraft/world/datapacks/server" ] || sh "${0%/*}/mc-server-pack.sh" "$manifest"
 fi

@@ -2,6 +2,7 @@
 	"replace": true,
 	"values": [
 		"#minecraft:non_treasure",
+		"mace_protection:mace_protection",
 		"matcha:adamant_armour",
 		"matcha:adamant_tool",
 		"matcha:adamant_weapon",
@@ -36,6 +37,7 @@
 		"matcha:warding_3",
 		"matcha:warding_4",
 		"matcha:zephyr",
+		"swift_flight:swift_flight",
 		"vane_enchantments:angel",
 		"vane_enchantments:grappling_hook",
 		"vane_enchantments:hell_bent",

@@ -1,0 +1,174 @@
+{
+	"type": "minecraft:entity",
+	"pools": [
+		{
+			"rolls": 1,
+			"bonus_rolls": 0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:arrow",
+					"modifier": {
+						"type": "minecraft:sequence",
+						"functions": [
+							{
+								"type": "minecraft:set_count",
+								"count": {
+									"type": "minecraft:uniform",
+									"min": 0,
+									"max": 2
+								},
+								"add": false
+							},
+							{
+								"type": "minecraft:enchanted_count_increase",
+								"enchantment": "minecraft:looting",
+								"count": {
+									"type": "minecraft:uniform",
+									"min": 0,
+									"max": 1
+								}
+							}
+						]
+					}
+				}
+			],
+			"condition": {
+				"type": "minecraft:all_of",
+				"terms": [
+					{
+						"type": "minecraft:entity_properties",
+						"entity": "this",
+						"predicate": {
+							"entity_tags": {
+								"none_of": [
+									"NoDrops"
+								]
+							}
+						}
+					},
+					{
+						"type": "minecraft:killed_by_player"
+					}
+				]
+			}
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:bone",
+					"modifier": {
+						"type": "minecraft:sequence",
+						"functions": [
+							{
+								"type": "minecraft:set_count",
+								"count": {
+									"type": "minecraft:uniform",
+									"min": 0,
+									"max": 2
+								},
+								"add": false
+							},
+							{
+								"type": "minecraft:enchanted_count_increase",
+								"enchantment": "minecraft:looting",
+								"count": {
+									"type": "minecraft:uniform",
+									"min": 0,
+									"max": 1
+								}
+							}
+						]
+					}
+				}
+			],
+			"condition": {
+				"type": "minecraft:all_of",
+				"terms": [
+					{
+						"type": "minecraft:entity_properties",
+						"entity": "this",
+						"predicate": {
+							"entity_tags": {
+								"none_of": [
+									"NoDrops"
+								]
+							}
+						}
+					},
+					{
+						"type": "minecraft:killed_by_player"
+					}
+				]
+			}
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:glowstone_dust",
+					"weight": 10,
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 0,
+							"max": 1
+						}
+					}
+				}
+			],
+			"condition": {
+				"type": "minecraft:all_of",
+				"terms": [
+					{
+						"type": "minecraft:entity_properties",
+						"entity": "this",
+						"predicate": {
+							"entity_tags": {
+								"none_of": [
+									"NoDrops"
+								]
+							}
+						}
+					},
+					{
+						"type": "minecraft:killed_by_player"
+					}
+				]
+			}
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "mob_heads:entities/skeleton"
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "mobs_drop_spawn_eggs:entities/skeleton"
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "name_tag_drops:name_tag"
+				}
+			]
+		}
+	],
+	"random_sequence": "minecraft:entities/skeleton"
+}

@@ -39,8 +39,8 @@
          (append-map (match-lambda ((path download) (list download " " path "\n")))
                      %downloads)))
 
-;; matcha + vane as one pack: vane sends its pack w/ replace ∴ the client keeps only one. only
-;; pack.mcmeta + pack.png are in both, matcha's win. smolnet.sh serves it on the status port
+;; vane + totem-shield + matcha as one pack: vane sends its pack w/ replace ∴ the client keeps only one.
+;; only pack.mcmeta + pack.png are in more than one, matcha's win. smolnet.sh serves it on the status port
 (define %resource-pack
   (let ((download (lambda (path) (second (assoc path %downloads)))))
     (computed-file
@@ -51,6 +51,7 @@
            (let ((unzip #$(file-append (specification->package "unzip") "/bin/unzip")))
              (mkdir "pack")
              (invoke unzip "-q" #$(download "resourcepack/vane.zip") "-d" "pack")
+             (invoke unzip "-q" "-o" #$(download "resourcepack/totem-shield.zip") "-d" "pack")
              (invoke unzip "-q" "-o" #$(download "resourcepack/matcha.zip") "-d" "pack")
              (mkdir #$output)
              (with-directory-excursion "pack"

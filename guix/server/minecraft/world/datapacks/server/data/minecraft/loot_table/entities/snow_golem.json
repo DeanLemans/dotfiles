@@ -1,0 +1,61 @@
+{
+	"type": "minecraft:entity",
+	"pools": [
+		{
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"modifier": {
+						"type": "minecraft:sequence",
+						"functions": [
+							{
+								"type": "minecraft:set_components",
+								"components": {
+									"minecraft:max_stack_size": 64
+								}
+							},
+							{
+								"count": {
+									"type": "minecraft:uniform",
+									"max": 15.0,
+									"min": 0.0
+								},
+								"type": "minecraft:set_count"
+							}
+						]
+					},
+					"name": "minecraft:snowball"
+				}
+			],
+			"rolls": 1
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "mob_heads:entities/snow_golem"
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "mobs_drop_spawn_eggs:entities/snow_golem"
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "name_tag_drops:name_tag"
+				}
+			]
+		}
+	],
+	"random_sequence": "minecraft:entities/snow_golem"
+}

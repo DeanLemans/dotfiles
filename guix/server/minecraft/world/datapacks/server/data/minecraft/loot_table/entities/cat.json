@@ -1,0 +1,115 @@
+{
+	"type": "minecraft:entity",
+	"pools": [
+		{
+			"rolls": 1,
+			"bonus_rolls": 0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:string",
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 0,
+							"max": 2
+						},
+						"add": false
+					}
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:rabbit",
+					"modifier": {
+						"type": "minecraft:sequence",
+						"functions": [
+							{
+								"type": "minecraft:set_count",
+								"count": 1,
+								"add": false
+							},
+							{
+								"type": "minecraft:furnace_smelt",
+								"condition": {
+									"type": "minecraft:any_of",
+									"terms": [
+										{
+											"type": "minecraft:entity_properties",
+											"entity": "this",
+											"predicate": {
+												"flags": {
+													"is_on_fire": true
+												}
+											}
+										},
+										{
+											"type": "minecraft:entity_properties",
+											"entity": "direct_attacker",
+											"predicate": {
+												"equipment": {
+													"mainhand": {
+														"predicates": {
+															"minecraft:enchantments": [
+																{
+																	"enchantments": "#minecraft:smelts_loot"
+																}
+															]
+														}
+													}
+												}
+											}
+										}
+									]
+								}
+							},
+							{
+								"type": "minecraft:enchanted_count_increase",
+								"enchantment": "minecraft:looting",
+								"count": {
+									"type": "minecraft:uniform",
+									"min": 0,
+									"max": 1
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "mob_heads:entities/cat"
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "mobs_drop_spawn_eggs:entities/cat"
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:loot_table",
+					"value": "name_tag_drops:name_tag"
+				}
+			]
+		}
+	],
+	"random_sequence": "minecraft:entities/cat"
+}

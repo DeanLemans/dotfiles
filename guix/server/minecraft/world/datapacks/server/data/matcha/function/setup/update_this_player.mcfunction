@@ -12,3 +12,5 @@ function matcha:mechanics/xp_handling/give_levels
 
 # As only players with a version number below the current version are made to run this function, we can set player's version number to current version
 scoreboard players operation @s version_number = current_version version_number
+
+# Announce that a player has been updated

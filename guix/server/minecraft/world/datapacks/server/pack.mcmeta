@@ -1,7 +1,7 @@
 {
 	"pack": {
-		"description": "server tweaks: settings, hearts floor, matcha overrides, welcome message",
+		"description": "server tweaks: settings, hearts floor, matcha overrides + loot merged w/ 5555ff-lib, welcome message",
 		"min_format": 82.0,
-		"max_format": 107.1
+		"max_format": 121
 	}
 }

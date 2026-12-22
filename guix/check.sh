@@ -1,13 +1,13 @@
 #!/bin/sh
 # quick checks before a commit / reconfigure: every .scm reads, every script passes sh -n,
-# lint (shellcheck) + format (shfmt), then tests/. needs: shellcheck shfmt shunit2 jq yq
+# lint (shellcheck) + format (shfmt), then tests/. needs: shellcheck shfmt shunit2 jq yq bsdtar
 # `guix/check.sh server` also evaluates the config on the server (dry run, installs nothing,
 # a few minutes): catches what the quick checks cant
 set -eu
 # POSIX.1-2024: a template that fails to render fails the check
 set -o pipefail
 cd "$(dirname "$0")/.."
-for tool in shellcheck shfmt shunit2 jq yq; do
+for tool in shellcheck shfmt shunit2 jq yq bsdtar; do
 	command -v "$tool" > /dev/null || {
 		echo "check: no $tool installed" >&2
 		exit 1
