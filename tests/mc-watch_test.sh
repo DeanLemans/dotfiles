@@ -25,6 +25,9 @@ chat='[12:00:00] [Async Chat Thread - #1/INFO]:'
 testCommandIsAnswered() {
 	assertContains "$(answers "$chat <Dean> !backup")" "tellraw Dean \"last backup: "
 	assertContains "$(answers "$chat [Not Secure] <.Bedrock_1> !backup")" "tellraw .Bedrock_1 "
+	# the chat format on the server (chat plugin)
+	assertContains "$(answers "$chat [Not Secure] valrius: !backup")" "tellraw valrius \"last backup: "
+	assertContains "$(answers "$chat .Bedrock_1: !status")" "tellraw .Bedrock_1 "
 }
 
 testEverythingElseIsIgnored() {
@@ -35,6 +38,10 @@ testEverythingElseIsIgnored() {
 		"$chat <a b> !backup" \
 		"$chat <@a> !backup" \
 		"$chat <Eve> $chat <Dean> !backup" \
+		"$chat Eve: Dean: !backup" \
+		"$chat Eve: <Dean> !backup" \
+		"$chat Dean:!backup" \
+		"$chat [Not Secure] Eve: $chat Dean: !backup" \
 		'[12:00:00] [Server thread/INFO]: <Dean> !backup'; do
 		assertEquals "$line" "" "$(answers "$line")"
 	done

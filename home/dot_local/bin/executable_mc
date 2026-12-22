@@ -65,11 +65,12 @@ print_link() {
 	printf '      %s%s%s\n' "$dim" "$1" "$plain"
 }
 
-# joined - left. only the server thread writes these, chat cant fake them. count only: status page is public
+# logged in - lost connection: vanilla lines, plugins replace "joined the game" (vane-admin). only the
+# server thread writes these, chat cant fake them. count only: status page is public
 players_online() {
-	joined=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16}( \(formerly known as [^)]*\))? joined the game$' \
+	joined=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16}\[/[^]]*\] logged in with entity id ' \
 		"$PURPUR_DIR/logs/latest.log" || :)
-	left=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16} left the game$' \
+	left=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16} lost connection: ' \
 		"$PURPUR_DIR/logs/latest.log" || :)
 	echo $((joined - left))
 }

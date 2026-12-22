@@ -20,17 +20,14 @@ status_lines() {
 		sed 's/^ *//; s/  */ /g'
 }
 
-# server-status writes the line, up to 10 min old like !status
-backup_line() {
-	grep '^last backup:' /run/server-status.txt 2> /dev/null || echo "no status yet, its written every 10 min"
-}
-
-# -F: follows a new latest.log. -n 0: old chat stays unanswered
+# -F: follows a new latest.log. -n 0: old chat stays unanswered. vanilla chat is <name> msg, a chat
+# plugin makes it name: msg
 tail -n 0 -F "$PURPUR_DIR/logs/latest.log" |
-	sed -u -n 's/^\[[0-9:]*\] \[Async Chat Thread - #[0-9]*\/INFO\]: \(\[Not Secure\] \)\{0,1\}<\(\.\{0,1\}[A-Za-z0-9_]\{1,16\}\)> !\([a-z]*\)$/\2 \3/p' |
+	sed -u -n -E 's/^\[[0-9:]*\] \[Async Chat Thread - #[0-9]*\/INFO\]: (\[Not Secure\] )?(<(\.?[A-Za-z0-9_]{1,16})> |(\.?[A-Za-z0-9_]{1,16}): )!([a-z]*)$/\3\4 \5/p' |
 	while read -r player command; do
 		case $command in
 			status) status_lines | reply "$player" ;;
-			backup) backup_line | reply "$player" ;;
+			# server-status writes the line
+			backup) status_lines | grep -E '^(last backup|no status yet)' | reply "$player" ;;
 		esac
 	done
