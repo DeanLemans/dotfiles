@@ -1,0 +1,39 @@
+{
+	"max_level": 1,
+	"description": {
+		"translate": "enchantment.kleispack.shakudo_armour",
+		"color": "#e85e8f"
+	},
+	"supported_items": "#matcha:enchantable/shakudo_armour",
+	"exclusive_set": "#matcha:exclusive_set/intrinsic_armor",
+	"slots": [
+		"armor"
+	],
+	"effects": {
+		"minecraft:tick": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "minecraft:player"
+					}
+				},
+				"effect": {
+					"type": "minecraft:run_function",
+					"function": "matcha:enchantment_effects/shakudo_effects/regeneration/add_1_power"
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 15,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 1,
+		"per_level_above_first": 0
+	},
+	"anvil_cost": 0,
+	"weight": 1
+}

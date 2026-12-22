@@ -5,6 +5,11 @@ execute in minecraft:overworld run gamerule keep_inventory true
 execute in minecraft:the_nether run gamerule keep_inventory false
 execute in minecraft:the_end run gamerule keep_inventory false
 
+# difficulty is per dimension too, paper only uses the one in server.properties for new worlds
+execute in minecraft:overworld run difficulty easy
+execute in minecraft:the_nether run difficulty easy
+execute in minecraft:the_end run difficulty easy
+
 # border is per dimension world data, no config for it. nether + end stay default (none)
 execute in minecraft:overworld run worldborder set 60000
 

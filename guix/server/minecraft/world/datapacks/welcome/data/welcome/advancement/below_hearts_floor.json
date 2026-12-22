@@ -1,0 +1,11 @@
+{
+	"criteria": {
+		"below": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": { "type": "minecraft:entity_scores", "entity": "this", "scores": { "Hearts": { "max": 15 } } }
+			}
+		}
+	},
+	"rewards": { "function": "welcome:raise_hearts" }
+}

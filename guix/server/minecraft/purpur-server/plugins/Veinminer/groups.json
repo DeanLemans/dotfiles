@@ -1,0 +1,7 @@
+[
+	{
+		"name": "Trees",
+		"blocks": ["#minecraft:overworld_natural_logs"],
+		"tools": ["#minecraft:axes"]
+	}
+]
