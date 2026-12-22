@@ -1,6 +1,7 @@
 #!/bin/sh
 # guix/server/mc-server-pack.sh: server pack parts made from the zips (merged loot, enchanting table,
-# max_cost fixes, matcha setup w/o dev messages). zips from file:// urls, made w/ bsdtar
+# max_cost fixes, matcha setup w/o dev messages, merged mob-heads-powers files, packs replacing the same
+# file). zips from file:// urls, made w/ bsdtar
 oneTimeSetUp() {
 	repo=$SHUNIT_TMPDIR/repo
 	pack=$repo/minecraft/world/datapacks/server
@@ -9,6 +10,7 @@ oneTimeSetUp() {
 	lib=$SHUNIT_TMPDIR/lib
 	other=$SHUNIT_TMPDIR/other
 	vane=$SHUNIT_TMPDIR/vane
+	heads=$SHUNIT_TMPDIR/heads
 
 	file "$matcha" data/minecraft/loot_table/entities/zombie.json '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:rabbit_hide"}]}]}'
 	file "$matcha" data/minecraft/loot_table/entities/pig.json '{"pools": []}'
@@ -16,6 +18,8 @@ oneTimeSetUp() {
 	file "$matcha" data/matcha/enchantment/fine.json '{"max_cost": {"base": 30}}'
 	file "$matcha" data/minecraft/enchantment/sharpness.json '{"max_cost": {"base": 1}}'
 	file "$matcha" data/matcha/tags/enchantment/exclusive_set/low.json '{"values": []}'
+	file "$matcha" data/minecraft/enchantment/frost_walker.json '{"anvil_cost": 1, "effects": {"minecraft:location_changed": [{"effect": "ice"}]}}'
+	file "$matcha" data/minecraft/loot_table/gameplay/piglin_bartering.json '{"type": "minecraft:barter", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:gold_nugget"}]}]}'
 	mkdir -p "$matcha/data/matcha/function/setup"
 	printf '# load\r\nfunction matcha:start\r\ntellraw @a "now loaded"\r\n' > "$matcha/data/matcha/function/setup/load.mcfunction"
 	printf 'function matcha:update\ntellraw @a "player updated"\n' > "$matcha/data/matcha/function/setup/update_this_player.mcfunction"
@@ -33,7 +37,19 @@ oneTimeSetUp() {
 		{"directory": "overlay-129", "min_format": 129, "max_format": [129, 0]}]}}'
 
 	file "$other" data/other/enchantment/zap.json '{"max_cost": {"base": 20}}'
+	# fills a lib placeholder: in both, fine
+	file "$lib" data/other/loot_table/drop.json '{"pools": []}'
+	file "$other" data/other/loot_table/drop.json '{"pools": [{"rolls": 1, "entries": []}]}'
 	file "$other" pack.mcmeta '{"pack": {"min_format": 121, "max_format": 121}}'
+
+	file "$heads" data/minecraft/enchantment/frost_walker.json '{"anvil_cost": 4, "effects": {"minecraft:location_changed": [{"effect": "ice"},
+		{"effect": "moss", "requirements": {"slots": {"armor.head": {"items": "minecraft:player_head"}}}}]}}'
+	tagged='{"type": "minecraft:entity_properties", "entity": "this", "predicate": {"type": "minecraft:piglin"}}'
+	file "$heads" data/minecraft/loot_table/gameplay/piglin_bartering.json "{\"pools\": [
+		{\"condition\": {\"type\": \"minecraft:inverted\", \"term\": $tagged}, \"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \"minecraft:obsidian\"}]},
+		{\"condition\": $tagged, \"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \"minecraft:music_disc_13\"}]}]}"
+	file "$heads" data/mob_heads_powers/enchantment/lava_walker.json '{"max_cost": {"base": 25}}'
+	file "$heads" pack.mcmeta '{"pack": {"min_format": [121, 0], "max_format": [999, 0]}}'
 
 	file "$vane" assets/vane_enchantments/lang/en_us.json '{"vane_enchantments.EnchantmentTakeOff.Name": "Take Off",
 		"vane_enchantments.EnchantmentTakeOff.Description": "boost", "vane_enchantments.EnchantmentWings.Name": "Wings"}'
@@ -58,7 +74,7 @@ make_pack() {
 	file "$tables" old/stale.json '{}'
 	file "$pack" data/matcha/enchantment/stale.json '{}'
 	printf '%s\n' "$matcha_mcmeta" > "$matcha/pack.mcmeta"
-	for name in matcha lib other vane; do
+	for name in matcha lib other heads vane; do
 		rm -f "$SHUNIT_TMPDIR/$name.zip"
 		bsdtar -a -cf "$SHUNIT_TMPDIR/$name.zip" -C "$SHUNIT_TMPDIR/$name" .
 	done
@@ -67,6 +83,7 @@ make_pack() {
 		echo "${matcha_hash:-$(sha512sum "$SHUNIT_TMPDIR/matcha.zip" | cut -d' ' -f1)} world/datapacks/matcha-flavoured.zip file://$SHUNIT_TMPDIR/matcha.zip"
 		line lib world/datapacks/5555ff-lib.zip
 		line other world/datapacks/other.zip
+		line heads world/datapacks/mob-heads-powers.zip
 		line vane resourcepack/vane.zip
 		# not enabled / no datapack: never fetched
 		echo "$(printf x | sha512sum | cut -d' ' -f1) datapacks-available/off.zip file://$SHUNIT_TMPDIR/missing.zip"
@@ -93,7 +110,7 @@ testMergeKeepsBoth() {
 
 testEnchantingTable() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
-	# no minecraft:*, tags or enchantments of overlays that dont apply
+	# no minecraft:*, tags, enchantments of overlays that dont apply or lava_walker
 	assertEquals '{"replace":true,"values":["#minecraft:non_treasure","matcha:fine","matcha:low","other:zap","vane_enchantments:take_off","vane_enchantments:wings"]}' \
 		"$(jq -c . "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json")"
 }
@@ -103,7 +120,22 @@ testLowMaxCostFixed() {
 	assertEquals '{"min_cost":{"base":1},"max_cost":{"base":15,"per_level_above_first":1}}' \
 		"$(jq -c . "$pack/data/matcha/enchantment/low.json")"
 	assertEquals "only low gets a copy" low.json "$(ls "$pack/data/matcha/enchantment")"
-	assertFalse "minecraft enchantment copied" "[ -e '$pack/data/minecraft/enchantment' ]"
+	assertFalse "minecraft enchantment copied" "[ -e '$pack/data/minecraft/enchantment/sharpness.json' ]"
+}
+
+# matchas + the head parts
+testMobHeadsPowersMerged() {
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertEquals '[1,"ice","moss"]' "$(jq -c '[.anvil_cost] + [.effects["minecraft:location_changed"][].effect]' "$pack/data/minecraft/enchantment/frost_walker.json")"
+	assertEquals '["minecraft:barter","minecraft:inverted:minecraft:gold_nugget","minecraft:entity_properties:minecraft:music_disc_13"]' \
+		"$(jq -c '[.type] + [.pools[] | .condition.type + ":" + .entries[0].name]' "$tables/gameplay/piglin_bartering.json")"
+}
+
+testSameFileFails() {
+	file "$other" data/minecraft/loot_table/entities/pig.json '{"pools": []}'
+	assertFalse "made w/ 2 packs replacing pig" make_pack
+	assertContains "$(cat "$SHUNIT_TMPDIR/out")" "data/minecraft/loot_table/entities/pig.json: matcha-flavoured other"
+	rm "$other/data/minecraft/loot_table/entities/pig.json"
 }
 
 testSetupWithoutTellraw() {

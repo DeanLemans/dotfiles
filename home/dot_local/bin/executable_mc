@@ -23,6 +23,12 @@ server_dir() {
 	esac
 }
 
+start_servers() {
+	herd start velocity
+	# keeps running while the servers are stopped ∴ restart = the script of the last apply
+	herd restart mc-watch
+}
+
 server_state() { # server
 	status=$(herd status "$1" 2> /dev/null) || status=
 	case $status in
@@ -139,7 +145,7 @@ USAGE
 
 case ${1:-} in
 	start)
-		herd start velocity
+		start_servers
 		;;
 	stop)
 		# stops velocity first
@@ -147,7 +153,7 @@ case ${1:-} in
 		;;
 	restart)
 		herd stop purpur
-		herd start velocity
+		start_servers
 		;;
 	status)
 		print_status
