@@ -8,6 +8,7 @@
 (define daemon (load "daemon.scm"))
 (define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
+(define %quark (load "quark.scm"))
 (define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
 
 ;; key.pem + cert.pem in directory, made once
@@ -83,7 +84,7 @@ server \"*\" {
     'site-servers shepherd-root-service-type
     (list
      (daemon '(http quark) "http (quark), no tls."
-             (list (file-append (specification->package "quark") "/bin/quark")
+             (list (file-append %quark "/bin/quark")
                    "-p" (port-string 'http) "-h" "::" "-u" "nobody" "-g" "nogroup"
                    "-d" "/srv/site/http")
              #:log "quark")
