@@ -1,0 +1,48 @@
+{
+	"max_level": 1,
+	"description": {
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.haste",
+				"color": "yellow"
+			},
+			{
+				"text": " [overpowered]",
+				"color": "red"
+			}
+		]
+	},
+	"supported_items": "#minecraft:head_armor",
+	"exclusive_set": "#matcha:exclusive_set/permanent_effect",
+	"slots": [
+		"head"
+	],
+	"effects": {
+		"minecraft:tick": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "minecraft:player"
+					}
+				},
+				"effect": {
+					"type": "minecraft:run_function",
+					"function": "matcha:enchantment_effects/haste"
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 70,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 30,
+		"per_level_above_first": 5
+	},
+	"anvil_cost": 8,
+	"weight": 1
+}

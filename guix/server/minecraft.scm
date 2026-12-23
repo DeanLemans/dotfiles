@@ -32,11 +32,47 @@
                                 entries)))
                    (_ (error "bad line in minecraft-files.txt:" line))))))))))
 
+;; jdk output = the one w/ javac + jar
+(define (jdk tool)
+  #~(string-append #$(gexp-input (specification->package "openjdk@25") "jdk") "/bin/" #$tool))
+
+;; no config/datapack for it, see patch-jar.java
+(define (patched-jar path download)
+  (computed-file (basename path)
+                 (with-imported-modules '((guix build utils))
+                   #~(begin
+                       (use-modules (guix build utils))
+                       (invoke #$(jdk "java") #$(local-file "patch-jar.java") #$download #$output)))))
+
+;; tries the backup name when the resource pack doesnt download
+(define %pack-fallback
+  (computed-file "pack-fallback.jar"
+                 (with-imported-modules '((guix build utils))
+                   #~(begin
+                       (use-modules (guix build utils))
+                       (let ((source #$(local-file "pack-fallback" "pack-fallback" #:recursive? #t)))
+                         (invoke #$(jdk "javac") "-proc:none" "-d" "classes"
+                                 "-cp" #$(second (assoc "velocity/velocity.jar" %downloads))
+                                 (string-append source "/PackFallback.java"))
+                         (invoke #$(jdk "jar") "--create" "--file" #$output "--date=1980-01-01T00:00:02Z"
+                                 "-C" "classes" "." "-C" source "velocity-plugin.json"))))))
+
+(define %deployed
+  (cons (list "velocity/plugins/pack-fallback.jar" %pack-fallback)
+        (map (match-lambda
+               ((path download)
+                (list path
+                      (if (member path '("purpur-server/plugins/Veinminer.jar"
+                                         "purpur-server/plugins/vane-enchantments.jar"))
+                          (patched-jar path download)
+                          download))))
+             %downloads)))
+
 ;; also keeps downloads from guix gc
 (define %download-lines
   (apply mixed-text-file "minecraft-downloads"
          (append-map (match-lambda ((path download) (list download " " path "\n")))
-                     %downloads)))
+                     %deployed)))
 
 ;; vane sends pack w/ replace ∴ client keeps only 1 ∴ all merged. on same files matcha wins. served by smolnet.sh
 (define %resource-pack
@@ -50,11 +86,25 @@
              (mkdir "pack")
              (invoke unzip "-q" #$(download "resourcepack/vane.zip") "-d" "pack")
              (invoke unzip "-q" "-o" #$(download "resourcepack/totem-shield.zip") "-d" "pack")
-             (invoke unzip "-q" "-o" #$(download "resourcepack/matcha.zip") "-d" "pack")
+             ;; matcha hides xp ∵ it gives everyone 10000 levels, here levels count ∴ orbs, bar + texts back to vanilla
+             (invoke unzip "-q" "-o" #$(download "resourcepack/matcha.zip") "-d" "pack"
+                     "-x" "assets/minecraft/textures/entity/experience/experience_orb.png"
+                     "assets/minecraft/textures/gui/sprites/hud/experience_bar_progress.png")
+             (apply invoke #$(file-append (specification->package "sed") "/bin/sed") "-i"
+                    "-e" "s/\\(\"gui.experience.level\": *\\)\"\"/\\1\"%s\"/"
+                    "-e" "s/\\(\"container.repair.cost\": *\\)\"\"/\\1\"Enchantment Cost: %1$s\"/"
+                    (find-files "pack/assets/minecraft/lang"))
+             ;; [overpowered]/[strong] behind vanes names, made by mc-server-pack.sh
+             (apply invoke #$(file-append (specification->package "sed") "/bin/sed") "-i"
+                    "-f" #$(local-file "vane-names.sed")
+                    (find-files "pack/assets/vane_enchantments/lang"))
              (mkdir #$output)
+             ;; fixed dates + order ∴ same content = same sha1, copy on mc-packs.net stays valid
              (with-directory-excursion "pack"
-               (invoke #$(file-append (specification->package "zip") "/bin/zip")
-                       "-q" "-X" "-r" (string-append #$output "/resourcepack.zip") "."))
+               (let ((files (find-files ".")))
+                 (for-each (lambda (file) (utime file 316224000 316224000)) files)
+                 (apply invoke #$(file-append (specification->package "zip") "/bin/zip")
+                        "-q" "-X" (string-append #$output "/resourcepack.zip") files)))
              (let* ((pipe (open-pipe* OPEN_READ #$(file-append (specification->package "coreutils") "/bin/sha1sum")
                                       (string-append #$output "/resourcepack.zip")))
                     (sum (car (string-split (read-line pipe) #\space))))
@@ -157,6 +207,10 @@
                     "/home/minecraft/.local/run" "/home/minecraft/.local/run/shepherd" "/home/minecraft/.local/state")
                   '(#o750 #o750 #o700 #o700 #o700 #o700)))))
 
+;; vane sends the first, pack-fallback has all
+(define (resource-pack-url name)
+  (format #f "http://~a:~a/resourcepack.zip" name (first (assq-ref (load "protocols.scm") 'status))))
+
 ;; diod: no auth, unencrypted ∴ nftables only lets main pc in
 (lambda (shared)
   (list (simple-service 'minecraft-scripts etc-service-type
@@ -177,9 +231,9 @@
                                              (list (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
                                                    (cons "@PURPUR_PORT@" (shared "purpurPort"))
                                                    (cons "@BEDROCK_PORT@" (shared "bedrockPort"))
-                                                   (cons "@RESOURCE_PACK_URL@"
-                                                         (format #f "http://~a:~a/resourcepack.zip" (shared "publicName")
-                                                                 (first (assq-ref (load "protocols.scm") 'status))))
+                                                   (cons "@RESOURCE_PACK_URL@" (resource-pack-url (shared "publicName")))
+                                                   (cons "@RESOURCE_PACK_URL_BACKUP@"
+                                                         (resource-pack-url (shared "publicNameBackup")))
                                                    (cons "@RESOURCE_PACK_SHA1@"
                                                          #~(call-with-input-file #$(file-append %resource-pack "/sha1")
                                                              get-string-all))))))))))

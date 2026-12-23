@@ -1,0 +1,18 @@
+{
+	"criteria": {
+		"item": {
+			"trigger": "minecraft:enchanted_item",
+			"conditions": {
+				"item": { "predicates": { "minecraft:enchantments": [{ "enchantments": "#server:strong" }] } }
+			}
+		},
+		"book": {
+			"trigger": "minecraft:enchanted_item",
+			"conditions": {
+				"item": { "predicates": { "minecraft:stored_enchantments": [{ "enchantments": "#server:strong" }] } }
+			}
+		}
+	},
+	"requirements": [["item", "book"]],
+	"rewards": { "function": "server:strong_enchant" }
+}

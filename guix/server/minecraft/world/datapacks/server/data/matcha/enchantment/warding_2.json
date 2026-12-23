@@ -1,0 +1,40 @@
+{
+	"max_level": 1,
+	"description": {
+		"translate": "enchantment.kleispack.warding_2",
+		"color": "yellow"
+	},
+	"supported_items": "#matcha:enchantable/warding",
+	"exclusive_set": "#matcha:exclusive_set/intrinsic_weapon",
+	"slots": [
+		"mainhand",
+		"offhand"
+	],
+	"effects": {
+		"minecraft:tick": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "#matcha:can_use_warding"
+					}
+				},
+				"effect": {
+					"type": "minecraft:run_function",
+					"function": "matcha:enchantment_effects/warding/add_power/equipment_2"
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 70,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 10,
+		"per_level_above_first": 5
+	},
+	"anvil_cost": 2,
+	"weight": 2
+}

@@ -1,8 +1,17 @@
 {
 	"max_level": 1,
 	"description": {
-		"translate": "enchantment.kleispack.adamant_tool",
-		"color": "gold"
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.adamant_tool",
+				"color": "gold"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
 	},
 	"supported_items": "#minecraft:enchantable/mining_loot",
 	"exclusive_set": "#matcha:exclusive_set/intrinsic_mining",
@@ -10,13 +19,13 @@
 		"mainhand"
 	],
 	"max_cost": {
-		"base": 15,
+		"base": 70,
 		"per_level_above_first": 0
 	},
 	"min_cost": {
-		"base": 0,
-		"per_level_above_first": 0
+		"base": 20,
+		"per_level_above_first": 5
 	},
-	"anvil_cost": 0,
+	"anvil_cost": 4,
 	"weight": 1
 }

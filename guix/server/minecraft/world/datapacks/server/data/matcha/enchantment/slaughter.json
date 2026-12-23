@@ -1,0 +1,66 @@
+{
+	"max_level": 1,
+	"description": {
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.slaughter"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
+	},
+	"supported_items": "#matcha:enchantable/slaughter",
+	"exclusive_set": "#minecraft:exclusive_set/damage",
+	"slots": [
+		"mainhand"
+	],
+	"effects": {
+		"minecraft:damage": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "#matcha:livestock"
+					}
+				},
+				"effect": {
+					"type": "minecraft:add",
+					"value": {
+						"type": "minecraft:linear",
+						"base": 40,
+						"per_level_above_first": 0
+					}
+				}
+			}
+		],
+		"minecraft:tick": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:type_specific/player": {}
+					}
+				},
+				"effect": {
+					"type": "minecraft:run_function",
+					"function": "matcha:enchantment_effects/slaughter"
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 70,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 20,
+		"per_level_above_first": 5
+	},
+	"anvil_cost": 4,
+	"weight": 1
+}

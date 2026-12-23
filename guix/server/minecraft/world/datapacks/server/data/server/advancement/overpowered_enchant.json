@@ -1,0 +1,18 @@
+{
+	"criteria": {
+		"item": {
+			"trigger": "minecraft:enchanted_item",
+			"conditions": {
+				"item": { "predicates": { "minecraft:enchantments": [{ "enchantments": "#server:overpowered" }] } }
+			}
+		},
+		"book": {
+			"trigger": "minecraft:enchanted_item",
+			"conditions": {
+				"item": { "predicates": { "minecraft:stored_enchantments": [{ "enchantments": "#server:overpowered" }] } }
+			}
+		}
+	},
+	"requirements": [["item", "book"]],
+	"rewards": { "function": "server:overpowered_enchant" }
+}

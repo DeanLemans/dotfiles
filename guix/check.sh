@@ -1,5 +1,6 @@
 #!/bin/sh
 # quick checks before commit/reconfigure. needs shellcheck shfmt shunit2 jq yq bsdtar wak
+# `guix/check.sh minecraft` also tests w/ real game + jars, after changing datapacks/plugins (needs java 25+, first time ~180 MB)
 # `guix/check.sh server` also evaluates config on server (dry run, few minutes)
 set -eu
 set -o pipefail
@@ -53,7 +54,11 @@ for file in tests/*_test.sh; do
 	sh "$file" || fail test "$file"
 done
 [ "$failed" -eq 0 ] || exit 1
-[ "${1:-}" = server ] || exit 0
+case ${1:-} in
+	minecraft) exec sh tests/minecraft/game_test.sh ;;
+	server) ;;
+	*) exit 0 ;;
+esac
 
 shared() { sed -n "s/^$1 *= *\"\{0,1\}\([^\"# ]*\).*/\1/p" home/.chezmoidata.toml; }
 # working tree incl uncommitted + new files. login shell there is fish ∴ sh -c

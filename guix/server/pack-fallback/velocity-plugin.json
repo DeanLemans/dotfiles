@@ -1,0 +1,7 @@
+{
+	"id": "pack-fallback",
+	"name": "pack-fallback",
+	"version": "1",
+	"authors": ["Dean"],
+	"main": "PackFallback"
+}

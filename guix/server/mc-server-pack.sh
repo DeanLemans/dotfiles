@@ -2,9 +2,14 @@
 # main pc, by mc-files.sh update: server pack parts made from other packs, loads last ∴ wins
 # - loot tables matcha + 5555ff-lib both replace: matchas + lib pools w/o vanilla copy
 # - frost_walker + piglin_bartering: matchas + head parts of mob-heads-powers
+# - mob-heads-powers: head off = matchas Hearts, not always 10 hearts
 # - in_enchanting_table: non_treasure + enchantments of datapacks + vane
-# - max_cost base <= 1 gets 15, else table never offers it
-# - matchas setup w/o dev messages
+# - table costs: overpowered + strong of tags/enchantment/ in the server pack, rest only when their pack didnt set any
+#   (min_cost base <= 1). vanes are in code ∴ patch-jar.java
+# - [overpowered]/[strong] behind their names, for vanes a sed script ∵ names are in its resource pack (minecraft.scm)
+# - overpowered_worn/count_all: 1 line per overpowered enchantment
+# - matchas setup w/o dev messages, keeps Hearts on updates
+# - matchas overworld + nether + 48 blocks build height (the_end isnt in matcha ∴ its file is vanilla + 48 by hand)
 # format = matchas. fails when packs replace same file + it isnt merged here
 set -eu
 manifest=${1:-}
@@ -16,7 +21,7 @@ pack=${manifest%/*}/minecraft/world/datapacks/server
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/packs"
-: > "$work/fixed"
+: > "$work/priced"
 : > "$work/merged"
 
 # vanes enchantments are in its resource pack
@@ -114,6 +119,17 @@ if [ -d "$work/packs/mob-heads-powers" ]; then
 		  else $matcha[0] | .pools = [.pools[] | .condition = $normal[0].condition] + $tagged end' > "$pack/$path"
 	echo "$path" >> "$work/merged"
 	merged=$((merged + 1))
+
+	rm -rf "$pack/data/mob_heads_powers"
+	(cd "$work/packs/mob-heads-powers" && grep -rl 'max_health base set 20$' data) > "$work/heads" || {
+		echo "mc-server-pack: mob-heads-powers doesnt reset max_health to 20 anymore" >&2
+		exit 1
+	}
+	while IFS= read -r path; do
+		mkdir -p "$pack/${path%/*}"
+		sed 's|^attribute @s max_health base set 20$|execute if score @s Hearts matches 1.. run function matcha:mechanics/heart_container/set_max_hp|' \
+			"$work/packs/mob-heads-powers/$path" > "$pack/$path"
+	done < "$work/heads"
 fi
 
 # only last loaded counts. ok = merged above/5555ff-lib placeholder its jodek pack fills
@@ -136,6 +152,10 @@ done > "$work/conflicts"
 	exit 1
 }
 
+for tag in overpowered strong; do
+	jq -r '.values[]' "$pack/data/server/tags/enchantment/$tag.json" > "$work/$tag"
+done
+
 # minecraft ones are in non_treasure/treasure on purpose
 for unzipped in "$work/packs"/*; do
 	name=${unzipped##*/}
@@ -153,12 +173,23 @@ for unzipped in "$work/packs"/*; do
 		esac
 		echo "$namespace:${id%.json}" >> "$work/enchantments"
 		file=$(effective "$name" "$path")
-		# table costs at least 1 level
-		if [ "$(jq '.max_cost.base <= 1' "$file")" = true ]; then
-			mkdir -p "$pack/${path%/*}"
-			jq --tab '.max_cost.base = 15' "$file" > "$pack/$path"
-			echo "$path" >> "$work/fixed"
+		# = levels in the table: about the 30 option only, ~20 up, ~10 up
+		if grep -qxF -- "$namespace:${id%.json}" "$work/overpowered"; then
+			cost=30 weight=1 anvil=8 tag=overpowered color=red
+		elif grep -qxF -- "$namespace:${id%.json}" "$work/strong"; then
+			cost=20 weight=1 anvil=4 tag=strong color=gold
+		elif [ "$(jq '.min_cost.base <= 1' "$file")" = true ]; then
+			cost=10 weight=2 anvil=2 tag="" color=""
+		else
+			continue
 		fi
+		mkdir -p "$pack/${path%/*}"
+		jq --tab --argjson cost "$cost" --argjson weight "$weight" --argjson anvil "$anvil" \
+			--arg tag "$tag" --arg color "$color" '
+			.min_cost = {base: $cost, per_level_above_first: 5} | .max_cost = {base: 70, per_level_above_first: 0}
+			| .weight = $weight | .anvil_cost = $anvil
+			| if $tag == "" then . else .description = {text: "", extra: [.description, {text: " [\($tag)]", color: $color}]} end' "$file" > "$pack/$path"
+		echo "$path" >> "$work/priced"
 	done
 done
 # vane registers enchantments in code ∴ read from lang file. EnchantmentTakeOff = take_off
@@ -169,6 +200,25 @@ grep -q '^vane_enchantments:' "$work/enchantments" || {
 	echo "mc-server-pack: no vane enchantments in its lang file" >&2
 	exit 1
 }
+# game drops the whole tag when 1 is missing
+for tag in overpowered strong; do
+	! grep -vxF -f "$work/enchantments" "$work/$tag" >&2 || {
+		echo "mc-server-pack: ^ in $tag.json, no such enchantment" >&2
+		exit 1
+	}
+done
+# vane_enchantments:take_off = EnchantmentTakeOff
+awk -F: '$1 == "vane_enchantments" {
+	name = ""
+	count = split($2, words, "_")
+	for (i = 1; i <= count; i++) name = name toupper(substr(words[i], 1, 1)) substr(words[i], 2)
+	tag = FILENAME
+	sub(/.*\//, "", tag)
+	printf "s/\\(\"vane_enchantments\\.Enchantment%s\\.Name\": *\"[^\"]*\\)\"/\\1 \\\\u00a7%s[%s]\"/\n", name, tag == "strong" ? "6" : "c", tag
+}' "$work/overpowered" "$work/strong" > "${manifest%/*}/vane-names.sed"
+mkdir -p "$pack/data/server/function/overpowered_worn"
+sed 's|.*|function server:overpowered_worn/count {enchantment:"&"}|' "$work/overpowered" \
+	> "$pack/data/server/function/overpowered_worn/count_all.mcfunction"
 mkdir -p "$pack/data/minecraft/tags/enchantment"
 sort -u "$work/enchantments" | jq --tab -R -n '{replace: true, values: (["#minecraft:non_treasure"] + [inputs])}' \
 	> "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json"
@@ -182,10 +232,27 @@ for function in load update_this_player; do
 	}
 	tr -d '\r' < "$file" | grep -v 'tellraw @a' > "$pack/data/matcha/function/setup/$function.mcfunction"
 done
+# matcha update = it saves max health as Hearts, w/ overpowered_worn or a mob head on thats wrong forever
+function=data/matcha/function/setup/scoreboard/player_setup.mcfunction
+mkdir -p "$pack/${function%/*}"
+tr -d '\r' < "$(effective matcha-flavoured "$function")" |
+	sed 's/^execute store result score @s Hearts/execute unless score @s Hearts matches 1.. store result score @s Hearts/' > "$pack/$function"
+grep -q 'unless score @s Hearts' "$pack/$function" || {
+	echo "mc-server-pack: matchas player_setup doesnt store Hearts anymore" >&2
+	exit 1
+}
+
+mkdir -p "$pack/data/minecraft/dimension_type"
+for dimension in overworld the_nether; do
+	# has to be x16. ⚠ lowering it later deletes blocks above. nether keeps logical_height ∴ no portals/chorus onto the roof
+	jq --tab '.height += 48 | if .has_ceiling then . else .logical_height = .height end' \
+		"$(effective matcha-flavoured "data/minecraft/dimension_type/$dimension.json")" \
+		> "$pack/data/minecraft/dimension_type/$dimension.json"
+done
 
 {
 	echo "# made by guix/server/mc-server-pack.sh from these zips (sha512 path)"
 	cat "$work/made-from"
 } > "$pack/made-from.txt"
 echo "format $format: $merged merged files, $(sort -u "$work/enchantments" | wc -l) enchantments in the table," \
-	"$(wc -l < "$work/fixed") max_cost fixes"
+	"$(wc -l < "$work/priced") w/ own costs"

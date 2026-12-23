@@ -1,0 +1,43 @@
+{
+	"max_level": 3,
+	"description": {
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.reach"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
+	},
+	"supported_items": "#minecraft:enchantable/chest_armor",
+	"slots": [
+		"chest"
+	],
+	"effects": {
+		"minecraft:attributes": [
+			{
+				"id": "matcha:enchantments/reach",
+				"attribute": "minecraft:block_interaction_range",
+				"operation": "add_value",
+				"amount": {
+					"type": "minecraft:linear",
+					"base": 2,
+					"per_level_above_first": 2
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 70,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 20,
+		"per_level_above_first": 5
+	},
+	"anvil_cost": 4,
+	"weight": 1
+}

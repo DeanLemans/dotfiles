@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:smithing_transform",
+	"base": "minecraft:elytra",
+	"addition": "minecraft:netherite_ingot",
+	"result": {
+		"id": "minecraft:elytra",
+		"components": {
+			"minecraft:custom_data": "{PublicBukkitValues: {\"vane:custom_item_identifier\": \"vane_trifles:reinforced_elytra\", \"vane:custom_item_version\": 1}}"
+		}
+	}
+}

@@ -1,8 +1,17 @@
 {
 	"max_level": 1,
 	"description": {
-		"translate": "enchantment.kleispack.shakudo_elytra",
-		"color": "#e85e8f"
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.shakudo_elytra",
+				"color": "#e85e8f"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
 	},
 	"supported_items": "minecraft:elytra",
 	"exclusive_set": "#matcha:exclusive_set/intrinsic_armor",
@@ -27,13 +36,13 @@
 		]
 	},
 	"max_cost": {
-		"base": 15,
+		"base": 70,
 		"per_level_above_first": 0
 	},
 	"min_cost": {
-		"base": 1,
-		"per_level_above_first": 0
+		"base": 20,
+		"per_level_above_first": 5
 	},
-	"anvil_cost": 0,
+	"anvil_cost": 4,
 	"weight": 1
 }

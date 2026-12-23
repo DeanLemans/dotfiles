@@ -1,8 +1,17 @@
 {
 	"max_level": 1,
 	"description": {
-		"translate": "enchantment.kleispack.shakudo_weapon",
-		"color": "#c96691"
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.shakudo_weapon",
+				"color": "#c96691"
+			},
+			{
+				"text": " [overpowered]",
+				"color": "red"
+			}
+		]
 	},
 	"supported_items": "#minecraft:enchantable/weapon",
 	"exclusive_set": "#matcha:exclusive_set/intrinsic_weapon",
@@ -36,13 +45,13 @@
 		]
 	},
 	"max_cost": {
-		"base": 15,
+		"base": 70,
 		"per_level_above_first": 0
 	},
 	"min_cost": {
-		"base": 1,
-		"per_level_above_first": 0
+		"base": 30,
+		"per_level_above_first": 5
 	},
-	"anvil_cost": 0,
+	"anvil_cost": 8,
 	"weight": 1
 }

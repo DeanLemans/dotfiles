@@ -1,0 +1,3 @@
+@RESOURCE_PACK_URL@
+https://download.mc-packs.net/pack/@RESOURCE_PACK_SHA1@.zip
+@RESOURCE_PACK_URL_BACKUP@

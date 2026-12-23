@@ -16,7 +16,7 @@
 
 (define %home-packages
   (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) %nomadnet %nncp
-         ;; for site-update (graphviz too)
+         ;; for site-update (graphviz + vips too)
          (assq-ref %binaries 'lychee) (assq-ref %binaries 'force-graph) %wak
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
@@ -25,7 +25,7 @@
            "kitty:terminfo" "ncurses"
            ;; fish login loads /etc/profile + ~/.profile w/ it
            "fish-foreign-env"
-           "fastfetch" "gnunet" "lowdown" "graphviz" "kubo"))))
+           "fastfetch" "gnunet" "lowdown" "graphviz" "vips" "kubo"))))
 
 ;; from same tarball as nnn ∴ versions match
 (define (nnn-source-dir name path)

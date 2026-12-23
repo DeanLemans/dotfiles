@@ -53,13 +53,13 @@
 		]
 	},
 	"max_cost": {
-		"base": 15,
+		"base": 70,
 		"per_level_above_first": 0
 	},
 	"min_cost": {
-		"base": 1,
-		"per_level_above_first": 0
+		"base": 10,
+		"per_level_above_first": 5
 	},
-	"anvil_cost": 0,
-	"weight": 1
+	"anvil_cost": 2,
+	"weight": 2
 }

@@ -1,11 +1,20 @@
 {
 	"max_level": 1,
 	"description": {
-		"translate": "desc.kleispack.step_height",
-		"with": [
-			2
-		],
-		"color": "dark_green"
+		"text": "",
+		"extra": [
+			{
+				"translate": "desc.kleispack.step_height",
+				"with": [
+					2
+				],
+				"color": "dark_green"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
 	},
 	"supported_items": "minecraft:leather_leggings",
 	"slots": [
@@ -53,13 +62,13 @@
 		]
 	},
 	"max_cost": {
-		"base": 15,
+		"base": 70,
 		"per_level_above_first": 0
 	},
 	"min_cost": {
-		"base": 1,
-		"per_level_above_first": 0
+		"base": 20,
+		"per_level_above_first": 5
 	},
-	"anvil_cost": 0,
+	"anvil_cost": 4,
 	"weight": 1
 }

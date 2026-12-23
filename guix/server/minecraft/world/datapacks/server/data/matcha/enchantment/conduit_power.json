@@ -1,0 +1,48 @@
+{
+	"max_level": 1,
+	"description": {
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.conduit_power",
+				"color": "#30d2d5"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
+	},
+	"supported_items": "#minecraft:head_armor",
+	"exclusive_set": "#matcha:exclusive_set/permanent_effect",
+	"slots": [
+		"head"
+	],
+	"effects": {
+		"minecraft:tick": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "minecraft:player"
+					}
+				},
+				"effect": {
+					"type": "minecraft:run_function",
+					"function": "matcha:enchantment_effects/conduit_power"
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 70,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 20,
+		"per_level_above_first": 5
+	},
+	"anvil_cost": 4,
+	"weight": 1
+}

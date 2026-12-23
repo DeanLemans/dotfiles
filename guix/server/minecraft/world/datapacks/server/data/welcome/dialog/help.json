@@ -1,0 +1,66 @@
+{
+	"type": "minecraft:multi_action",
+	"title": "server help",
+	"body": [
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "enchanting", "color": "gold" },
+				"\nneeds bookshelves, better enchantments only show up at higher levels\n",
+				{ "text": "[strong] ", "color": "gold" },
+				"-5 levels, weakness for 5 minutes\n",
+				{ "text": "[overpowered] ", "color": "red" },
+				"-1 heart, -10 levels, weakness + slowness for 10 minutes\n",
+				"the table only shows 1 enchantment, hidden ones that come with it cost the same\n",
+				"tip: enchant books, smaller chance that it costs smth + you choose what it goes on\n",
+				"armor: max 2 [overpowered] worn, each extra one = -1 heart until you take it off (never below 5 hearts)\n",
+				{ "text": "crystal hearts give hearts back", "color": "gray" }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "call pets with a goat horn", "color": "gold" },
+				"\ncat, dog, horse, parrot, nautilus, happy ghast\n1. tame it + give it a name tag\n2. hold the goat horn, look at the pet (max 10 blocks) + sneak 2 seconds\n3. blow the horn = it comes to you\n",
+				{ "text": "reset the horn: look straight up + sneak 2 seconds", "color": "gray" }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "give a pet away", "color": "gold" },
+				"\nwrite only the players name in a book and quill, hold it, look at the pet + sneak. they need to be online"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "type in chat", "color": "gold" },
+				"\n",
+				{ "text": "/finditem <item>", "color": "aqua" },
+				" item in chests nearby\n",
+				{ "text": "/marry <player>", "color": "aqua" },
+				" needs a priest\n",
+				{ "text": "!status !backup", "color": "aqua" },
+				" server status, last backup"
+			]
+		},
+		{ "type": "minecraft:plain_message", "contents": { "text": "or click one:", "color": "gold" } }
+	],
+	"columns": 3,
+	"actions": [
+		{ "label": "/sit", "width": 100, "action": { "type": "minecraft:run_command", "command": "sit" } },
+		{ "label": "/lay", "width": 100, "action": { "type": "minecraft:run_command", "command": "lay" } },
+		{ "label": "/crawl", "width": 100, "action": { "type": "minecraft:run_command", "command": "crawl" } },
+		{ "label": "/spin", "width": 100, "action": { "type": "minecraft:run_command", "command": "spin" } },
+		{ "label": "/bellyflop", "width": 100, "action": { "type": "minecraft:run_command", "command": "bellyflop" } },
+		{ "label": "/graves list", "tooltip": "where stuff is after dying (end + nether)", "width": 100, "action": { "type": "minecraft:run_command", "command": "graves list" } },
+		{ "label": "/backpack", "tooltip": "extra 3 rows", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack" } },
+		{ "label": "/heads", "tooltip": "head library", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
+		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } }
+	]
+}

@@ -1,0 +1,48 @@
+{
+	"max_level": 1,
+	"description": {
+		"text": "",
+		"extra": [
+			{
+				"translate": "enchantment.kleispack.adamant_armour",
+				"color": "red"
+			},
+			{
+				"text": " [strong]",
+				"color": "gold"
+			}
+		]
+	},
+	"supported_items": "#minecraft:enchantable/armor",
+	"exclusive_set": "#matcha:exclusive_set/intrinsic_armor",
+	"slots": [
+		"armor"
+	],
+	"effects": {
+		"minecraft:tick": [
+			{
+				"requirements": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "minecraft:player"
+					}
+				},
+				"effect": {
+					"type": "minecraft:run_function",
+					"function": "matcha:enchantment_effects/adamant_effects/doom/add_1_power"
+				}
+			}
+		]
+	},
+	"max_cost": {
+		"base": 70,
+		"per_level_above_first": 0
+	},
+	"min_cost": {
+		"base": 20,
+		"per_level_above_first": 5
+	},
+	"anvil_cost": 4,
+	"weight": 1
+}

@@ -1,0 +1,101 @@
+// changes plugin jars where neither config nor datapack can: java patch-jar.java <in.jar> <out.jar>
+// fails when a new version doesnt have the exact code anymore
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassTransform;
+import java.lang.classfile.CodeBuilder;
+import java.lang.classfile.CodeElement;
+import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.constant.ClassDesc;
+import java.lang.constant.ConstantDescs;
+import java.lang.constant.MethodTypeDesc;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+
+class PatchJar {
+	// true = replaced the call, false = call stays
+	interface CallPatch {
+		boolean apply(CodeBuilder code, String owner, String method);
+	}
+
+	record Patch(String className, String method, List<String> calls, CallPatch patch) {}
+
+	static final ClassDesc ITEM = ClassDesc.of("org.bukkit.inventory.ItemStack");
+	static final ClassDesc VALUED = ClassDesc.of("io.papermc.paper.datacomponent.DataComponentType$Valued");
+	static final ClassDesc COST = ClassDesc.of("io.papermc.paper.registry.data.EnchantmentRegistryEntry$EnchantmentCost");
+
+	// max damage of the item, not of its material: matcha tools have their own
+	static final Patch VEINMINER = new Patch("de/miraculixx/veinminer/VeinMinerEvent", "remainingDurability",
+		List.of("getType", "getMaxDurability"), (code, owner, method) -> switch (owner + "." + method) {
+			case "org/bukkit/inventory/ItemStack.getType" -> true;
+			case "org/bukkit/Material.getMaxDurability" -> {
+				code.getstatic(ClassDesc.of("io.papermc.paper.datacomponent.DataComponentTypes"), "MAX_DAMAGE", VALUED)
+					.iconst_0()
+					.invokestatic(ConstantDescs.CD_Integer, "valueOf", MethodTypeDesc.of(ConstantDescs.CD_Integer, ConstantDescs.CD_int))
+					.invokevirtual(ITEM, "getDataOrDefault", MethodTypeDesc.of(ConstantDescs.CD_Object, VALUED, ConstantDescs.CD_Object))
+					.checkcast(ConstantDescs.CD_Integer)
+					.invokevirtual(ConstantDescs.CD_Integer, "intValue", MethodTypeDesc.of(ConstantDescs.CD_int));
+				yield true;
+			}
+			default -> false;
+		});
+
+	// same costs for all vane enchantments, was weight 10 + 1 level. like strong in mc-server-pack.sh
+	static final Patch VANE = new Patch("org/oddlama/vane/enchantments/CustomEnchantmentRegistry", "register$lambda$0",
+		List.of("anvilCost", "weight", "minimumCost", "maximumCost"), (code, owner, method) -> {
+			switch (method) {
+				case "anvilCost" -> code.pop().loadConstant(4);
+				case "weight" -> code.pop().loadConstant(2);
+				case "minimumCost" -> cost(code, 20, 3);
+				case "maximumCost" -> cost(code, 70, 0);
+				default -> {}
+			}
+			return false;
+		});
+
+	static void cost(CodeBuilder code, int base, int perLevel) {
+		code.pop().loadConstant(base).loadConstant(perLevel)
+			.invokestatic(COST, "of", MethodTypeDesc.of(COST, ConstantDescs.CD_int, ConstantDescs.CD_int), true);
+	}
+
+	static byte[] patched(byte[] bytes, Patch patch) {
+		var seen = new ArrayList<String>();
+		var classFile = ClassFile.of();
+		var result = classFile.transformClass(classFile.parse(bytes), ClassTransform.transformingMethodBodies(
+			method -> method.methodName().equalsString(patch.method()),
+			(CodeBuilder code, CodeElement element) -> {
+				if (element instanceof InvokeInstruction call) {
+					var name = call.name().stringValue();
+					if (patch.calls().contains(name)) seen.add(name);
+					if (patch.patch().apply(code, call.owner().asInternalName(), name)) return;
+				}
+				code.with(element);
+			}));
+		if (!seen.equals(patch.calls()))
+			throw new IllegalStateException(patch.className() + "." + patch.method() + " calls " + seen + ", not " + patch.calls());
+		return result;
+	}
+
+	static void main(String[] args) throws Exception {
+		var patched = 0;
+		try (var in = new ZipFile(args[0]); var out = new ZipOutputStream(Files.newOutputStream(Path.of(args[1])))) {
+			for (var entry : in.stream().toList()) {
+				var bytes = in.getInputStream(entry).readAllBytes();
+				for (var patch : List.of(VEINMINER, VANE)) {
+					if (!entry.getName().equals(patch.className() + ".class")) continue;
+					bytes = patched(bytes, patch);
+					patched++;
+				}
+				var copy = new ZipEntry(entry.getName());
+				copy.setTimeLocal(entry.getTimeLocal());
+				out.putNextEntry(copy);
+				out.write(bytes);
+			}
+		}
+		if (patched != 1) throw new IllegalStateException(args[0] + ": patched " + patched + " classes, not 1");
+	}
+}

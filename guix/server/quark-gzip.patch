@@ -1,0 +1,81 @@
+diff --git a/http.c b/http.c
+index c9b3ea8..c4214a6 100644
+--- a/http.c
++++ b/http.c
+@@ -24,6 +24,7 @@ const char *req_field_str[] = {
+ 	[REQ_HOST]              = "Host",
+ 	[REQ_RANGE]             = "Range",
+ 	[REQ_IF_MODIFIED_SINCE] = "If-Modified-Since",
++	[REQ_ACCEPT_ENCODING]   = "Accept-Encoding",
+ };
+ 
+ const char *req_method_str[] = {
+@@ -55,6 +56,8 @@ const char *res_field_str[] = {
+ 	[RES_CONTENT_LENGTH] = "Content-Length",
+ 	[RES_CONTENT_RANGE]  = "Content-Range",
+ 	[RES_CONTENT_TYPE]   = "Content-Type",
++	[RES_CONTENT_ENCODING] = "Content-Encoding",
++	[RES_VARY]           = "Vary",
+ };
+ 
+ enum status
+@@ -569,7 +572,7 @@ http_prepare_response(const struct request *req, struct response *res,
+ {
+ 	enum status s;
+ 	struct in6_addr addr;
+-	struct stat st;
++	struct stat st, gz;
+ 	struct tm tm = { 0 };
+ 	struct vhost *vhost;
+ 	size_t len, i;
+@@ -856,6 +859,29 @@ http_prepare_response(const struct request *req, struct response *res,
+ 		}
+ 	}
+ 
++	/* send file.gz instead if there is one and the client takes it */
++	if (req->field[REQ_RANGE][0] == '\0' &&
++	    !esnprintf(tmpuri, sizeof(tmpuri), "%s.gz", res->path) &&
++	    !stat(tmpuri, &gz) && S_ISREG(gz.st_mode) && gz.st_size > 0) {
++		if (esnprintf(res->field[RES_VARY],
++		              sizeof(res->field[RES_VARY]),
++		              "%s", "Accept-Encoding")) {
++			s = S_INTERNAL_SERVER_ERROR;
++			goto err;
++		}
++		if (strstr(req->field[REQ_ACCEPT_ENCODING], "gzip") &&
++		    !strstr(req->field[REQ_ACCEPT_ENCODING], "gzip;q=0")) {
++			if (esnprintf(res->path, sizeof(res->path), "%s", tmpuri) ||
++			    esnprintf(res->field[RES_CONTENT_ENCODING],
++			              sizeof(res->field[RES_CONTENT_ENCODING]),
++			              "%s", "gzip")) {
++				s = S_INTERNAL_SERVER_ERROR;
++				goto err;
++			}
++			res->file.upper = gz.st_size - 1;
++		}
++	}
++
+ 	/* fill response struct */
+ 	res->type = RESTYPE_FILE;
+ 
+diff --git a/http.h b/http.h
+index bfaa807..3b9f500 100644
+--- a/http.h
++++ b/http.h
+@@ -12,6 +12,7 @@ enum req_field {
+ 	REQ_HOST,
+ 	REQ_RANGE,
+ 	REQ_IF_MODIFIED_SINCE,
++	REQ_ACCEPT_ENCODING,
+ 	NUM_REQ_FIELDS,
+ };
+ 
+@@ -57,6 +58,8 @@ enum res_field {
+ 	RES_CONTENT_LENGTH,
+ 	RES_CONTENT_RANGE,
+ 	RES_CONTENT_TYPE,
++	RES_CONTENT_ENCODING,
++	RES_VARY,
+ 	NUM_RES_FIELDS,
+ };
+ 
