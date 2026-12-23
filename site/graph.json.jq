@@ -1,4 +1,5 @@
-# pages.tsv + edges > data for theme/graph.js
-def rows: split("\n") | map(select(. != "") | split("\t"));
-{nodes: [$pages | rows[] | {id: .[0], title: .[1]}],
- links: [$edges | rows[] | {source: .[0], target: .[1]}]}
+# pages.tsv + edges > data for theme/graph.js. links = numbers of nodes ∵ addresses are long
+include "lib";
+[$pages | page_records[] | {id: .page, title}] as $nodes
+| ($nodes | to_entries | map({(.value.id): .key}) | add) as $number
+| {$nodes, links: [$edges | rows[] | map($number[.])]}

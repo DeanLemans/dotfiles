@@ -13,14 +13,19 @@ oneTimeSetUp() {
 	file "$matcha" data/minecraft/loot_table/entities/zombie.json '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:rabbit_hide"}]}]}'
 	file "$matcha" data/minecraft/loot_table/entities/pig.json '{"pools": []}'
 	file "$matcha" data/matcha/enchantment/low.json '{"min_cost": {"base": 1}, "max_cost": {"base": 1, "per_level_above_first": 1}}'
-	file "$matcha" data/matcha/enchantment/fine.json '{"max_cost": {"base": 30}}'
+	file "$matcha" data/matcha/enchantment/fine.json '{"min_cost": {"base": 5}, "max_cost": {"base": 30}}'
+	file "$matcha" data/matcha/enchantment/angry.json '{"min_cost": {"base": 5}, "max_cost": {"base": 30}}'
+	file "$matcha" data/matcha/enchantment/big.json '{"description": {"translate": "big"}, "min_cost": {"base": 0}, "max_cost": {"base": 0}}'
 	file "$matcha" data/minecraft/enchantment/sharpness.json '{"max_cost": {"base": 1}}'
 	file "$matcha" data/matcha/tags/enchantment/exclusive_set/low.json '{"values": []}'
 	file "$matcha" data/minecraft/enchantment/frost_walker.json '{"anvil_cost": 1, "effects": {"minecraft:location_changed": [{"effect": "ice"}]}}'
 	file "$matcha" data/minecraft/loot_table/gameplay/piglin_bartering.json '{"type": "minecraft:barter", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:gold_nugget"}]}]}'
+	file "$matcha" data/minecraft/dimension_type/overworld.json '{"min_y": -64, "height": 384, "logical_height": 384, "has_ceiling": false}'
+	file "$matcha" data/minecraft/dimension_type/the_nether.json '{"min_y": 0, "height": 256, "logical_height": 128, "has_ceiling": true}'
 	mkdir -p "$matcha/data/matcha/function/setup"
 	printf '# load\r\nfunction matcha:start\r\ntellraw @a "now loaded"\r\n' > "$matcha/data/matcha/function/setup/load.mcfunction"
 	printf 'function matcha:update\ntellraw @a "player updated"\n' > "$matcha/data/matcha/function/setup/update_this_player.mcfunction"
+	file "$matcha" data/matcha/function/setup/scoreboard/player_setup.mcfunction 'execute store result score @s Hearts run attribute @s minecraft:max_health get'
 	matcha_mcmeta='{"pack": {"min_format": [121, 0], "max_format": [121, 0]}}'
 
 	# overlay-107 applies on format 121 + wins over data/, overlay-129 doesnt
@@ -34,7 +39,7 @@ oneTimeSetUp() {
 		{"directory": "overlay-107", "min_format": 107, "max_format": [129, 0]},
 		{"directory": "overlay-129", "min_format": 129, "max_format": [129, 0]}]}}'
 
-	file "$other" data/other/enchantment/zap.json '{"max_cost": {"base": 20}}'
+	file "$other" data/other/enchantment/zap.json '{"min_cost": {"base": 5}, "max_cost": {"base": 20}}'
 	# fills lib placeholder: in both is fine
 	file "$lib" data/other/loot_table/drop.json '{"pools": []}'
 	file "$other" data/other/loot_table/drop.json '{"pools": [{"rolls": 1, "entries": []}]}'
@@ -46,6 +51,8 @@ oneTimeSetUp() {
 	file "$heads" data/minecraft/loot_table/gameplay/piglin_bartering.json "{\"pools\": [
 		{\"condition\": {\"type\": \"minecraft:inverted\", \"term\": $tagged}, \"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \"minecraft:obsidian\"}]},
 		{\"condition\": $tagged, \"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \"minecraft:music_disc_13\"}]}]}"
+	file "$heads" data/mob_heads_powers/function/unequip.mcfunction 'attribute @s max_health base set 20'
+	file "$heads" data/mob_heads_powers/function/equip.mcfunction 'attribute @s max_health base set 40'
 	file "$heads" data/mob_heads_powers/enchantment/lava_walker.json '{"max_cost": {"base": 25}}'
 	file "$heads" pack.mcmeta '{"pack": {"min_format": [121, 0], "max_format": [999, 0]}}'
 
@@ -71,6 +78,8 @@ make_pack() {
 	rm -rf "$repo"
 	file "$tables" old/stale.json '{}'
 	file "$pack" data/matcha/enchantment/stale.json '{}'
+	file "$pack" data/server/tags/enchantment/overpowered.json "{\"values\": [\"matcha:big\", \"${overpowered:-vane_enchantments:wings}\"]}"
+	file "$pack" data/server/tags/enchantment/strong.json '{"values": ["matcha:angry"]}'
 	printf '%s\n' "$matcha_mcmeta" > "$matcha/pack.mcmeta"
 	for name in matcha lib other heads vane; do
 		rm -f "$SHUNIT_TMPDIR/$name.zip"
@@ -109,16 +118,40 @@ testMergeKeepsBoth() {
 testEnchantingTable() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	# no minecraft:*, tags, lava_walker/enchantments of overlays that dont apply
-	assertEquals '{"replace":true,"values":["#minecraft:non_treasure","matcha:fine","matcha:low","other:zap","vane_enchantments:take_off","vane_enchantments:wings"]}' \
+	assertEquals '{"replace":true,"values":["#minecraft:non_treasure","matcha:angry","matcha:big","matcha:fine","matcha:low","other:zap","vane_enchantments:take_off","vane_enchantments:wings"]}' \
 		"$(jq -c . "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json")"
 }
 
-testLowMaxCostFixed() {
+costs_of() { # enchantment: min max weight anvil
+	jq -c '[.min_cost.base, .min_cost.per_level_above_first, .max_cost.base, .weight, .anvil_cost]' "$pack/data/matcha/enchantment/$1.json"
+}
+
+testTableCosts() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
-	assertEquals '{"min_cost":{"base":1},"max_cost":{"base":15,"per_level_above_first":1}}' \
-		"$(jq -c . "$pack/data/matcha/enchantment/low.json")"
-	assertEquals "only low gets a copy" low.json "$(ls "$pack/data/matcha/enchantment")"
+	assertEquals overpowered '[30,5,70,1,8]' "$(costs_of big)"
+	assertEquals strong '[20,5,70,1,4]' "$(costs_of angry)"
+	assertEquals "no costs of its own" '[10,5,70,2,2]' "$(costs_of low)"
+	assertEquals '{"text":"","extra":[{"translate":"big"},{"text":" [overpowered]","color":"red"}]}' \
+		"$(jq -c .description "$pack/data/matcha/enchantment/big.json")"
+	assertEquals null "$(jq -c .description "$pack/data/matcha/enchantment/low.json")"
+	assertEquals '{"vane_enchantments.EnchantmentWings.Name": "Wings \u00a7c[overpowered]"}' \
+		"$(echo '{"vane_enchantments.EnchantmentWings.Name": "Wings"}' | sed -f "$repo/vane-names.sed")"
+	assertEquals "the rest gets no copy" "angry.json big.json low.json" "$(cd "$pack/data/matcha/enchantment" && echo *)"
 	assertFalse "minecraft enchantment copied" "[ -e '$pack/data/minecraft/enchantment/sharpness.json' ]"
+}
+
+testOverpoweredWorn() {
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertEquals "$(printf 'function server:overpowered_worn/count {enchantment:"%s"}\n' matcha:big vane_enchantments:wings)" \
+		"$(cat "$pack/data/server/function/overpowered_worn/count_all.mcfunction")"
+	assertContains "$(cat "$pack/data/matcha/function/setup/scoreboard/player_setup.mcfunction")" "execute unless score @s Hearts matches 1.. store result score @s Hearts run"
+}
+
+testUnknownTaggedFails() {
+	overpowered=matcha:gone
+	assertFalse "made w/ a tag of a missing enchantment" make_pack
+	assertContains "$(cat "$SHUNIT_TMPDIR/out")" "matcha:gone"
+	unset overpowered
 }
 
 testMobHeadsPowersMerged() {
@@ -126,6 +159,19 @@ testMobHeadsPowersMerged() {
 	assertEquals '[1,"ice","moss"]' "$(jq -c '[.anvil_cost] + [.effects["minecraft:location_changed"][].effect]' "$pack/data/minecraft/enchantment/frost_walker.json")"
 	assertEquals '["minecraft:barter","minecraft:inverted:minecraft:gold_nugget","minecraft:entity_properties:minecraft:music_disc_13"]' \
 		"$(jq -c '[.type] + [.pools[] | .condition.type + ":" + .entries[0].name]' "$tables/gameplay/piglin_bartering.json")"
+}
+
+testBuildHeight() {
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	heights='[.height, .logical_height]'
+	assertEquals '[432,432]' "$(jq -c "$heights" "$pack/data/minecraft/dimension_type/overworld.json")"
+	assertEquals "nether roof stays" '[304,128]' "$(jq -c "$heights" "$pack/data/minecraft/dimension_type/the_nether.json")"
+}
+
+testHeadOffKeepsHearts() {
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertEquals "execute if score @s Hearts matches 1.. run function matcha:mechanics/heart_container/set_max_hp" "$(cat "$pack/data/mob_heads_powers/function/unequip.mcfunction")"
+	assertFalse "equip copied" "[ -e '$pack/data/mob_heads_powers/function/equip.mcfunction' ]"
 }
 
 testSameFileFails() {

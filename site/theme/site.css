@@ -1,116 +1,429 @@
-/* layout + own parts, simple.css does looks */
-/* phone: 1 column, explorer behind button. >800px: explorer left. >1200px: contents + graph right */
-body{display:block;padding:0 1rem}
-.menu{float:right;margin:0}
-@media (width<=800px){
-.explorer{inset:0 0 0 auto;width:min(22rem,90vw);height:100dvh;max-height:none;margin:0;padding:1rem;border:0;color:var(--text);background:var(--bg)}
-.explorer::backdrop{background:rgb(0 0 0/.5)}
+/* layout + own parts, simple.css does looks. build.sh puts it before this in @layer simple ∴ rules here always win */
+
+/* light-dark(light,dark): follows system, settings.js button wins. same as simple.css, which can only follow system */
+:root{
+	color-scheme:light dark;
+	--bg:light-dark(#fff,#212121);--accent-bg:light-dark(#f0f9fb,#1f2d30);--text:light-dark(#212121,#dcdcdc);--text-light:light-dark(#585858,#ababab);
+	--code:light-dark(#d81b60,#f06292);--preformatted:light-dark(#444,#ccc);--disabled:light-dark(#efefef,#111);
+	/* own 2 colors, for lines + shapes */
+	--teal:#088f8f;--blue:#0d98ba;
+	/* same for text, shaded till contrast >= 4.5 on --bg + --accent-bg. accent = links, accent-hover = headings */
+	--accent:light-dark(#077f7f,#0e9ec1);--accent-hover:light-dark(#0b7b97,#09a2a2);--visited:light-dark(#7a4f9e,#b08fd0);--line:color-mix(in srgb,var(--text) 25%,transparent);
 }
-@media (width>800px){
-.layout{display:grid;grid-template:"explorer header" auto "explorer main" 1fr/clamp(15rem,20vw,24rem) minmax(0,1fr);gap:0 2rem;max-width:110rem;margin:auto}
-.layout>header{grid-area:header}.layout>main{grid-area:main}
-/* undo browser popover style */
-.explorer{display:block;grid-area:explorer;position:sticky;inset:1rem auto auto;align-self:start;width:auto;height:auto;max-height:calc(100vh - 2rem);margin:0;padding:0;border:0;overflow:auto;color:inherit;background:none}
-.menu{display:none}
+/* same colors, contrast >= 7 */
+@media (prefers-contrast:more){
+	:root{--accent:light-dark(#055e5e,#12c7f3);--accent-hover:light-dark(#085c71,#0bcbcb);--visited:light-dark(#5a3780,#cdb4e8);--text-light:var(--text);--border:var(--text);--line:var(--text)}
 }
+.dark{color-scheme:dark}
+.no-dark{color-scheme:light}
+:where(.dark) img{opacity:.8}
+:where(.no-dark) img{opacity:1}
+
+/* layout. phone: 1 column, explorer behind button. >50rem: explorer + graph left. >75rem: contents or linked notes right
+   rem ∴ bigger browser font = earlier phone layout */
+/* gutter: page stays put between notes w/ + w/o scrollbar. text-size: iphones blow up text in landscape */
+html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* simple.css gives buttons + selects a display, that beats hidden */
+[hidden]{display:none!important}
+/* only there while keyboard is on it */
+.skip{
+	position:absolute;top:-5rem;left:1rem;z-index:3;padding:.3rem .8rem;background:var(--bg);
+	&:focus{top:.5rem}
+}
+/* footer at bottom of screen when note is short */
+body{display:flex;flex-direction:column;min-height:100dvh;padding:0 1rem}
+.layout{flex:1 0 auto;width:100%}
+/* sticks to top while scrolling */
+.menu{float:right;position:sticky;top:.5rem;z-index:2;margin:0}
+.setting{float:right;margin:0 0 0 .5rem;padding:.15rem .5rem;font-size:.8rem;color:var(--text-light);background:none;border-color:var(--line)}
 .toc-side{display:none}
-@media (width>1200px){
-main:has(>.side){display:grid;grid-template:auto 1fr/minmax(0,1fr) clamp(15rem,20vw,24rem);gap:0 2rem}
-.side{grid-area:1/2/3/3;position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto}
-.side h2{font-size:1.3rem;margin-top:0}
-.toc-side{display:block;max-height:45vh;overflow:auto;margin-bottom:1.5rem}
-main:has(>.side) .toc-top{display:none}
+main{padding-top:0}
+.home{
+	display:inline-flex;align-items:center;gap:.4rem;
+	svg{flex:none;width:1.4em;height:1.4em}
 }
-.toc-side ul,.toc-top ul{margin:0;padding-left:1.2rem}
-/* short lines for text, whole column for wide things */
-:is(article,.e-content,.embed)>:not(.e-content,.embed,.scroll,.canvas,.mermaid,pre){max-width:min(45rem,100%)}
+:is(.home,.dice,search) svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.layout>header{border-bottom:3px solid;border-image:linear-gradient(90deg,var(--teal),var(--blue)) 1}
+/* 1 row, random.js adds links after page shows ∴ page doesnt jump */
+header nav{
+	clear:right;padding:.5rem 0 0;font-size:.95rem;line-height:1.6;
+	ul{flex-wrap:nowrap;justify-content:start;gap:.4rem;overflow-x:auto;scrollbar-width:none}
+	li{flex:none}
+	a,.dice{
+		&,&:visited{display:block;margin:0;padding:.1rem .7rem;border-color:var(--blue)}
+		&:hover,&[aria-current]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+		/* else ul cuts it off */
+		&:focus-visible{outline-offset:-2px}
+	}
+	/* svg as high as line of text ∴ same height as links */
+	.dice{
+		padding-inline:.5rem;color:var(--text);background:none;line-height:inherit;
+		svg{display:block;width:1.6em;height:1.6em}
+	}
+	.random{
+		flex:0 1 auto;min-width:5rem;max-width:18rem;
+		a{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+	}
+}
+@media (width<=50rem){
+	.explorer{
+		inset:0 0 0 auto;width:min(22rem,90vw);height:100dvh;max-height:none;margin:0;padding:0 1rem 1rem;border:0;color:var(--text);background:var(--bg);
+		/* not on desktop: also stops page scroll over boxes too short to scroll */
+		overscroll-behavior:contain;
+		&::backdrop{background:rgb(0 0 0/.5)}
+		/* room for close button */
+		.menu{top:.3rem}
+		.top{padding-top:1rem}
+		.top h2{margin-bottom:.8rem}
+	}
+	main{hyphens:auto}
+	pre,code{hyphens:manual}
+	/* else stuck column can hide the rest */
+	.scroll :is(th,td):first-child{max-width:50vw;overflow-wrap:break-word}
+}
+@media (width>50rem){
+	.layout{
+		display:grid;grid-template:"left header" auto "left main" 1fr/clamp(15rem,20vw,24rem) minmax(0,1fr);gap:0 2rem;max-width:110rem;margin:0 auto;
+		>header{grid-area:header;display:flex;align-items:center;gap:1rem;padding:1rem 0 .6rem}
+		>header>a{flex:none}
+		>header>nav{flex:1;min-width:0;padding:0}
+		.setting{order:1;flex:none;margin:0}
+		>main{grid-area:main}
+	}
+	.left{
+		display:flex;flex-direction:column;gap:1rem;grid-area:left;position:sticky;top:1.6rem;margin-top:1.6rem;align-self:start;max-height:calc(100dvh - 2.6rem);
+		.graph{flex:none}
+	}
+	/* undo browser popover style. own name ∴ stays still when page changes */
+	.explorer{
+		display:block;position:static;width:auto;height:auto;
+		margin:0;padding:0;border:0;overflow:auto;color:inherit;background:none;view-transition-name:explorer;
+	}
+	.menu{display:none}
+}
+@media (50rem<width<=85rem){
+	/* 2 rows, else no room for menu */
+	.layout>header{
+		flex-wrap:wrap;gap:.5rem 1rem;
+		>a{flex:1}
+		>nav{order:2;flex:1 0 100%}
+	}
+}
+@media (width>75rem){
+	html:not(.reading) main:has(>.side){
+		display:grid;grid-template:auto 1fr/minmax(0,1fr) clamp(14rem,16vw,18rem);gap:0 2rem;
+		.toc-top{display:none}
+		.side{
+			display:block;grid-area:1/2/3/3;position:sticky;top:2rem;align-self:start;margin-top:2rem;max-height:calc(100dvh - 4rem);overflow:auto;font-size:1.1rem;line-height:1.4;
+			h2{font-size:1.3rem;margin-top:0}
+			ul{margin:0;padding-left:1.2rem}
+		}
+		/* same width as explorer */
+		&:has(>.linked.side){grid-template-columns:minmax(0,1fr) clamp(15rem,18vw,20rem)}
+		.linked.side li{margin-bottom:.5rem;overflow-wrap:anywhere}
+	}
+}
+/* reading mode: only note, everything a bit bigger. phone has nothing next to note */
+@media (width<=50rem){[data-setting=reading]{display:none}}
+@media (width>50rem){
+	.reading{
+		--text-width:52rem;font-size:112.5%;
+		.layout{display:block}
+		.left,.linked,header nav{display:none}
+		.layout>header>a{flex:1}
+		main{max-width:var(--text-width);margin:auto}
+	}
+}
+
+/* text. short lines, whole column for wide things. :where = weakest ∴ popups keep own width */
+:where(article,.e-content,.embed)>:where(:not(.e-content,.embed,.scroll,.canvas,.mermaid,pre)){max-width:min(var(--text-width,45rem),100%)}
 article{border:0;padding:0;margin:0}
 blockquote{margin-inline-start:0;color:var(--text);font-style:normal}
-img{max-height:90vh;object-fit:contain}.scroll{overflow-x:auto}.scroll table{width:100%}
-h1 a,h1 a:visited{color:inherit;text-decoration:none}
-.explorer{font-size:1.1rem}
-.explorer-title{font-weight:600;margin:1rem 0 .5rem}
-.explorer details{background:none;border:0;padding:0;margin:0}
-.explorer details>summary{padding:0;margin:0}
-.explorer ul{list-style:none;margin:0;padding:0}
-.explorer ul ul{margin-left:6px;padding-left:.8rem;border-left:1px solid color-mix(in srgb,currentColor 25%,transparent)}
-.explorer a{color:var(--text-light);text-decoration:none}.explorer a:is(:hover,[aria-current]){color:var(--text)}
-.explorer a[aria-current]{font-weight:600}
-.explorer summary{cursor:pointer;font-weight:600;line-height:1.5rem}
-.embed{border-left:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-left:1rem}
-.mermaid{margin:1rem 0;overflow-x:auto}
-.mermaid svg text{fill:currentColor}.mermaid svg [stroke=black]{stroke:currentColor}.mermaid svg [fill=black]{fill:currentColor}
-.canvas{overflow:auto;max-height:80vh;border:1px solid color-mix(in srgb,currentColor 25%,transparent);margin:1rem 0}
-.canvas-board{position:relative;font-size:.9rem;line-height:1.4}
-.canvas-board p{margin:.5rem 0}.canvas-board :is(h1,h2,h3,h4){font-size:1.2em;margin:.5rem 0}
-.canvas-board svg{position:absolute;inset:0;overflow:visible}
-.canvas-board path{fill:none;stroke:var(--color,var(--border));stroke-width:2}
-.canvas-board marker path{fill:var(--border);stroke:none}
-.canvas-board text{fill:currentColor;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4}
-.card,.group{position:absolute;box-sizing:border-box;border:2px solid var(--color,var(--border));border-radius:.5rem}
-.card{overflow:auto;padding:0 .6rem;background:var(--bg)}
-.group-label{display:block;transform:translateY(-1.6em);font-weight:600}
-.card img{display:block;margin:.4rem auto;max-height:calc(100% - .8rem)}
-.c1{--color:#d33}.c2{--color:#e80}.c3{--color:#ca0}.c4{--color:#3a3}.c5{--color:#0aa}.c6{--color:#95c}
-.graph .drawn{position:relative;background:var(--bg);height:clamp(18rem,45vh,36rem);overflow:hidden;border:1px solid color-mix(in srgb,currentColor 25%,transparent)}
-.graph .drawn[data-graph=""]{height:70vh}
-.graph .drawn:fullscreen{height:100%}
-.graph-area{height:100%}
-.graph-tools{position:absolute;right:.5rem;bottom:.5rem;display:flex;gap:.25rem}
-.graph-tools button{margin:0;min-width:2.2rem;cursor:pointer}
-/* -1rem = padding of body */
-body>footer{margin:4rem -1rem 0;padding:2rem 1rem;font-size:1.15rem}
-footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem}
-/* ≈ obsidian colors, unknown types stay blue */
-.callout{--color:#086ddd;background:color-mix(in srgb,var(--color) 6%,var(--bg));border:0;border-left:4px solid var(--color);padding:.7rem 1rem;margin:1rem 0}
-aside.callout{float:none;width:auto;font-size:inherit}
-.callout-title{font-weight:bold;margin:0 0 .5rem}.callout>:last-child{margin-bottom:0}
-.callout:is(.abstract,.summary,.tldr,.tip,.hint,.important){--color:#00a8a8}
-.callout:is(.success,.check,.done){--color:#08b94e}
-.callout:is(.question,.help,.faq,.warning,.caution,.attention){--color:#ec7500}
-.callout:is(.danger,.error,.bug,.failure,.fail,.missing){--color:#e93147}
-.callout.example{--color:#7852ee}
-.callout:is(.quote,.cite){--color:#9e9e9e}
-:is(h1,h2,h3,h4,h5,h6){text-wrap:balance}
+/* --ratio (images.awk) ∴ box of high image isnt wider than image itself */
+img{max-height:90vh;max-width:min(100%,90vh*var(--ratio,99));object-fit:contain}
+/* long urls */
+main{overflow-wrap:break-word}
+/* not contents: those links stay on this page */
+:where(main) a:visited:where(:not([href^="#"])){color:var(--visited)}
+.breadcrumbs ol{
+	display:flex;flex-wrap:wrap;gap:0 .4rem;list-style:none;margin:1.5rem 0;padding:0;
+	li+li::before{content:"/";margin-right:.4rem}
+}
+iframe{max-width:100%}
+.scroll{
+	overflow-x:auto;isolation:isolate;
+	table{width:100%}
+	/* first column stays put. needs solid background, th has one */
+	tr:nth-child(odd){background:var(--bg)}
+	:is(th,td):first-child{position:sticky;left:0;z-index:1;background-clip:padding-box}
+	td:first-child{background-color:inherit}
+}
+/* smaller than in simple.css. tags stay ∵ screen readers need them in order */
+h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.6rem)}
+h2{font-size:clamp(1.3rem,1.15rem + .7vw,1.6rem);margin-top:2.5rem}
+h3{font-size:1.25rem;margin-top:1.8rem}
+h4{font-size:1.1rem}
+h5,h6{font-size:1rem}
+article :is(h2,h3):first-child{margin-top:1rem}
+h1 a{&,&:visited{color:inherit;text-decoration:none}}
+:is(h1,h2,h3,h4,h5,h6){color:var(--accent-hover);text-wrap:balance}
+li::marker{color:var(--teal)}
+hr{height:2px;background:var(--teal)}
+th{border-bottom:3px solid var(--teal)}
+::selection{color:#fff;background:#077f7f}
 p,li{text-wrap:pretty}
 time,td{font-variant-numeric:tabular-nums}
-[id]{scroll-margin-top:1rem}
-:target{background:color-mix(in srgb,var(--accent) 20%,transparent)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-button:is(.zoom,.noteref,.lightbox *):enabled{margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit}
-/* zoom.awk */
-button.zoom:enabled{max-width:100%;cursor:zoom-in}.zoom img{display:block}
-.lightbox[popover]{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgb(0 0 0/.9)}
-.lightbox button:enabled{display:grid;place-items:center;width:100%;height:100%;cursor:zoom-out}
-.lightbox img{max-width:100vw;max-height:100dvh;border-radius:0;opacity:1}
-/* footnotes.awk. middle of screen when browser has no anchor positioning */
-button.noteref:enabled{color:var(--accent);text-decoration:underline}
-.popup[popover]{width:fit-content;max-width:min(30rem,90vw);max-height:50vh;overflow:auto;padding:.7rem 1rem;border:1px solid var(--border);border-radius:var(--standard-border-radius);background:var(--accent-bg);color:var(--text);font-size:1rem}
-.popup>:first-child{margin-top:0}.popup>:last-child{margin-bottom:0}
-@supports (position-area:top){
-.popup[popover]{inset:auto;margin:.4rem;position-area:top;position-try-fallbacks:flip-block}
+/* code.awk */
+pre{
+	.comment{color:var(--text-light);font-style:italic}
+	.string{color:var(--accent)}
+	.number{color:var(--visited)}
+	.keyword{color:var(--code)}
 }
+.embed{border-left:3px solid var(--blue);padding-left:1rem}
+[id]{scroll-margin-top:1rem}
+:target:not(main){background:color-mix(in srgb,var(--accent) 20%,transparent)}
+
+/* contents, heading you are at stands out */
+:is(.toc-side,.toc-top) ul{margin:0;padding-left:1.2rem}
+.toc-side{
+	scroll-target-group:auto;
+	a:target-current{color:var(--text);font-weight:600}
+}
+
+.explorer{
+	/* no scrollbar: browsers w/ fading ones show it at random */
+	font-size:1.1rem;line-height:1.35;scrollbar-width:none;
+	/* height of .top */
+	scroll-padding-top:6rem;
+	h2{font-size:1.3rem;margin:0 0 .5rem .4rem}
+	/* sticks ∵ list opens scrolled to current note */
+	.top{position:sticky;top:0;z-index:1;padding-bottom:.6rem;background:var(--bg)}
+	/* symbol lies on top of input */
+	label{
+		display:grid;align-items:center;
+		>*{grid-area:1/1}
+		svg{width:1.1rem;height:1.1rem;margin-left:.6rem;color:var(--text-light);pointer-events:none}
+	}
+	input{width:100%;margin:0;padding:.3rem .6rem .3rem 2.1rem;font-size:1rem}
+	::placeholder{text-align:center}
+	/* else box cuts it off */
+	:focus-visible{outline-offset:-2px}
+	output{display:block;margin:.3rem 0 0 .4rem;font-size:.9rem;color:var(--text-light);&:empty{display:none}}
+	/* search.js: piece of text that matched */
+	small{display:block;font-size:.85rem;font-weight:normal}
+	mark{padding:0 .1em}
+	.saved{margin-top:1rem;padding-top:.6rem;border-top:1px solid var(--line);border-radius:0}
+	ul{list-style:none;margin:0;padding:0}
+	ul ul{margin-left:.5rem;padding-left:.2rem;border-left:1px solid var(--line)}
+	details{background:none;border:0;padding:0;margin:0}
+	/* long titles go to next line */
+	a,summary{
+		display:block;margin:1px 0;padding:.25rem .3rem .25rem .5rem;border-radius:var(--standard-border-radius);color:var(--text-light);text-decoration:none;overflow-wrap:anywhere;
+		&:hover{color:var(--text);background:var(--accent-bg)}
+	}
+	a[aria-current]{&,&:hover{color:var(--bg);background:var(--accent)}font-weight:600;scroll-initial-target:nearest}
+	summary{
+		position:relative;padding-left:1.3rem;color:var(--text);font-weight:600;
+		&::-webkit-details-marker{display:none}
+		&::before{content:"";position:absolute;left:.4rem;top:.7em;width:.4em;height:.4em;border:solid var(--teal);border-width:0 2px 2px 0;rotate:-45deg}
+	}
+	details[open]>summary::before{rotate:45deg}
+	/* folders you are in */
+	details:has([aria-current])>summary{color:var(--accent)}
+}
+
+/* -1rem = padding of body */
+body>footer{margin:2rem -1rem 0;padding:1.25rem 1rem;font-size:1.15rem;background:var(--accent-bg);border-top:3px solid var(--blue)}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1rem}
+
+.mermaid{
+	margin:1rem 0;overflow-x:auto;
+	svg{
+		text{fill:currentColor}
+		[stroke=black]{stroke:currentColor}
+		[fill=black]{fill:currentColor}
+	}
+}
+
+.canvas{overflow:auto;max-height:80vh;border:1px solid var(--line);margin:1rem 0}
+.canvas-board{
+	position:relative;font-size:.9rem;line-height:1.4;
+	p{margin:.5rem 0}
+	:is(h1,h2,h3,h4){font-size:1.2em;margin:.5rem 0}
+	svg{position:absolute;inset:0;overflow:visible}
+	path{fill:none;stroke:var(--color,var(--border));stroke-width:2}
+	marker path{fill:var(--border);stroke:none}
+	text{fill:currentColor;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4}
+}
+.card,.group{position:absolute;box-sizing:border-box;border:2px solid var(--color,var(--border));border-radius:.5rem}
+.card{
+	overflow:auto;padding:0 .6rem;background:var(--bg);
+	img{display:block;margin:.4rem auto;max-height:calc(100% - .8rem)}
+}
+.group-label{display:block;transform:translateY(-1.6em);font-weight:600}
+.c1{--color:#d33}.c2{--color:#e80}.c3{--color:#ca0}.c4{--color:#3a3}.c5{--color:#0aa}.c6{--color:#95c}
+
+/* cqi = % of own width ≠ screen */
+.graph{container-type:inline-size}
+.graph .drawn{
+	position:relative;background:var(--bg);height:clamp(14rem,80cqi,min(36rem,70vh));overflow:hidden;border:1px solid var(--line);border-radius:var(--standard-border-radius);
+	&[data-graph=""]{height:70vh}
+	&:fullscreen{height:100%}
+}
+.graph-area{height:100%;outline:0}
+.graph-tools{
+	position:absolute;right:.4rem;bottom:.4rem;display:flex;gap:.25rem;
+	&.corner{top:.4rem;bottom:auto}
+	button{
+		margin:0;padding:.15rem .5rem;font-size:.85rem;color:var(--text-light);background:var(--bg);border-color:var(--line);
+		&:hover{color:var(--accent);background:var(--bg);border-color:var(--accent)}
+	}
+}
+.graph-search{position:absolute;left:.6rem;top:.6rem;width:11rem;margin:0;padding:.2rem .5rem;font-size:.85rem}
+.graph-legend{
+	position:absolute;left:.6rem;top:3rem;margin:0;padding:0;list-style:none;font-size:.8rem;pointer-events:none;
+	button{
+		margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;pointer-events:auto;
+		&:hover{color:var(--accent);background:none}
+		&::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:.4em;border-radius:50%;background:var(--dot)}
+	}
+}
+
+/* ≈ obsidian colors, unknown types stay blue */
+.callout{
+	--color:var(--blue);background:color-mix(in srgb,var(--color) 6%,var(--bg));border:0;border-left:4px solid var(--color);padding:.7rem 1rem;margin:1rem 0;
+	&:is(.abstract,.summary,.tldr,.tip,.hint,.important){--color:var(--teal)}
+	&:is(.success,.check,.done){--color:#08b94e}
+	&:is(.question,.help,.faq,.warning,.caution,.attention){--color:#ec7500}
+	&:is(.danger,.error,.bug,.failure,.fail,.missing){--color:#e93147}
+	&.example{--color:#7852ee}
+	&:is(.quote,.cite){--color:#9e9e9e}
+	>:last-child{margin-bottom:0}
+}
+aside.callout{float:none;width:auto;font-size:inherit}
+.callout-title{font-weight:bold;margin:0 0 .5rem}
+
+/* zoom.awk + footnotes.awk: buttons that dont look like one */
+button:where(.zoom,.noteref,.lightbox *){margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit}
+.zoom{
+	max-width:100%;cursor:zoom-in;
+	img{display:block}
+}
+.lightbox{
+	inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:rgb(0 0 0/.9);
+	&::backdrop{background:none}
+	button{display:grid;place-items:center;width:100%;height:100%;cursor:zoom-out}
+	img{max-width:100vw;max-height:100dvh;border-radius:0;opacity:1}
+}
+@media (scripting:none){search,.graph-keys,.settings-button{display:none}}
+.copy{margin:0 0 0 .5rem;padding:.1rem .5rem;font-size:.8rem;color:var(--text-light);background:none;border-color:var(--line)}
+.tasks{
+	display:flex;align-items:center;gap:.8rem;margin:0 0 1rem;font-size:.95rem;color:var(--text-light);white-space:nowrap;
+	progress{flex:0 1 20rem;min-width:0;margin:0}
+}
+/* by who + properties: 1 row, opened ones fill rest of it before going down */
+.meta{
+	display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin:0 0 1rem;
+	p{margin:0}
+}
+.properties{
+	display:flow-root;margin:0;padding:0;font-size:.95rem;line-height:1.7rem;background:none;border:0;
+	summary{margin:0;padding:0;font-weight:normal;color:var(--text-light)}
+	&[open]{
+		/* too little room next to name: own row */
+		flex:1 1 22rem;
+		summary{float:left;margin-right:1rem}
+	}
+	dl{display:flex;flex-wrap:wrap;gap:0 1.2rem;margin:0}
+	div{display:flex;gap:.5rem}
+	dt{flex:none}
+	dd{margin:0;min-width:0;overflow-wrap:anywhere}
+	.p-category{margin-right:.5rem}
+}
+.noteref{color:var(--accent);text-decoration:underline}
+.popup{
+	width:fit-content;max-width:min(30rem,90vw);max-height:50vh;overflow:auto;padding:.7rem 1rem;border:1px solid var(--border);
+	border-radius:var(--standard-border-radius);background:var(--accent-bg);color:var(--text);font-size:1rem;
+	>:first-child{margin-top:0}
+	>:last-child{margin-bottom:0}
+	/* else middle of screen */
+	@supports (position-area:top){inset:auto;margin:.4rem;position-area:top;position-try-fallbacks:flip-block}
+}
+.settings-button{anchor-name:--settings}
+.settings{
+	position-anchor:--settings;position-area:bottom span-left;
+	/* not when closed: display would open it */
+	&:popover-open{display:grid;gap:.5rem}
+	.setting{margin:0;font-size:1rem}
+}
+.folder p{margin:0 0 .6rem;font-size:.95rem;color:var(--text-light)}
+
 /* reading progress */
 @supports (animation-timeline:scroll()){
-body:has(article)::before{content:"";position:fixed;z-index:1;inset:0 0 auto;height:3px;background:var(--accent);transform-origin:left;scale:0 1;animation:read linear;animation-timeline:scroll(root)}
-@keyframes read{to{scale:1 1}}
+	body:has(article)::before{content:"";position:fixed;z-index:1;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--teal),var(--blue));transform-origin:left;scale:0 1;animation:read linear;animation-timeline:scroll(root)}
+	@keyframes read{to{scale:1 1}}
 }
-@media (prefers-reduced-motion:no-preference){
+
+/* settings.js puts .motion on html */
 @view-transition{navigation:auto}
-:is(.lightbox,.popup)[popover]{opacity:0;transition:opacity .2s,display .2s allow-discrete,overlay .2s allow-discrete}
-:is(.lightbox,.popup):popover-open{opacity:1}
-@starting-style{:is(.lightbox,.popup):popover-open{opacity:0}}
-details.callout::details-content{opacity:0;transition:opacity .3s,content-visibility .3s allow-discrete}
-details.callout[open]::details-content{opacity:1}
+html:not(.motion){
+	scroll-behavior:auto;
+	&::view-transition-group(*),&::view-transition-old(*),&::view-transition-new(*){animation:none}
 }
-@media (prefers-reduced-motion:no-preference) and (width<=800px){
-.explorer,.explorer::backdrop{transition:translate .25s,opacity .25s,display .25s allow-discrete,overlay .25s allow-discrete}
-.explorer{translate:100%}.explorer::backdrop{opacity:0}
-.explorer:popover-open{translate:0}.explorer:popover-open::backdrop{opacity:1}
-@starting-style{.explorer:popover-open{translate:100%}.explorer:popover-open::backdrop{opacity:0}}
+.motion{
+	.lightbox,.popup{
+		opacity:0;transition:opacity .2s,display .2s allow-discrete,overlay .2s allow-discrete;
+		&:is(:popover-open,[open]){
+			opacity:1;
+			@starting-style{opacity:0}
+		}
+	}
+	details.callout{
+		&::details-content{opacity:0;transition:opacity .3s,content-visibility .3s allow-discrete}
+		&[open]::details-content{opacity:1}
+	}
+	@media (width<=50rem){
+		.explorer{
+			&,&::backdrop{transition:translate .25s,opacity .25s,display .25s allow-discrete,overlay .25s allow-discrete}
+			translate:100%;
+			&::backdrop{opacity:0}
+			&:popover-open{
+				translate:0;
+				&::backdrop{opacity:1}
+			}
+			@starting-style{
+				&:popover-open{translate:100%}
+				&:popover-open::backdrop{opacity:0}
+			}
+		}
+	}
 }
-/* print */
+
+/* trees in every other square behind everything, moves 1 tile per round ∴ no jump. --accent-bg ∵ text colors already have enough contrast on it
+   translate, not background-position: no repaint every frame */
+@media screen{
+	.motion:not(.reading)::before{
+		content:"";position:fixed;z-index:-1;inset:-18rem 0 0 -18rem;pointer-events:none;
+		background:var(--accent-bg);animation:drift 36s linear infinite;
+		mask:url(/circuit-tree.svg) 0 0/9rem 9rem,repeating-conic-gradient(#000 0 25%,transparent 0 50%) 0 0/18rem 18rem;mask-composite:intersect;
+	}
+}
+@keyframes drift{to{translate:18rem 18rem}}
+
+/* fingers */
+@media (pointer:coarse){
+	.setting,.copy,.graph-tools button{min-width:2.25rem;min-height:2.25rem}
+	.graph-legend button{min-height:1.5rem}
+	.graph-keys{display:none}
+}
+
 @media print{
-nav,.menu,body::before{display:none!important}
-.layout,main:has(>.side){display:block}
+	:root{color-scheme:light}
+	nav,.menu,.setting,.copy,.graph,.graph-keys,.skip,body::before{display:none!important}
+	img{opacity:1}
+	/* closed ones too */
+	.callout::details-content{content-visibility:visible!important;opacity:1!important}
+	body,.layout,html:not(.reading) main:has(>.side){display:block}
 }

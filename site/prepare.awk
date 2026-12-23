@@ -1,10 +1,11 @@
 # obsidian note > plain markdown for lowdown: note.md, env SITE_TITLE = note title
 # -v ext=html|gmi -v srcdir=<note dir below content> -v published=<all pages>
 # out: -v assets=<images> -v labels=<link texts, gmi.awk> -v links=<edges> -v from=</page> -v embeds=<n TAB page> -v refs=<bases + canvases>
+# -v lost=<links + embeds page wont show> needs -v vault=<addresses of all files>, unpublished ones are left out on purpose
 # -v card=1: canvas card ∴ no frontmatter, first h1 stays
 
 # obsidian heading link > id lowdown gives heading. block link (#^id) has none
-function anchor(heading) {
+function heading_anchor(heading) {
 	if (heading ~ /^#\^/) return ""
 	heading = tolower(substr(heading, 2))
 	gsub(/%[0-9a-f][0-9a-f]/, " ", heading)
@@ -14,11 +15,11 @@ function anchor(heading) {
 }
 
 # relative link > "/dir/name", sets `fragment`
-function resolve(target,    path, n, parts, i, count, stack, out) {
+function resolve_address(target,    path, n, parts, i, count, stack, out) {
 	fragment = ""
 	i = index(target, "#")
 	if (i) {
-		fragment = anchor(substr(target, i))
+		fragment = heading_anchor(substr(target, i))
 		target = substr(target, 1, i - 1)
 	}
 	gsub(/%20/, " ", target)
@@ -36,25 +37,21 @@ function resolve(target,    path, n, parts, i, count, stack, out) {
 	return slug(out)
 }
 
-function isimage(path) {
-	return tolower(path) ~ /\.(png|jpe?g|webp|gif|svg|avif)$/
-}
-
-function assetpath(target,    key) {
-	key = resolve(target)
+function record_image(target,    key) {
+	key = resolve_address(target)
 	print key >> assets
 	return key
 }
 
-function srcs(line,    out, start, length_, value) {
+function convert_image_sources(line,    out, start, length_, value) {
 	out = ""
 	while (match(line, /src="[^"]*"/)) {
 		start = RSTART
 		length_ = RLENGTH
 		value = substr(line, start + 5, length_ - 6)
 		out = out substr(line, 1, start - 1)
-		if (value !~ /^[a-z][a-z0-9+.-]*:/ && isimage(value))
-			out = out "src=\"" assetpath(value) "\""
+		if (!is_url(value) && is_image(value))
+			out = out "src=\"" record_image(value) "\""
 		else
 			out = out substr(line, start, length_)
 		line = substr(line, start + length_)
@@ -62,28 +59,32 @@ function srcs(line,    out, start, length_, value) {
 	return out line
 }
 
-function isdocument(path) {
+function is_document(path) {
 	return path ~ /\.(base|canvas)$/
 }
 
-# shortest path wins
-function find(name,    page, best) {
+# "folder/note" > its address, shortest path wins
+function find_page_by_name(name, candidates,    page, best) {
 	name = slug(name)
 	sub(/\.md$/, "", name)
 	if (name == "") return ""
-	for (page in pages) {
+	for (page in candidates) {
 		if (substr(page, length(page) - length(name)) != "/" name) continue
 		if (best == "" || length(page) < length(best) || (length(page) == length(best) && page < best)) best = page
 	}
 	return best
 }
 
-function use(key) {
-	if (links != "") print from "\t" key >> links
-	if (refs != "" && isdocument(key)) print key >> refs
+function report_lost(why, what) {
+	if (lost != "") print from ": " why ": " what >> lost
 }
 
-function link_target(link) {
+function record_link(key) {
+	if (links != "") print from "\t" key >> links
+	if (refs != "" && is_document(key)) print key >> refs
+}
+
+function get_link_target(link) {
 	link = substr(link, index(link, "](") + 2)
 	sub(/\)$/, "", link)
 	sub(/^</, "", link)
@@ -92,88 +93,118 @@ function link_target(link) {
 }
 
 # "" when line ≠ embed
-function embedded(line,    target, bar) {
+function get_embedded_page(line,    target, bar) {
 	if (line ~ /^!\[\[[^]]*\]\]$/) {
 		target = substr(line, 4, length(line) - 5)
 		bar = index(target, "|")
 		if (bar) target = substr(target, 1, bar - 1)
 		sub(/#.*/, "", target)
-		return find(target)
+		return find_page_by_name(target, pages)
 	}
 	if (line !~ /^!\[[^][]*\]\((<[^>]*>|[^()]*)\)$/) return ""
-	target = link_target(line)
-	if (target ~ /^[a-z][a-z0-9+.-]*:/ || target !~ /\.(md|base|canvas)(#.*)?$/) return ""
-	target = resolve(target)
+	target = get_link_target(line)
+	if (is_url(target) || target !~ /\.(md|base|canvas)(#.*)?$/) return ""
+	target = resolve_address(target)
 	return (target in pages) ? target : ""
 }
 
 # comment can span lines
-function uncomment(line,    out, at) {
+function remove_comments(line,    out, at) {
 	out = ""
 	while ((at = index(line, "%%"))) {
-		if (!comment) out = out substr(line, 1, at - 1)
-		comment = !comment
+		if (!in_comment) out = out substr(line, 1, at - 1)
+		in_comment = !in_comment
 		line = substr(line, at + 2)
 	}
-	return comment ? out : out line
+	return in_comment ? out : out line
 }
 
-function label(url, text) {
+function record_link_text(url, text) {
 	if (ext == "gmi") print url "\t" show_code(text) >> labels
 }
 
-function convert(link,    image, text, target, url, key) {
+# obsidian size > lowdown size: ![alt|288] or ![288] > ![alt](target =288x). gemtext has no sizes
+function sized_image(text, url, title,    size) {
+	if (match(text, /(^|\\?\|)[0-9]+(x[0-9]+)?$/)) {
+		size = substr(text, RSTART)
+		text = substr(text, 1, RSTART - 1)
+		gsub(/[\\|]/, "", size)
+		size = ext == "html" ? " =" size (size ~ /x/ ? "" : "x") : ""
+	}
+	# lowdown glues gemtext links w/o text together
+	if (ext == "gmi" && text == "") text = "image"
+	return "![" text "](" url size title ")"
+}
+
+function convert_link(link,    image, text, target, url, key) {
 	image = (substr(link, 1, 1) == "!")
 	if (image) link = substr(link, 2)
 	text = substr(link, 2, index(link, "](") - 2)
-	target = link_target(link)
+	target = get_link_target(link)
 	# link into someones own disk
 	if (target ~ /^file:/) return text
-	if (target ~ /^[a-z][a-z0-9+.-]*:/) {
+	if (is_url(target)) {
 		url = target
 		sub(/[ \t]+".*"$/, "", url)
-		if (!image) label(url, text)
-		return (image ? "!" : "") link
+		if (image) return sized_image(text, url, substr(target, length(url) + 1))
+		record_link_text(url, text)
+		return link
 	}
-	if (image && target !~ /^[a-z][a-z0-9+.-]*:/ && isimage(target))
-		return "![" text "](" assetpath(target) ")"
+	if (image && is_image(target))
+		return sized_image(text, record_image(target))
 	if (target ~ /^#/) return text
 	if (target ~ /\.(md|base|canvas)(#.*)?$/) {
-		key = resolve(target)
+		key = resolve_address(target)
 		if (key in pages) {
-			use(key)
+			record_link(key)
 			url = key "." ext
-			label(url, text)
+			record_link_text(url, text)
 			return "[" text "](" url (ext == "html" ? fragment : "") ")"
 		}
+		if (!(key in vault_files)) report_lost("no such file", target)
 	}
 	return text
 }
 
-function rewrite(line,    out, whole) {
+function convert_links(line,    out, whole) {
 	out = ""
 	# target: <anything>/url w/ max 1 level of ( )
 	while (match(line, /!?\[[^][]*\]\((<[^>]*>|([^()]|\([^()]*\))*)\)/)) {
 		whole = substr(line, RSTART, RLENGTH)
-		out = out substr(line, 1, RSTART - 1) convert(whole)
+		out = out substr(line, 1, RSTART - 1)
+		# before convert_link ∵ it overwrites RSTART
 		line = substr(line, RSTART + RLENGTH)
+		out = out convert_link(whole)
 	}
 	return out line
 }
 
-function wikilinks(line,    out, inner, bar, start, name, key) {
+# ![[x]] that get_embedded_page didnt take
+function report_lost_embed(embed,    name, key) {
+	name = substr(embed, 4, length(embed) - 5)
+	sub(/[|#].*/, "", name)
+	key = find_page_by_name(name, vault_files)
+	if (key == "") report_lost("no such file", embed)
+	else if (is_image(key)) report_lost("image needs ![text](path)", embed)
+	else if (key in pages) report_lost("embed needs its own line", embed)
+}
+
+function convert_wikilinks(line,    out, inner, bar, start, name, key) {
 	out = ""
 	while (match(line, /!?\[\[[^]]*\]\]/)) {
 		start = RSTART
 		inner = substr(line, RSTART, RLENGTH)
 		out = out substr(line, 1, start - 1)
 		line = substr(line, start + RLENGTH)
-		if (substr(inner, 1, 1) == "!") continue
+		if (substr(inner, 1, 1) == "!") {
+			report_lost_embed(inner)
+			continue
+		}
 		inner = substr(inner, 3, length(inner) - 4)
 		bar = index(inner, "|")
 		name = bar ? substr(inner, 1, bar - 1) : inner
 		sub(/#.*/, "", name)
-		if (links != "" && (key = find(name)) != "") print from "\t" key >> links
+		if (links != "" && (key = find_page_by_name(name, pages)) != "") print from "\t" key >> links
 		out = out (bar ? substr(inner, bar + 1) : inner)
 	}
 	return out line
@@ -213,26 +244,34 @@ function show_code(line,    i, at) {
 }
 
 BEGIN {
+	require_file(published)
 	while ((getline page < published) > 0) {
 		sub(/\t.*/, "", page)
 		pages["/" page] = 1
 	}
+	if (lost != "") {
+		require_file(vault)
+		while ((getline file < vault) > 0) {
+			sub(/\.md$/, "", file)
+			vault_files[file] = 1
+		}
+	}
 }
 
-NR == 1 && $0 == "---" && !card { frontmatter = 1; next }
-frontmatter { if ($0 == "---") frontmatter = 0; next }
+NR == 1 && $0 == "---" && !card { in_frontmatter = 1; next }
+in_frontmatter { if ($0 == "---") in_frontmatter = 0; next }
 
-comment {
+in_comment {
 	at = index($0, "%%")
 	if (!at) next
-	comment = 0
+	in_comment = 0
 	$0 = substr($0, at + 2)
 	if ($0 ~ /^[ \t]*$/) next
 }
 
 {
-	after_blank = blank
-	blank = ($0 ~ /^[ \t]*$/)
+	was_blank = is_blank
+	is_blank = ($0 ~ /^[ \t]*$/)
 }
 
 # also indented (lists)/quoted (callouts)
@@ -259,6 +298,18 @@ comment {
 	}
 }
 
+# html tag over more lines > 1 line ∵ lowdown needs name + first attribute on same line
+/^[ \t]*<[A-Za-z][A-Za-z0-9-]*([ \t][^>]*)?$/ {
+	while ($0 !~ />/ && (getline more) > 0) {
+		sub(/^[ \t]+/, "", more)
+		if (more == "") {
+			$0 = $0 "\n"
+			break
+		}
+		$0 = $0 " " more
+	}
+}
+
 # gemtext has no html
 ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 
@@ -273,31 +324,31 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 		$0 = "#" $0
 	}
 	# lowdown joins quotes w/ only empty line between
-	if (ext == "html" && after_blank && $0 ~ /^>/) print "<!-- -->\n"
-	line = uncomment(hide_code($0))
+	if (ext == "html" && was_blank && $0 ~ /^>/) print "<!-- -->\n"
+	line = remove_comments(hide_code($0))
 	if (line ~ /^[ \t]*$/ && $0 !~ /^[ \t]*$/) next
 	if (embeds != "") {
 		match(line, /^[ \t>]*/)
 		prefix = substr(line, 1, RLENGTH)
 		rest = substr(line, RLENGTH + 1)
 		sub(/[ \t]+$/, "", rest)
-		key = embedded(rest)
+		key = get_embedded_page(rest)
 		if (key != "") {
-			use(key)
+			record_link(key)
 			print ++embed "\t" key >> embeds
 			# own paragraph, inside same quote/list
-			blank = prefix
-			sub(/[ \t]+$/, "", blank)
-			print blank
-			print prefix "zzembed" embed "zz"
-			print blank
+			empty_line = prefix
+			sub(/[ \t]+$/, "", empty_line)
+			print empty_line
+			print prefix embed_mark(embed)
+			print empty_line
 			next
 		}
 	}
-	line = rewrite(wikilinks(line))
+	line = convert_links(convert_wikilinks(line))
 	# lowdown reads `[9] ([text](url))` as link despite space
 	gsub(/\] \(\[/, "] \\([", line)
-	if (ext == "html") line = srcs(line)
+	if (ext == "html") line = convert_image_sources(line)
 	line = show_code(line)
 	if (match(line, /^> *\[![A-Za-z]+\][+-]?/)) {
 		head = substr(line, RSTART, RLENGTH)
@@ -308,7 +359,7 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 		sub(/\].*/, "", type)
 		if (title == "") title = toupper(substr(type, 1, 1)) substr(type, 2)
 		fold = (head ~ /-$/) ? "shut" : (head ~ /\+$/) ? "open" : "none"
-		print "> " (ext == "html" ? "zzfold" fold "zz" tolower(type) "zz" title : "**" title "**")
+		print "> " (ext == "html" ? callout_mark(fold, tolower(type), title) : "**" title "**")
 		print ">"
 		next
 	}

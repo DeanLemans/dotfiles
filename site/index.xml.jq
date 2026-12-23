@@ -1,7 +1,8 @@
-# pages.tsv > rss of newest notes. made folder pages have no date ∴ not in it
-[$pages | split("\n")[] | select(. != "") | split("\t")
-	| {url: "\($base)/\(.[0]).html", title: .[1], created: .[6], description: .[8]}
-	| select(.created != "")]
+# pages.tsv > rss of my newest notes. made folder pages have no date ∴ not in it
+include "lib";
+[$pages | page_records[]
+	| select(.source == "" and .created != "")
+	| {url: "\($base)/\(.page).html", title, created, description}]
 | sort_by(.created) | reverse | .[:$items]
 | "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">

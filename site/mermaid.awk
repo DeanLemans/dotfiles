@@ -1,29 +1,6 @@
 # mermaid flowcharts in html > svg by graphviz: -v dir=<tmp dir> -v page=<for errors>
 # knows only what vault uses, rest stops build
-function fail(why) {
-	print "mermaid in " page ": " why > "/dev/stderr"
-	failed = 1
-	exit 1
-}
-
-# lowdown escapes code blocks
-function unescape(s,    out, name, code) {
-	out = ""
-	while (match(s, /&(#[0-9]+|lt|gt|quot|amp);/)) {
-		out = out substr(s, 1, RSTART - 1)
-		name = substr(s, RSTART + 1, RLENGTH - 2)
-		s = substr(s, RSTART + RLENGTH)
-		if (name == "lt") out = out "<"
-		else if (name == "gt") out = out ">"
-		else if (name == "quot") out = out "\""
-		else if (name == "amp") out = out "&"
-		else {
-			code = substr(name, 2) + 0
-			out = out (code < 128 ? sprintf("%c", code) : "&#" code ";")
-		}
-	}
-	return out s
-}
+function fail(why) { stop_build("mermaid in " page ": " why) }
 
 # dot string, wraps long labels like mermaid
 function quoted(s,    parts, words, n, w, i, j, line, out) {
@@ -52,7 +29,7 @@ function dotted(s) {
 function skip() { sub(/^[ \t]+/, "", rest) }
 
 # reads 1 node off `rest`, returns id
-function node(    id, open, close_, end, text) {
+function node(    id, open) {
 	skip()
 	if (!match(rest, /^[A-Za-z0-9_]+/)) fail("cant read " rest)
 	id = substr(rest, 1, RLENGTH)

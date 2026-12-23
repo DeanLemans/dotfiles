@@ -1,20 +1,19 @@
 # json canvas (jsoncanvas.org) > html/gemtext
 # --arg ext html|gmi --arg id <unique on page> --rawfile published --rawfile pages --slurpfile texts <{node id: text}>
 # unpublished note shows no name
-def slug: ascii_downcase | gsub(" "; "-") | gsub("[^a-z0-9._/-]"; "");
-def rows: split("\n") | map(select(. != "") | split("\t"));
-($published | rows | map(.[0])) as $public
-| ($pages | rows | map({(.[0]): .[1]}) | add // {}) as $titles
+include "lib";
+($published | page_records | map(.page)) as $public
+| ($pages | page_records | map({(.page): .title}) | add // {}) as $titles
 | ($texts | add // {}) as $text
 | def key: .file | slug | sub("\\.md$"; "");
-  def is_image: .file | ascii_downcase | test("\\.(png|jpe?g|webp|gif|svg|avif)$");
+  def shows_image: .file | is_image;
   def is_public: key as $path | $public | index([$path]) != null;
   def name: key as $key | $titles[$key] // (.file | split("/") | last | sub("\\.(md|base|canvas)$"; ""));
   def card_name:
 	if .type == "text" then (.text | split("\n") | map(gsub("^[#>*\\- \\t]+|[*_`\\[\\]]"; "")) | map(select(. != "")) | first // "empty card") | .[0:60]
 	elif .type == "link" then .url
 	elif .type == "group" then .label // "group"
-	elif is_image then "image"
+	elif shows_image then "image"
 	elif is_public then name
 	else "unpublished note" end;
   def color_class: if (.color // "") | test("^[1-6]$") then " c" + .color else "" end;
@@ -27,7 +26,7 @@ def rows: split("\n") | map(select(. != "") | split("\t"));
 	 | if .type == "text" then $text[.id], ""
 	   elif .type == "link" then "=> " + .url, ""
 	   elif .type == "group" then "## " + card_name, ""
-	   elif is_image then "=> /" + (.file | slug) + " image", ""
+	   elif shows_image then "=> /" + (.file | slug) + " image", ""
 	   elif is_public then "=> /" + key + ".gmi " + name, ""
 	   else card_name, "" end),
 	(if $edges == [] then empty else
@@ -71,7 +70,7 @@ def rows: split("\n") | map(select(. != "") | split("\t"));
 		elif .type == "link" then
 			if .url | test("^https?://") then "<p><a href=\"\(.url | @html)\">\(.url | @html)</a></p>"
 			else "<p>\(.url | @html)</p>" end
-		elif is_image then "<img loading=\"lazy\" src=\"/\(.file | slug)\" alt=\"\">"
+		elif shows_image then "<img loading=\"lazy\" src=\"/\(.file | slug)\" alt=\"\">"
 		elif is_public then "<p><a href=\"/\(key).html\">\(name | @html)</a></p>"
 		else "<p>unpublished note</p>" end),
 	   "</div>"),

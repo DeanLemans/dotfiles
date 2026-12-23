@@ -2,7 +2,7 @@
 # server only logs broken reference ∴ checked here
 packs=guix/server/minecraft/world/datapacks
 # other packs + vanilla
-others='afk_announcer matcha minecraft'
+others='matcha minecraft mob_heads_powers'
 
 # kind = function (.mcfunction)/advancement (.json)
 defined() { # pack kind extension
@@ -44,6 +44,17 @@ testAdvancementsExist() {
 			grep -oE 'advancement (grant|revoke) [^ ]+ (only|from|until|through) [a-z0-9_.-]+:[a-z0-9_/.-]+' |
 			sed 's/.* //' > "$SHUNIT_TMPDIR/references"
 		assertEquals "advancements missing in $pack" "" "$(missing "$pack" advancement .json < "$SHUNIT_TMPDIR/references")"
+	done
+}
+
+testDialogsExist() {
+	for pack in "$packs"/*/; do
+		pack=${pack%/}
+		{
+			find "$pack" -name '*.mcfunction' -exec cat {} + | grep -o 'dialog:"[a-z0-9_.-]*:[a-z0-9_/.-]*' | cut -d'"' -f2
+			find "$pack" -path '*/tags/dialog/*.json' -exec jq -r '.values[] | select(startswith("#") | not)' {} +
+		} > "$SHUNIT_TMPDIR/references"
+		assertEquals "dialogs missing in $pack" "" "$(missing "$pack" dialog .json < "$SHUNIT_TMPDIR/references")"
 	done
 }
 

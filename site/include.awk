@@ -1,7 +1,9 @@
 # puts files where marks are: -v dir=<dir> [-v template=1]
-# body: zzembed<n>zz > <dir>/embed<n>
-# template: line @name@ > <dir>/name.html (∅ when missing), other @marks@ from env
+# body: embed_mark(n) > <dir>/embed<n>
+# template: line @name@ > <dir>/name.html, other @marks@ from env
+# missing file stops build
 function include(file,    part) {
+	require_file(file)
 	while ((getline part < file) > 0) print part
 	close(file)
 }
@@ -21,11 +23,13 @@ template {
 	line = replace($0, "@lang@", ENVIRON["PAGE_LANG"])
 	line = replace(line, "@title@", ENVIRON["PAGE_TITLE"])
 	line = replace(line, "@url@", ENVIRON["PAGE_URL"])
+	line = replace(line, "@count@", ENVIRON["NOTE_COUNT"])
+	line = replace(line, "@version@", ENVIRON["VERSION"])
 	print replace(line, "@sitename@", ENVIRON["SITE_NAME"])
 	next
 }
-match($0, /zzembed[0-9]+zz/) {
-	include(dir "/embed" substr($0, RSTART + 7, RLENGTH - 9))
-	next
+{
+	number = read_embed_mark($0)
+	if (number == "") print
+	else include(dir "/embed" number)
 }
-{ print }

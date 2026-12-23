@@ -1,5 +1,6 @@
 # lowdown prints link inside sentence as bare `=> url` ∴ put its text back: -v labels=<url TAB text>
 BEGIN {
+	require_file(labels)
 	while ((getline entry < labels) > 0) {
 		tab = index(entry, "\t")
 		url = substr(entry, 1, tab - 1)

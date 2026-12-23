@@ -1,6 +1,7 @@
-# pages.tsv > sitemap.xml
+# pages.tsv > sitemap.xml, w/o notes someone else wrote (noindex)
+include "lib";
 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">",
-($pages | split("\n")[] | select(. != "") | split("\t")
-	| "<url><loc>\($base)/\(.[0]).html</loc>\(if .[7] != "" then "<lastmod>\(.[7])</lastmod>" else "" end)</url>"),
+($pages | page_records[] | select(.source == "")
+	| "<url><loc>\($base)/\(.page).html</loc>\(if .modified != "" then "<lastmod>\(.modified)</lastmod>" else "" end)</url>"),
 "</urlset>"

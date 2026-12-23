@@ -2,30 +2,51 @@
 <html lang="@lang@">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src * data:; media-src *; frame-src *; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@title@ | @sitename@</title>
 @description@
+@robots@
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/index.xml">
 <link rel="canonical" href="@url@">
 <link rel="icon" type="image/png" href="/icon.png">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
 @jsonld@
-<link rel="stylesheet" href="/simple.css">
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/site.css?v=@version@">
+<script src="/settings.js?v=@version@"></script>
+<script src="/random.js?v=@version@" defer></script>
+<script src="/search.js?v=@version@" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="layout">
-<header><a href="/index.html">@sitename@</a> <button type="button" class="menu" popovertarget="file-explorer">File Explorer</button></header>
+<button type="button" class="menu" popovertarget="all-notes"><span aria-hidden="true">☰</span> All notes</button>
+<header><a href="/index.html" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 12 3l10 9M5 10v11h5v-6h4v6h5V10"/></svg>@sitename@</a> <button type="button" class="setting settings-button" popovertarget="site-settings">settings</button>
+<div popover class="popup settings" id="site-settings" role="group" aria-label="Settings">
+<button type="button" class="setting" data-setting="motion" hidden></button>
+<button type="button" class="setting" data-setting="reading" title="only the note, without graph, lists and menu" hidden></button>
+<button type="button" class="setting" data-setting="dark" hidden></button>
+<button type="button" class="setting" data-setting="fulltext" title="search in text of notes, not only in titles. system = off on weak devices + slow internet" hidden></button>
+</div>
+@menu@
+</header>
 <main id="main">
 @main@
 </main>
-<nav class="explorer" id="file-explorer" popover aria-labelledby="explorer-title">
-<button type="button" class="menu" popovertarget="file-explorer" popovertargetaction="hide">Close</button>
-<p id="explorer-title" class="explorer-title">File Explorer</p>
+<div class="left">
+@graph@
+<nav class="explorer" id="all-notes" popover aria-labelledby="explorer-title">
+<button type="button" class="menu" popovertarget="all-notes" popovertargetaction="hide">Close</button>
+<div class="top">
+<h2 id="explorer-title">My notes (@count@)</h2>
+<search><label><input type="search" placeholder="search" aria-label="Search notes" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></label><output></output></search>
+</div>
 @explorer@
 </nav>
+</div>
 </div>
 @footer@
 </body>

@@ -2,8 +2,8 @@
 function link(page) { return "<a href=\"/" page ".html\">" esc(title[page]) "</a>" }
 BEGIN { FS = "\t" }
 FILENAME == ARGV[1] {
-	order[++count] = $1
-	title[$1] = $2
+	order[++count] = $page_column["page"]
+	title[$page_column["page"]] = $page_column["title"]
 	next
 }
 {

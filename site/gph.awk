@@ -1,19 +1,19 @@
 # gemtext > geomyidae menu (.gph)
-function info(text) {
+function print_text(text) {
 	gsub(/\|/, "/", text)
 	print "[i|" text "|Err|server|port]"
 }
 /^```/ { pre = !pre; next }
-pre { info($0); next }
+pre { print_text($0); next }
 /^=> / {
 	url = $2
 	text = substr($0, index($0, $2) + length($2) + 1)
 	if (text == "") text = url
 	gsub(/\|/, "/", text)
-	if (url ~ /^[a-z][a-z0-9+.-]*:/) {
+	if (is_url(url)) {
 		print "[h|" text "|URL:" url "|server|port]"
 	} else {
-		if (url ~ /\.(png|jpe?g|webp|gif|svg|avif)$/) {
+		if (is_image(url)) {
 			print "[I|" text "|" url "|server|port]"
 			next
 		}
@@ -22,4 +22,4 @@ pre { info($0); next }
 	}
 	next
 }
-{ info($0) }
+{ print_text($0) }
