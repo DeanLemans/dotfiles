@@ -1,9 +1,6 @@
-# puts files where marks are
-#   awk -v dir=<dir> -f include.awk body           a line w/ zzembed<n>zz (prepare.awk) becomes
-#                                                  <dir>/embed<n>
-#   awk -v dir=<dir> -v template=1 -f include.awk page.html
-#       a line that is only @name@ becomes <dir>/name.html (nothing when there is none), @lang@
-#       @title@ @sitename@ inside a line come from the env (PAGE_LANG, PAGE_TITLE, SITE_NAME)
+# puts files where marks are: -v dir=<dir> [-v template=1]
+# body: zzembed<n>zz > <dir>/embed<n>
+# template: line @name@ > <dir>/name.html (∅ when missing), other @marks@ from env
 function include(file,    part) {
 	while ((getline part < file) > 0) print part
 	close(file)
@@ -23,6 +20,7 @@ template && /^@[a-z]+@$/ {
 template {
 	line = replace($0, "@lang@", ENVIRON["PAGE_LANG"])
 	line = replace(line, "@title@", ENVIRON["PAGE_TITLE"])
+	line = replace(line, "@url@", ENVIRON["PAGE_URL"])
 	print replace(line, "@sitename@", ENVIRON["SITE_NAME"])
 	next
 }

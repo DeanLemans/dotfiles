@@ -1,7 +1,5 @@
 #!/bin/sh
-# guix/server/mc-server-pack.sh: server pack parts made from the zips (merged loot, enchanting table,
-# max_cost fixes, matcha setup w/o dev messages, merged mob-heads-powers files, packs replacing the same
-# file). zips from file:// urls, made w/ bsdtar
+# zips from file:// urls, made w/ bsdtar
 oneTimeSetUp() {
 	repo=$SHUNIT_TMPDIR/repo
 	pack=$repo/minecraft/world/datapacks/server
@@ -37,7 +35,7 @@ oneTimeSetUp() {
 		{"directory": "overlay-129", "min_format": 129, "max_format": [129, 0]}]}}'
 
 	file "$other" data/other/enchantment/zap.json '{"max_cost": {"base": 20}}'
-	# fills a lib placeholder: in both, fine
+	# fills lib placeholder: in both is fine
 	file "$lib" data/other/loot_table/drop.json '{"pools": []}'
 	file "$other" data/other/loot_table/drop.json '{"pools": [{"rolls": 1, "entries": []}]}'
 	file "$other" pack.mcmeta '{"pack": {"min_format": 121, "max_format": 121}}'
@@ -68,7 +66,7 @@ line() { # name path: manifest line of its zip
 	echo "$(sha512sum "$SHUNIT_TMPDIR/$1.zip" | cut -d' ' -f1) $2 file://$SHUNIT_TMPDIR/$1.zip"
 }
 
-# zips the packs, writes the manifest + runs the script, stale files from an older run in the pack
+# pack has stale files from older run
 make_pack() {
 	rm -rf "$repo"
 	file "$tables" old/stale.json '{}'
@@ -85,7 +83,7 @@ make_pack() {
 		line other world/datapacks/other.zip
 		line heads world/datapacks/mob-heads-powers.zip
 		line vane resourcepack/vane.zip
-		# not enabled / no datapack: never fetched
+		# not enabled/no datapack: never fetched
 		echo "$(printf x | sha512sum | cut -d' ' -f1) datapacks-available/off.zip file://$SHUNIT_TMPDIR/missing.zip"
 		echo "$(printf x | sha512sum | cut -d' ' -f1) purpur-server/plugins/x.jar file://$SHUNIT_TMPDIR/missing.jar"
 	} > "$repo/minecraft-files.txt"
@@ -98,7 +96,7 @@ pools_of() { # table: the item or loot table of every pool
 
 testMergeKeepsBoth() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
-	# matchas pools, the lib ones of the overlay that applies, w/o the vanilla copy
+	# matchas pools + lib ones of overlay that applies, w/o vanilla copy
 	assertEquals '["minecraft:rabbit_hide","mob_heads:entities/zombie"]' "$(pools_of entities/zombie)"
 	assertEquals minecraft:entity "$(jq -r .type "$tables/entities/zombie.json")"
 	assertFalse "lib only table merged" "[ -e '$tables/entities/cow.json' ]"
@@ -110,7 +108,7 @@ testMergeKeepsBoth() {
 
 testEnchantingTable() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
-	# no minecraft:*, tags, enchantments of overlays that dont apply or lava_walker
+	# no minecraft:*, tags, lava_walker/enchantments of overlays that dont apply
 	assertEquals '{"replace":true,"values":["#minecraft:non_treasure","matcha:fine","matcha:low","other:zap","vane_enchantments:take_off","vane_enchantments:wings"]}' \
 		"$(jq -c . "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json")"
 }
@@ -123,7 +121,6 @@ testLowMaxCostFixed() {
 	assertFalse "minecraft enchantment copied" "[ -e '$pack/data/minecraft/enchantment/sharpness.json' ]"
 }
 
-# matchas + the head parts
 testMobHeadsPowersMerged() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals '[1,"ice","moss"]' "$(jq -c '[.anvil_cost] + [.effects["minecraft:location_changed"][].effect]' "$pack/data/minecraft/enchantment/frost_walker.json")"
@@ -144,7 +141,7 @@ testSetupWithoutTellraw() {
 	assertEquals "function matcha:update" "$(cat "$pack/data/matcha/function/setup/update_this_player.mcfunction")"
 }
 
-# matcha says the format: on 129 the lib overlay-129 applies
+# matcha says format: on 129 lib overlay-129 applies
 testFormatFromMatcha() {
 	matcha_mcmeta='{"pack": {"min_format": [129, 0], "max_format": [129, 0]}}'
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"

@@ -1,14 +1,11 @@
 #!/bin/sh
-# main pc, run by mc-files.sh update. writes the parts of the server pack that come from other packs,
-# the server pack loads after them ∴ wins:
-# - loot tables matcha + 5555ff-lib both replace: matchas table + the lib pools w/o its copy of vanilla
-# - frost_walker + piglin_bartering matcha + mob-heads-powers both replace: matchas + the head parts
-# - minecraft:in_enchanting_table: non_treasure + every enchantment of the datapacks + vane
-# - enchantments w/ max_cost base <= 1 get base 15, else the table never offers them
-# - matchas setup functions w/o the tellraw @a dev messages
-# data pack format = the one matcha is made for (picks the overlays that apply). made-from.txt = the zips
-# it was made from, tests/minecraft-files_test.sh fails when the manifest has others. fails when packs
-# replace the same file + it doesnt merge it
+# main pc, by mc-files.sh update: server pack parts made from other packs, loads last ∴ wins
+# - loot tables matcha + 5555ff-lib both replace: matchas + lib pools w/o vanilla copy
+# - frost_walker + piglin_bartering: matchas + head parts of mob-heads-powers
+# - in_enchanting_table: non_treasure + enchantments of datapacks + vane
+# - max_cost base <= 1 gets 15, else table never offers it
+# - matchas setup w/o dev messages
+# format = matchas. fails when packs replace same file + it isnt merged here
 set -eu
 manifest=${1:-}
 [ -f "$manifest" ] || {
@@ -22,7 +19,7 @@ mkdir "$work/packs"
 : > "$work/fixed"
 : > "$work/merged"
 
-# every enabled datapack + vane (its enchantments are in its resource pack)
+# vanes enchantments are in its resource pack
 grep -v '^#' "$manifest" | awk '$2 ~ /^world\/datapacks\/[^\/]+\.zip$/ || $2 == "resourcepack/vane.zip"' > "$work/zips"
 while read -r hash path url; do
 	name=${path##*/}
@@ -48,7 +45,7 @@ format=$(jq -r '
 	if (.pack.min_format | major) == (.pack.max_format | major) then .pack.max_format | major
 	else error("matcha isnt made for one data pack format") end' "$work/packs/matcha-flavoured/pack.mcmeta")
 
-# folders that count, last wins: data/ + the overlays for $format, in pack.mcmeta order
+# last wins: data/ + overlays for $format, in pack.mcmeta order
 layers() { # name
 	echo "$work/packs/$1"
 	jq -r --argjson format "$format" '
@@ -59,7 +56,7 @@ layers() { # name
 	done
 }
 
-# the file of path that counts, empty = none
+# ∅ = none
 effective() { # name path
 	layers "$1" | while IFS= read -r layer; do
 		[ ! -f "$layer/$2" ] || echo "$layer/$2"
@@ -69,7 +66,6 @@ effective() { # name path
 rm -rf "$pack/data/minecraft/loot_table" "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json" \
 	"$pack/data/matcha/function/setup" "$pack"/data/*/enchantment
 
-# every loot table the lib replaces
 layers 5555ff-lib | while IFS= read -r layer; do
 	[ ! -d "$layer/data/minecraft/loot_table" ] || (cd "$layer" && find data/minecraft/loot_table -name '*.json')
 done | sort -u > "$work/tables"
@@ -80,7 +76,7 @@ while IFS= read -r path; do
 	table=${path#data/minecraft/loot_table/}
 	table=${table%.json}
 	mkdir -p "$pack/${path%/*}"
-	# the lib pool w/ vanilla:<table> is its vanilla copy, matchas table stands in for it
+	# lib pool w/ vanilla:<table> = vanilla copy, matchas table replaces it
 	jq --tab -n --slurpfile matcha "$matcha" --slurpfile lib "$(effective 5555ff-lib "$path")" --arg vanilla "vanilla:$table" '
 		def is_vanilla: [.entries[]?] == [{type: "minecraft:loot_table", value: $vanilla}];
 		$lib[0] as $lib
@@ -95,7 +91,7 @@ done < "$work/tables"
 if [ -d "$work/packs/mob-heads-powers" ]; then
 	path=data/minecraft/enchantment/frost_walker.json
 	mkdir -p "$pack/${path%/*}"
-	# + the strider head effect: frost walker on lava
+	# strider head effect: frost walker on lava
 	jq --tab -n --slurpfile matcha "$(effective matcha-flavoured "$path")" --slurpfile heads "$(effective mob-heads-powers "$path")" '
 		[$heads[0].effects["minecraft:location_changed"][] | select(tostring | contains("minecraft:player_head"))] as $added
 		| if ($heads[0].effects | keys) != ($matcha[0].effects | keys) or $added == [] then
@@ -106,7 +102,7 @@ if [ -d "$work/packs/mob-heads-powers" ]; then
 
 	path=data/minecraft/loot_table/gameplay/piglin_bartering.json
 	mkdir -p "$pack/${path%/*}"
-	# piglins it tags (head power) barter from its pool instead of the normal one
+	# piglins w/ head power barter from lib pool
 	jq --tab -n --slurpfile matcha "$(effective matcha-flavoured "$path")" --slurpfile heads "$(effective mob-heads-powers "$path")" '
 		[$heads[0].pools[] | select(.condition.type == "minecraft:inverted")] as $normal
 		| [$heads[0].pools[] | select(.condition.type == "minecraft:entity_properties")] as $tagged
@@ -120,8 +116,7 @@ if [ -d "$work/packs/mob-heads-powers" ]; then
 	merged=$((merged + 1))
 fi
 
-# a file in more than one pack: only the last loaded counts. ok = merged above or a 5555ff-lib placeholder
-# (not minecraft:) its jodek pack fills
+# only last loaded counts. ok = merged above/5555ff-lib placeholder its jodek pack fills
 for unzipped in "$work/packs"/*; do
 	name=${unzipped##*/}
 	[ "$name" != vane-resourcepack ] || continue
@@ -141,7 +136,7 @@ done > "$work/conflicts"
 	exit 1
 }
 
-# enchantments of the datapacks, minecraft ones are in non_treasure or are treasure on purpose
+# minecraft ones are in non_treasure/treasure on purpose
 for unzipped in "$work/packs"/*; do
 	name=${unzipped##*/}
 	[ "$name" != vane-resourcepack ] || continue
@@ -153,12 +148,12 @@ for unzipped in "$work/packs"/*; do
 		[ "$namespace" != minecraft ] || continue
 		id=${path#data/"$namespace"/enchantment/}
 		case $namespace:${id%.json} in
-			# unused copy of frost walker, w/ its name
+			# unused copy of frost walker w/ same name
 			mob_heads_powers:lava_walker) continue ;;
 		esac
 		echo "$namespace:${id%.json}" >> "$work/enchantments"
 		file=$(effective "$name" "$path")
-		# max_cost base <= 1 is under the 1 level table cost
+		# table costs at least 1 level
 		if [ "$(jq '.max_cost.base <= 1' "$file")" = true ]; then
 			mkdir -p "$pack/${path%/*}"
 			jq --tab '.max_cost.base = 15' "$file" > "$pack/$path"
@@ -166,7 +161,7 @@ for unzipped in "$work/packs"/*; do
 		fi
 	done
 done
-# vane registers its enchantments in code, its lang file has every one: EnchantmentTakeOff = take_off
+# vane registers enchantments in code ∴ read from lang file. EnchantmentTakeOff = take_off
 jq -r 'keys[] | capture("^vane_enchantments\\.Enchantment(?<name>[A-Za-z]+)\\.Name$").name' \
 	"$work/packs/vane-resourcepack/assets/vane_enchantments/lang/en_us.json" |
 	sed 's/\([a-z]\)\([A-Z]\)/\1_\2/g' | tr '[:upper:]' '[:lower:]' | sed 's/^/vane_enchantments:/' >> "$work/enchantments"

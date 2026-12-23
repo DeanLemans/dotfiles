@@ -1,5 +1,4 @@
-# gemtext (stdin) -> geomyidae menu (.gph). links to other pages are absolute site paths
-# usage: awk -f gph.awk page.gmi > page.gph
+# gemtext > geomyidae menu (.gph)
 function info(text) {
 	gsub(/\|/, "/", text)
 	print "[i|" text "|Err|server|port]"

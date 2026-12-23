@@ -1,12 +1,12 @@
 #!/bin/sh
-# guix/server/smolnet.sh: requests come from anyone ∴ nothing outside the site gets served
+# requests come from anyone ∴ nothing outside site gets served
 oneTimeSetUp() {
 	site=$SHUNIT_TMPDIR/site
 	mkdir -p "$site/notes"
 	echo "front page" > "$site/index.gmi"
 	echo "a note" > "$site/notes/a.gmi"
 	echo "secret" > "$SHUNIT_TMPDIR/secret"
-	# a copy w/ the test site instead of the server paths
+	# copy w/ test site ≠ server paths
 	sed -e '/^PATH=/d' -e "s|^root=.*|root=$site|" guix/server/smolnet.sh > "$SHUNIT_TMPDIR/smolnet.sh"
 	grep -qx "root=$site" "$SHUNIT_TMPDIR/smolnet.sh" || fail "no root= line in smolnet.sh"
 }
@@ -27,16 +27,15 @@ testNothingOutsideTheSite() {
 	done
 }
 
-# status = the server checks, every other finger query the front page
+# every other finger query = front page
 testFinger() {
 	assertEquals "front page" "$(request finger '')"
 	assertEquals "front page" "$(request finger dean)"
-	# no snapshot in the test ∴ the fallback line
+	# no snapshot in test ∴ fallback line
 	assertContains "$(request finger status)" "no status yet"
 	assertContains "$(request finger '/W status')" "no status yet"
 }
 
-# http: any request, the status as text
 testStatusPage() {
 	response=$(printf 'GET / HTTP/1.1\r\nHost: x\r\n\r\n' | sh "$SHUNIT_TMPDIR/smolnet.sh" status)
 	assertContains "$response" "HTTP/1.0 200 OK"

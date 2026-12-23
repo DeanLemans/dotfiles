@@ -1,5 +1,4 @@
-;; reticulum + nomadnet, not in guix. from `guix import pypi`. loaded by home.scm
-;; (nomadnet tui) and config.scm (nomadnet daemon), last expression = nomadnet
+;; reticulum + nomadnet, not in guix (`guix import pypi`)
 (use-modules (gnu)
              (guix packages)
              (guix download)
@@ -17,7 +16,7 @@
               (sha256
                (base32 "0w2zirz8syalxj3080f82mf64qs0wfl5fqw53ni9fjwk3x94z32r"))))
     (build-system pyproject-build-system)
-    ;; sanity-check imports every script, rnodeconf touches $HOME at import = fails in the build
+    ;; sanity-check imports rnodeconf, which touches $HOME = fails in build
     (arguments (list #:tests? #f
                      #:phases #~(modify-phases %standard-phases
                                   (delete 'sanity-check))))
@@ -41,7 +40,7 @@
               (sha256
                (base32 "1bc9a6yg0s00sfrxd4bvxk0yjryfmxa78sbwwnqmkpsxbsiy1a5b"))))
     (build-system pyproject-build-system)
-    ;; sanity-check imports every script, rnodeconf touches $HOME at import = fails in the build
+    ;; same sanity-check problem
     (arguments (list #:tests? #f
                      #:phases #~(modify-phases %standard-phases
                                   (delete 'sanity-check))))
@@ -65,7 +64,7 @@
               (sha256
                (base32 "00yq83x0j6qvahmflq2a2bki52m2xdc6k0nx86y725dv0fi7ybcf"))))
     (build-system pyproject-build-system)
-    ;; sanity-check imports every script, rnodeconf touches $HOME at import = fails in the build
+    ;; same sanity-check problem
     (arguments (list #:tests? #f
                      #:phases #~(modify-phases %standard-phases
                                   (delete 'sanity-check))))

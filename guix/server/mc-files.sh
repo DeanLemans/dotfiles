@@ -1,7 +1,6 @@
 #!/bin/sh
-# whats newer per line of minecraft-files.txt, the url says where to ask. check = report (mc status),
-# update = rewrite url + hash (main pc). stays on the purpur lines minecraft version
-# check prints: path<tab>version<tab>state<tab>link
+# newer versions for minecraft-files.txt. stays on minecraft version of purpur line
+# check = prints path<tab>version<tab>state<tab>link. update = rewrites url + hash (main pc)
 set -euf # -f: loader lists like ["datapack"] arent globs
 mode=${1:-}
 manifest=${2:-}
@@ -38,7 +37,7 @@ loaders() { # path
 	esac
 }
 
-# one request per loader group. modrinth.tsv: hash version new_url new_hash new_version slug ("-" = none)
+# 1 request /loader group. modrinth.tsv: hash version new_url new_hash new_version slug ("-" = none)
 : > "$work/modrinth.tsv"
 : > "$work/modrinth.failed"
 while read -r hash path url; do
@@ -55,7 +54,7 @@ cut -d' ' -f1 "$work/modrinth.hashes" | sort -u | while read -r group; do
 		get -H 'Content-Type: application/json' -d @- https://api.modrinth.com/v2/version_files > "$work/current" &&
 		get -G --data-urlencode "ids=$(jq -c '[.[].project_id] | unique' "$work/current")" \
 			https://api.modrinth.com/v2/projects > "$work/projects"; then
-		# published later, so a beta we have isnt "updated" to an older release
+		# published later ∴ beta isnt "updated" to older release
 		jq -r --slurpfile newest "$work/newest" --slurpfile projects "$work/projects" '
 			to_entries[] | .key as $hash | .value as $current | $newest[0][$hash] as $new
 			| (($new.files // []) | (map(select(.primary)) + .)[0]) as $file
@@ -105,8 +104,7 @@ other() { # path url
 			new_version="$newest build $build"
 			;;
 		https://github.com/*/releases/download/*)
-			# same kind of tag (weekly-, v..) + asset w/ same start (till the version) + end (last -part,
-			# or the extension when that part is the version): vane-core- + .jar, Minepacks- + -Standalone.jar
+			# same kind of tag (weekly-, v..) + asset w/ same start + end: vane-core- + .jar, Minepacks- + -Standalone.jar
 			repo=$(printf '%s' "$2" | sed 's|https://github.com/\([^/]*/[^/]*\)/.*|\1|')
 			tag=$(printf '%s' "$2" | sed 's|.*/releases/download/\([^/]*\)/.*|\1|')
 			asset=${2##*/}
@@ -115,7 +113,7 @@ other() { # path url
 			case $end in -[0-9]*) end=.${asset##*.} ;; esac
 			version=$tag
 			link=https://github.com/$repo/releases
-			# once per repo per run: github allows 60 requests an hour w/o login, vane is 6 lines
+			# once /repo ∵ github allows 60 requests an hour w/o login
 			releases=$work/github-$(printf '%s' "$repo" | tr / -).json
 			[ ! -f "$releases.failed" ] || return 1
 			[ -s "$releases" ] || get "https://api.github.com/repos/$repo/releases?per_page=20" > "$releases" || {
@@ -181,7 +179,7 @@ while read -r hash path url; do
 			continue
 		}
 	fi
-	# url is the last field ∴ columns stay
+	# url is last field ∴ columns stay
 	awk -v hash="$hash" -v url="$url" -v new_hash="$new_hash" -v new_url="$new_url" '
 		index($0, hash) == 1 && substr($0, length($0) - length(url) + 1) == url {
 			$0 = new_hash substr($0, length(hash) + 1, length($0) - length(hash) - length(url)) new_url
@@ -193,6 +191,5 @@ done < "$work/lines"
 
 if [ "$mode" = update ]; then
 	cat "$work/new" > "$manifest"
-	# the server pack has parts made from the zips
 	[ ! -d "${manifest%/*}/minecraft/world/datapacks/server" ] || sh "${0%/*}/mc-server-pack.sh" "$manifest"
 fi

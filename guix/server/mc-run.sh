@@ -1,5 +1,5 @@
 #!/bin/sh
-# minecraft shepherd service: deploy, then java. stdin = .console fifo (mc cmd, mc console)
+# shepherd service: deploy > java. stdin = .console fifo (mc cmd, mc console)
 set -eu
 . /etc/minecraft/env
 server=${1:-}
@@ -12,13 +12,13 @@ case $server in
 		;;
 esac
 sh /etc/minecraft/mc-deploy.sh "$server"
-# mc status compares it w/ the applied system
+# mc status compares it w/ applied system
 readlink -f /etc/minecraft > .deployed-from
 if [ ! -p .console ]; then
 	rm -f .console
 	mkfifo -m 600 .console
 fi
-# <>: also open for writing ∴ java never gets EOF. stdout > shepherd log: latest.log rotates on every respawn
+# <>: also open for writing ∴ java never gets EOF. stdout > shepherd log ∵ latest.log rotates on every respawn
 case $server in
 	purpur)
 		exec java -Xms"$PURPUR_RAM" -Xmx"$PURPUR_RAM" \

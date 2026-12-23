@@ -1,5 +1,4 @@
-# values several files need, change them here only. chezmoi templates get them as data,
-# guix/server/config.scm + guix/check.sh read the same lines (one `name = value` per line)
+# shared values, only change them here. guix reads same lines, keep 1 `name = value` /line
 serverUser = "d1user"
 serverAddress = "200:17a0:615a:fdab:1dcb:e0c5:b24a:c06f"   # yggdrasil
 mainPcAddress = "202:fef6:236d:c7b:4f56:66e3:a73a:f81b"    # yggdrasil, may ssh in + use 9p, netcat

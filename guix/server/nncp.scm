@@ -1,6 +1,4 @@
-;; guix's nncp is one binary that behaves as the tool it is called by (argv[0]) but ships no links ∴
-;; links for every tool. loaded by config.scm (the daemon) + home.scm (the commands), last expression
-;; = the package
+;; nncp acts as tool it is called by, but guix ships no links
 (use-modules (gnu)
              (guix packages)
              (guix build-system trivial)

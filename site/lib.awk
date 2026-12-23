@@ -1,10 +1,21 @@
-# shared by the awk scripts of the build: awk -f lib.awk -f <script>.awk
 
-# file or heading name > address: lowercase a-z 0-9 . _ - /, spaces become - (canvas.jq has the same)
+# name > address, canvas.jq has the same
 function slug(s) {
 	s = tolower(s)
 	gsub(/ /, "-", s)
 	gsub(/[^a-z0-9._\/-]/, "", s)
+	return s
+}
+
+# 'it''s' > it's
+function unquote(s) {
+	if (s ~ /^'.*'$/) {
+		s = substr(s, 2, length(s) - 2)
+		gsub(/''/, "'", s)
+	} else if (s ~ /^".*"$/) {
+		s = substr(s, 2, length(s) - 2)
+		gsub(/\\"/, "\"", s)
+	}
 	return s
 }
 

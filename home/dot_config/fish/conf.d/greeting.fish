@@ -1,4 +1,4 @@
-# fastfetch as greeting where theres no cachyos fish config (it sets the same one)
+# cachyos fish config already sets this
 function fish_greeting
     type -q fastfetch; and fastfetch
 end

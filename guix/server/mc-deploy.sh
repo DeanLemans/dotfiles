@@ -1,6 +1,6 @@
 #!/bin/sh
-# mc-run.sh, before java: downloads + configs of the applied system for one server.
-# jars + datapack zips in the folders below that the repo doesnt list get removed
+# before java: downloads + configs of applied system for 1 server
+# ⚠ removes jars + datapack zips repo doesnt list
 set -eu
 . /etc/minecraft/env
 cd "$MC_DATA_DIR"
@@ -51,7 +51,7 @@ while read -r source destination; do
 	printf '%s\n' "$destination" >> "$work/deployed"
 done < /etc/minecraft/downloads
 
-# keys of the last overrides that are gone now, as yq paths: deleted ∴ the server writes its default
+# as yq paths, deleted ∴ server writes its default
 removed_keys() { # format last current
 	yq -p "$1" -o json "$2" > "$work/last.json"
 	yq -p "$1" -o json "$3" > "$work/current.json"
@@ -63,8 +63,7 @@ removed_keys() { # format last current
 		| map("." + (map("[" + tojson + "]") | join(""))) | join(", ")'
 }
 
-# yml, json + properties are overrides: merged into the servers own file, it keeps its defaults +
-# migrations. > $work/merged
+# overrides get merged into servers own file ∴ it keeps defaults + migrations. > $work/merged
 merge() { # repo_file filled_file destination
 	case $3 in
 		*.properties) format=props ;;
@@ -98,7 +97,7 @@ while IFS= read -r file; do
 	filled=$source
 	if grep -q '@MC_[A-Z_]*_SECRET@' "$source"; then
 		mode=600
-		# over stdin ∴ not in the process list
+		# over stdin ∴ not in process list
 		printf 's|@MC_FORWARDING_SECRET@|%s|g\ns|@MC_MANAGEMENT_SECRET@|%s|g\n' "$forwarding" "$management" |
 			sed -f - "$source" > "$work/filled"
 		filled=$work/filled
@@ -120,7 +119,7 @@ for file in "$@"; do
 	echo "removed $file, not in minecraft-files.txt"
 done
 
-# own datapacks (folders, the zips are depth 1) = the repo: files + packs it dropped go
+# own datapacks = repo ∴ files + packs it dropped go
 if [ "$server" = purpur ] && [ -d world/datapacks ]; then
 	find world/datapacks -mindepth 2 -type f | while IFS= read -r file; do
 		grep -qxF -- "./$file" "$work/configs" && continue

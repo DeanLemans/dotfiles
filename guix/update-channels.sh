@@ -1,7 +1,5 @@
 #!/bin/sh
-# new pin in channels.scm: latest guix + nonguix combo nonguix cuirass evaluated
-# (∴ no compiling from source bc ci is behind) + latest sops-guix commit.
-# then syntax check + lazygit to look at the diff before commit
+# pins latest guix + nonguix combo nonguix ci evaluated (∴ no compiling from source) + latest sops-guix
 set -eu
 cd "$(dirname "$0")"
 

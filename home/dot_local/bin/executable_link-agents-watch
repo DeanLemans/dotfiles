@@ -1,22 +1,18 @@
 #!/bin/sh
-# reruns link-agents when delta creates a worktree / a memory changes. POSIX sh,
-# init system agnostic: started by start-user-daemons (xdg autostart, login
-# shells, the chezmoi apply script, the claude SessionStart hook). one instance
-# per user. instant w/ inotifywait (linux, inotify-tools) or fswatch
-# (bsd/macos/illumos), else polls every 5s
+# reruns link-agents on new delta worktree/changed memory
+# instant w/ inotifywait (linux)/fswatch (bsd/macos/illumos), else polls every 5s
 set -u
 . "$HOME/.local/lib/daemon-lock.sh"
 daemon_lock link-agents-watch || exit 0
 link=$HOME/.local/bin/link-agents
 
 child=
-# wait (not a foreground child) ∴ signals stop us right away, take the child along
+# wait ≠ foreground child ∴ signals stop us right away
 trap 'kill $child 2>/dev/null; exit 0' HUP INT TERM
 
 nl='
 '
-# memories (globals get copied into AGENTS.md) + the worktree dirs of every
-# project, one per line. <id> dirs too ∵ delta makes <id>/<name> after <id>
+# memories + worktree dirs of every project. <id> dirs too ∵ delta makes <id>/<name> after <id>
 watched_dirs() {
 	[ -d "$HOME/.agents/memories" ] && printf '%s\n' "$HOME/.agents/memories"
 	for p in "$HOME"/.agents/memories/*/.path; do
@@ -30,7 +26,7 @@ watched_dirs() {
 	done
 }
 
-# watch first, link after ∴ nothing made while link-agents runs gets missed
+# watch first ∴ nothing made while link-agents runs gets missed
 while :; do
 	dirs=$(watched_dirs)
 	set -f
@@ -40,10 +36,10 @@ while :; do
 	IFS=$old
 	set +f
 	if [ "$#" -gt 0 ] && command -v inotifywait > /dev/null 2>&1; then
-		# timeout ∴ new projects + newly installed agents get picked up too
+		# timeout ∴ new projects + agents get picked up too
 		inotifywait -qq -t 300 -e create -e moved_to -e close_write -e delete "$@" > /dev/null 2>&1 &
 	elif [ "$#" -gt 0 ] && command -v fswatch > /dev/null 2>&1; then
-		# no timeout flag ∴ new projects get picked up after the next event
+		# no timeout flag ∴ new projects wait for next event
 		fswatch -1 "$@" > /dev/null 2>&1 &
 	else
 		sleep 5 &

@@ -1,10 +1,10 @@
 #!/bin/sh
-# guix/server/mc-files.sh: finds newer versions + rewrites minecraft-files.txt. curl answers from saved responses
+# curl answers from saved responses
 oneTimeSetUp() {
 	bin=$SHUNIT_TMPDIR/bin
 	responses=$SHUNIT_TMPDIR/responses
 	mkdir "$bin" "$responses"
-	# the url is the last argument, every request goes in calls. no response = a failed request
+	# url = last argument, requests go in calls. no response = failed request
 	cat > "$bin/curl" << EOF
 #!/bin/sh
 for url; do :; done
@@ -37,7 +37,7 @@ EOF
 
 	respond https://api.purpurmc.org/v2/purpur/26.3 '{"builds": {"latest": "2700"}}'
 	respond https://api.purpurmc.org/v2/purpur/26.3/2700/download 'purpur 2700'
-	# same kind of tag + same asset name only: not weekly-, not vane-admin for vane-core
+	# same kind of tag + asset name only: not weekly-, not vane-admin for vane-core
 	respond 'https://api.github.com/repos/oddlama/vane/releases?per_page=20' '[
 		{"draft": false, "tag_name": "weekly-2026.W51", "assets": [{"name": "vane-core-9.jar", "browser_download_url": "https://github.com/oddlama/vane/releases/download/weekly-2026.W51/vane-core-9.jar"}]},
 		{"draft": true, "tag_name": "v1.25.0", "assets": [{"name": "vane-core-1.25.0.jar", "browser_download_url": "https://github.com/oddlama/vane/releases/download/v1.25.0/vane-core-1.25.0.jar"}]},
@@ -92,7 +92,7 @@ testCheck() {
 	assertEquals "world/datapacks/thing.zip${tab}1.0${tab}NEWER: 2.0${tab}https://modrinth.com/project/thing" \
 		"$(line_of world/datapacks/thing.zip)"
 	assertContains "$(line_of purpur-server/plugins/Other.jar)" "${tab}check by hand${tab}"
-	# no answer for velocity: that line only, the rest still checked
+	# no answer for velocity ∴ only that line fails
 	assertContains "$(line_of velocity/velocity.jar)" "${tab}NOT CHECKED${tab}"
 	assertNull "commented line checked" "$(line_of velocity/plugins/off.jar)"
 	# github allows 60 requests an hour w/o login
@@ -100,7 +100,7 @@ testCheck() {
 	assertEquals "check changed the file" "" "$(diff "$SHUNIT_TMPDIR/manifest" "$SHUNIT_TMPDIR/manifest.copy")"
 }
 
-# new hash + url, the columns between them + every other line stay
+# other columns + lines stay
 testUpdate() {
 	files update > /dev/null || fail "update failed"
 	expected=$(sed \

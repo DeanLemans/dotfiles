@@ -1,8 +1,7 @@
 #!/bin/sh
-# server: pull the vault, rebuild the site (all protocols) into /srv/site + publish the html on gnunet (+ ipfs, off).
-# first time: git clone --depth 1 https://github.com/DeanLemans/deanlemans.github.io.git ~/vault
-# (https: public, no key needed, the server holds no key that can push)
-# a failing publish does not stop the other one, the exit status says if any failed
+# vault > /srv/site + html on gnunet
+# first time: git clone --depth 1 https://github.com/DeanLemans/deanlemans.github.io.git ~/vault (https ∴ server holds no key that can push)
+# failing publish doesnt stop others, exit status says if any failed
 set -eu
 vault=$HOME/vault
 state=${XDG_STATE_HOME:-$HOME/.local/state}
@@ -10,9 +9,8 @@ mkdir -p "$state"
 git -C "$vault" pull --ff-only
 "$HOME/.local/share/chezmoi/site/build.sh" "$vault/content" /srv/site
 
-# content addressed, the uri only changes when the site does. --noindex copies it into the datastore
-# (indexing would point at files the next build deletes), the keyword makes it findable with
-# `gnunet-search deanlemans`. needs the gnunet node (shepherd service gnunet)
+# uri only changes when site does. --noindex ∵ index would point at files next build deletes
+# find it: gnunet-search deanlemans
 publish_gnunet() {
 	output=$(gnunet-publish --noindex --disable-extractor -k deanlemans /srv/site/http) || return 1
 	uri=$(printf '%s\n' "$output" | grep '^URI is' | tail -n 1 | sed "s/^URI is \`\\([^']*\\)'.*/\\1/")
@@ -21,8 +19,7 @@ publish_gnunet() {
 	echo "gnunet: $uri"
 }
 
-# cid v1. the previous version is unpinned so the repo does not grow with every build,
-# `ipfs repo gc` frees the blocks
+# cid v1. unpins previous version ∴ `ipfs repo gc` can free it
 publish_ipfs() {
 	old=$(cat "$state/site-ipfs-cid" 2> /dev/null || true)
 	cid=$(ipfs add -r -Q --cid-version=1 /srv/site/http) || return 1
@@ -32,7 +29,7 @@ publish_ipfs() {
 }
 
 failed=0
-# ipfs is off (shepherd service ipfs not started): add publish_ipfs here to publish on it again
+# ipfs is off, add publish_ipfs here to turn it on
 for publish in publish_gnunet; do
 	"$publish" || {
 		echo "$publish failed" >&2

@@ -1,5 +1,4 @@
-;; programs guix doesnt have, as upstream ships them, pinned by hash. a new version = change the
-;; version + hash here (hash: `guix download <url>`). last expression = an alist of the packages
+;; upstream binaries guix doesnt have, pinned by hash (`guix download <url>`)
 (use-modules (gnu)
              (guix base16)
              (guix base32)
@@ -21,7 +20,7 @@
     (build-system copy-build-system)
     (arguments
      (list #:install-plan #~'#$install-plan
-           ;; untouched: no strip, no runpath check
+           ;; binaries stay untouched
            #:phases #~(modify-phases %standard-phases
                         (delete 'strip)
                         (delete 'validate-runpath)
@@ -39,13 +38,13 @@
   (string-append "https://github.com/" repository "/releases/download/" tag "/" file))
 
 (list
- ;; site/build.sh: link check
+ ;; for site/build.sh
  (cons 'lychee
        (release-binary "lychee" "0.24.2"
                        (github "lycheeverse/lychee" "lychee-v0.24.2" "lychee-x86_64-unknown-linux-musl.tar.gz")
                        (base16-string->bytevector "73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5")
                        '(("lychee" "bin/")) "https://lychee.cli.rs" license:expat))
- ;; site/graph.js draws w/ it, build.sh copies it into the site
+ ;; for site/theme/graph.js
  (cons 'force-graph
        (release-binary "force-graph" "1.52.1"
                        "https://registry.npmjs.org/force-graph/-/force-graph-1.52.1.tgz"

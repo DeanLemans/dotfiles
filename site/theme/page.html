@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="@lang@">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@title@ | @sitename@</title>
+@description@
+<link rel="alternate" type="application/rss+xml" title="RSS" href="/index.xml">
+<link rel="canonical" href="@url@">
+<link rel="icon" type="image/png" href="/icon.png">
+<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
+@jsonld@
+<link rel="stylesheet" href="/simple.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="layout">
+<header><a href="/index.html">@sitename@</a> <button type="button" class="menu" popovertarget="file-explorer">File Explorer</button></header>
+<main id="main">
+@main@
+</main>
+<nav class="explorer" id="file-explorer" popover aria-labelledby="explorer-title">
+<button type="button" class="menu" popovertarget="file-explorer" popovertargetaction="hide">Close</button>
+<p id="explorer-title" class="explorer-title">File Explorer</p>
+@explorer@
+</nav>
+</div>
+@footer@
+</body>
+</html>

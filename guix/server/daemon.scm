@@ -1,5 +1,4 @@
-;; the shepherd service every long running daemon here is: lower priority than purpur, restarted
-;; when it dies, logs in /var/log (guix rotates those). last expression = the procedure
+;; service of every long running daemon: lower priority than purpur, restarted when it dies, logs in /var/log
 (use-modules (gnu))
 (use-service-modules shepherd)
 
@@ -15,7 +14,7 @@
    (requirement requirement)
    (auto-start? auto-start?)
    (respawn-delay 5)
-   ;; prepare = gexp run as root before each start
+   ;; prepare = gexp, runs as root before each start
    (start #~(lambda _
               #$prepare
               ((make-forkexec-constructor

@@ -1,7 +1,4 @@
-# the graph as links, for screen readers + no javascript
-#   awk -v current=<slug> -f lib.awk -f graph-list.awk pages.tsv edges    notes linked from or to that page
-#   awk -f lib.awk -f graph-list.awk pages.tsv edges                      every page w/ what it links to
-# no output when there is nothing to link
+# graph as links, for screen readers + no js: [-v current=<page>] pages.tsv edges
 function link(page) { return "<a href=\"/" page ".html\">" esc(title[page]) "</a>" }
 BEGIN { FS = "\t" }
 FILENAME == ARGV[1] {

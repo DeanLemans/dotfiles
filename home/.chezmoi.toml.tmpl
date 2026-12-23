@@ -1,4 +1,4 @@
-# zed is zeditor on arch, zed elsewhere. no zed = chezmoi defaults ($EDITOR, vimdiff)
+# zeditor on arch, zed elsewhere
 {{- $zed := or (lookPath "zeditor") (lookPath "zed") }}
 {{- if $zed }}
 [edit]
@@ -10,7 +10,7 @@
     args = ["--wait", "--diff", "{{ "{{" }} .Destination {{ "}}" }}", "{{ "{{" }} .Target {{ "}}" }}"]
 {{- end }}
 
-# git-delta by full path, a plain delta can be the delta app cli in ~/.local/bin
+# full path ∵ plain delta can be delta app cli
 {{- $gitDelta := findExecutable "delta" (list "/usr/bin" "/usr/local/bin") }}
 [diff]
 {{- if $gitDelta }}
@@ -21,11 +21,11 @@
 [git]
     autoAdd = true
 
-# main = my desktop. server = the guix box w/ minecraft, no gui. .kde/<machine>/ = its kde settings
+# main = desktop, server = guix box w/o gui
 {{- $machine := promptChoiceOnce . "machine" "Which machine is this" (list "main" "server") }}
 [data]
     machine = {{ $machine | quote }}
 
-# env vars for .chezmoiscripts, so they can be plain .sh instead of templates
+# for .chezmoiscripts ∴ they can be plain .sh
 [scriptEnv]
     DOTFILES_MACHINE = {{ $machine | quote }}

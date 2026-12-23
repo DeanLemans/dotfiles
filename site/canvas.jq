@@ -1,15 +1,14 @@
-# a json canvas (jsoncanvas.org) > html: boxes at their coordinates + svg lines, or gemtext
-#   jq -r --arg ext html|gmi --arg id <unique on the page> --rawfile published <list> \
-#      --rawfile pages pages.tsv --slurpfile texts <{node id: rendered text}> -f canvas.jq file.canvas
-# a file node of a note that is not published shows no name
+# json canvas (jsoncanvas.org) > html/gemtext
+# --arg ext html|gmi --arg id <unique on page> --rawfile published --rawfile pages --slurpfile texts <{node id: text}>
+# unpublished note shows no name
 def slug: ascii_downcase | gsub(" "; "-") | gsub("[^a-z0-9._/-]"; "");
 def rows: split("\n") | map(select(. != "") | split("\t"));
-($published | split("\n")) as $public
+($published | rows | map(.[0])) as $public
 | ($pages | rows | map({(.[0]): .[1]}) | add // {}) as $titles
 | ($texts | add // {}) as $text
 | def key: .file | slug | sub("\\.md$"; "");
   def is_image: .file | ascii_downcase | test("\\.(png|jpe?g|webp|gif|svg|avif)$");
-  def is_public: ("/" + key) as $path | $public | index([$path]) != null;
+  def is_public: key as $path | $public | index([$path]) != null;
   def name: key as $key | $titles[$key] // (.file | split("/") | last | sub("\\.(md|base|canvas)$"; ""));
   def card_name:
 	if .type == "text" then (.text | split("\n") | map(gsub("^[#>*\\- \\t]+|[*_`\\[\\]]"; "")) | map(select(. != "")) | first // "empty card") | .[0:60]
@@ -43,7 +42,7 @@ def rows: split("\n") | map(select(. != "") | split("\t"));
 	| (($nodes | map(.x + .width) | max) - $left + 40) as $width
 	| (($nodes | map(.y + .height) | max) - $top + 40) as $height
 	| def box: "left:\(.x - $left)px;top:\(.y - $top)px;width:\(.width)px;height:\(.height)px" + color_style;
-	  # where a line leaves a box, and the direction it leaves in
+	  # where line leaves box + its direction
 	  def anchor($side):
 		if $side == "top" then {x: (.x + .width / 2), y: .y, dx: 0, dy: -1}
 		elif $side == "bottom" then {x: (.x + .width / 2), y: (.y + .height), dx: 0, dy: 1}

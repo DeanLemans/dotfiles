@@ -1,8 +1,7 @@
 #!/bin/sh
-# the small protocols, run once per connection (shepherd, socat for the tls ones):
+# small protocols, run once /connection: 1 request line in, page out
 #   smolnet.sh nex|spartan|text|scorpion|scroll|molerat|finger|mercury|status
-# one request line in, the page out. site paths are lowercase a-z 0-9 . _ - / only
-# (site/build.sh slug), anything else is refused ∴ no way out of the tree
+# paths: only lowercase a-z 0-9 . _ - / ∴ no way out of tree
 root=/srv/site/gemini
 protocol=$1
 
@@ -15,7 +14,7 @@ url_path() {
 	esac
 }
 
-# /path > the file, nothing (and failure) when it is not a page
+# /path > file, fails when ≠ page
 resolve() {
 	path=${1%%[?#]*}
 	case $path in
@@ -29,7 +28,7 @@ resolve() {
 	printf '%s' "$root/$path"
 }
 
-# server-status for anyone, also from the internet: written every 10 min by status-snapshot.sh, read-only
+# public ∴ only the snapshot of status-snapshot.sh
 server_status() {
 	cat /run/server-status.txt 2> /dev/null || echo "no status yet, its written every 10 min"
 }
@@ -37,8 +36,8 @@ server_status() {
 case $protocol in
 	# no request at all, ascii only
 	mercury) exec tr -cd '\n\r -~' < "$root/index.gmi" ;;
-	# `finger status@<server>` (yggdrasil + tor) = server_status, else the
-	# front page. read first ∵ closing w/ the query unread can cut the answer off
+	# `finger status@<server>` = server_status, else front page
+	# read first ∵ closing w/ query unread can cut answer off
 	finger)
 		IFS= read -r line
 		case $(printf '%s' "$line" | tr -d '\r') in
@@ -49,8 +48,8 @@ case $protocol in
 		server_status
 		exit 0
 		;;
-	# http for browsers, whatever is asked: server_status as text. headers read till the empty line, same reason.
-	# except the minecraft resource pack (minecraft.scm), vane sends players this url
+	# http, always server_status except for resource pack (vane sends players that url)
+	# headers are read first, see finger
 	status)
 		cr=$(printf '\r')
 		IFS= read -r request || exit 0
@@ -76,7 +75,7 @@ IFS= read -r line || exit 0
 line=$(printf '%s' "$line" | tr -d '\r')
 
 case $protocol in
-	# the request is a path
+	# request = path
 	nex)
 		if file=$(resolve "$line"); then
 			cat "$file"
@@ -84,7 +83,7 @@ case $protocol in
 			echo "not found"
 		fi
 		;;
-	# "host path length", an upload body is ignored
+	# "host path length", upload body is ignored
 	spartan)
 		IFS=' ' read -r _ path _ << REQUEST
 $line
@@ -96,7 +95,7 @@ REQUEST
 			printf '4 not found\r\n'
 		fi
 		;;
-	# textprotocol.org: one iri
+	# textprotocol.org: 1 iri
 	text)
 		if file=$(resolve "$(url_path "$line")"); then
 			printf '20 text/gemini\r\n'
@@ -105,7 +104,7 @@ REQUEST
 			printf '40 not found\r\n'
 		fi
 		;;
-	# zzo38 draft: "R <url>" (R = receive, the only subprotocol that has to exist, no ranges)
+	# zzo38 draft: "R <url>", only subprotocol that has to exist
 	scorpion)
 		case ${line%% *} in
 			R) ;;
@@ -121,7 +120,7 @@ REQUEST
 			printf '51 not found\r\n'
 		fi
 		;;
-	# scrollprotocol.us.to: "<url> <languages>", a "+" before the languages = abstract only.
+	# scrollprotocol.us.to: "<url> <languages>", "+" before languages = abstract only
 	# answer: status + type, author, publish date, modification date, page
 	scroll)
 		uri=${line%% *}
@@ -142,7 +141,7 @@ REQUEST
 			printf '51 not found\r\n'
 		fi
 		;;
-	# v0.1.0-alpha: only "get host/path", headers ignored. 10 ok, 31 invalid, 32 missing
+	# v0.1.0-alpha: only "get host/path". 10 ok, 31 invalid, 32 missing
 	molerat)
 		case $line in
 			'get '*) ;;

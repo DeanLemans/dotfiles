@@ -1,6 +1,5 @@
 #!/bin/sh
-# root, every minute: applies the repo when server-apply (my user, no sudo) left a request. own clone
-# ∴ my user cant change what root applies. reconfigure, restarts, then build.sh
+# root, every minute: applies repo when server-apply left request. own clone ∴ my user cant change what root applies
 set -eu
 PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
 export HOME=/root SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs
@@ -10,7 +9,7 @@ mkdir -p "$requests"
 chown root:users "$requests"
 chmod 770 "$requests"
 [ -e "$requests/request" ] || exit 0
-# one run at a time, the request waits
+# 1 run at a time, request waits
 mkdir /run/server-apply.lock 2> /dev/null || exit 0
 trap 'rmdir /run/server-apply.lock' EXIT
 rm -f "$requests/request"
@@ -29,8 +28,8 @@ mkdir -p /var/lib/server-apply
 [ -d "$repo" ] || git clone https://github.com/deanlemans/dotfiles.git "$repo" || fail "git clone"
 git -C "$repo" fetch origin || fail "git fetch"
 head=$(git -C "$repo" rev-parse origin/main) || fail "git"
-# only commits signed w/ my key: a stolen github login doesnt get root. key of the running system, not
-# the fetched repo. fresh keyring each run. empty common.conf: no keyboxd (gnupg 2.4)
+# only commits signed w/ my key ∴ stolen github login doesnt get root
+# key of running system ≠ fetched repo. empty common.conf = no keyboxd (gnupg 2.4)
 keyring=/var/lib/server-apply/gnupg
 rm -rf "$keyring"
 mkdir -m 700 "$keyring"
@@ -45,11 +44,10 @@ echo "commit $commit"
 guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm" ||
 	fail "reconfigure, the old system keeps running"
 
-# written by config.scm
 failed=
 while read -r service; do
 	if ! herd status "$service" > /dev/null 2>&1; then
-		# renamed while running: shepherd keeps the old one, site.scm has (daemon '(new old) ...)
+		# renamed while running: shepherd keeps old one, site.scm has (daemon '(new old) ...)
 		old=$(sed -n "s/.*(daemon '($service \([a-z-]*\)).*/\1/p" "$repo/guix/server/site.scm")
 		echo "$service not loaded: herd stop ${old:-<its old name>}, then server-apply again (or reboot)"
 		failed="$failed $service"
@@ -61,7 +59,7 @@ while read -r service; do
 	}
 done < /etc/restart-services
 
-# own status: a failed rust build isnt a failed apply
+# own status ∵ failed rust build ≠ failed apply
 herd trigger build-binaries || failed="$failed build-binaries"
 # status page shows it now, not in 10 min
 herd trigger status-snapshot || failed="$failed status-snapshot"

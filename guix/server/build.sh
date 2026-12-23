@@ -1,12 +1,11 @@
 #!/bin/sh
-# root, after each apply + daily: builds arti + nostr (not in guix) as the user build, crates run
-# code while building. $1 = channels.scm of the applied system
+# root, after each apply + daily: arti + nostr (not in guix). built as user build ∵ crates run code while building
+# $1 = channels.scm of applied system
 set -eu
 PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
 export HOME=/root SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs
 channels=$1
 
-# one build at a time
 mkdir /run/server-build.lock 2> /dev/null || exit 0
 trap 'rmdir /run/server-build.lock' EXIT
 exec >> /var/log/server-build.log 2>&1
@@ -14,7 +13,7 @@ echo "== $(date '+%F %T')"
 
 build=/var/lib/build
 install -d -o build -g build -m 700 "$build"
-# s6-setuidgid: guix util-linux has no runuser/setpriv. fixed target dir: a retry reuses what compiled
+# s6-setuidgid ∵ guix util-linux has no runuser/setpriv. fixed target dir ∴ retry reuses what compiled
 as_build() {
 	s6-setuidgid build env HOME="$build" CARGO_TARGET_DIR="$build/target" "$@"
 }
@@ -22,7 +21,7 @@ cargo_install() { # packages... -- cargo install ...
 	as_build guix time-machine -C "$channels" -- shell "$@" --root "$build"
 }
 
-# read as build ∴ a planted symlink cant reach root files. gc roots: guix doesnt know these binaries
+# read as build ∴ planted symlink cant reach root files. gc roots ∵ guix doesnt know these binaries
 changed=
 put_binary() { # name file
 	dir=/var/lib/$1-bin
@@ -44,7 +43,7 @@ put_binary() { # name file
 }
 
 failed=
-# onion-service-service isnt in the default build. 2.9 needs rust 1.92+
+# onion-service-service isnt in default build. 2.9 needs rust 1.92+
 arti_version=2.9.0
 if cargo_install rust rust:cargo gcc-toolchain pkg-config openssl -- \
 	cargo install arti --version "$arti_version" --locked \
@@ -54,7 +53,7 @@ else
 	echo "arti didnt compile, the old one stays"
 	failed="$failed arti"
 fi
-# make: for jemalloc
+# for jemalloc
 nostr_commit=dbf922f5c13b44e96b8509e111a96db37784b9e1
 if cargo_install rust rust:cargo gcc-toolchain cmake make protobuf pkg-config openssl -- \
 	cargo install --git https://github.com/scsibug/nostr-rs-relay --rev "$nostr_commit" --locked \

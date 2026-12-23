@@ -1,14 +1,12 @@
-# mermaid flowcharts in html (stdin) > svg drawn by graphviz
-#   awk -v dir=<tmp dir> -v page=<page, for errors> -f lib.awk -f mermaid.awk body.html
-# only: flowchart|graph LR RL TD TB BT, nodes id id[x] id(x) id{x} (quotes + <br/> in x),
-# --> --- -.-> w/ an optional |label|, chains, a & b, %% comments. anything else stops the build
+# mermaid flowcharts in html > svg by graphviz: -v dir=<tmp dir> -v page=<for errors>
+# knows only what vault uses, rest stops build
 function fail(why) {
 	print "mermaid in " page ": " why > "/dev/stderr"
 	failed = 1
 	exit 1
 }
 
-# lowdown escapes the code block
+# lowdown escapes code blocks
 function unescape(s,    out, name, code) {
 	out = ""
 	while (match(s, /&(#[0-9]+|lt|gt|quot|amp);/)) {
@@ -27,7 +25,7 @@ function unescape(s,    out, name, code) {
 	return out s
 }
 
-# a dot string. long labels wrap like mermaid does, <br/> is a line break
+# dot string, wraps long labels like mermaid
 function quoted(s,    parts, words, n, w, i, j, line, out) {
 	n = split(s, parts, /<br *\/?>/)
 	out = ""
@@ -53,7 +51,7 @@ function dotted(s) {
 
 function skip() { sub(/^[ \t]+/, "", rest) }
 
-# reads one node off `rest`, returns its id
+# reads 1 node off `rest`, returns id
 function node(    id, open, close_, end, text) {
 	skip()
 	if (!match(rest, /^[A-Za-z0-9_]+/)) fail("cant read " rest)
@@ -64,27 +62,71 @@ function node(    id, open, close_, end, text) {
 		label[id] = id
 		shape[id] = "box"
 	}
+	# belongs to first subgraph that names it
+	if (current && !(id in inside_of)) inside_of[id] = current
 	open = substr(rest, 1, 1)
 	if (open != "[" && open != "(" && open != "{") return id
-	close_ = open == "[" ? "]" : open == "(" ? ")" : "}"
-	if (substr(rest, 2, 1) == "\"") {
-		end = index(substr(rest, 3), "\"" close_)
-		if (!end) fail("unclosed label " rest)
-		text = substr(rest, 3, end - 1)
-		rest = substr(rest, end + 4)
-	} else {
-		end = index(rest, close_)
-		if (!end) fail("unclosed label " rest)
-		text = substr(rest, 2, end - 2)
-		if (text ~ /^[[({\/\\>]/) fail("unknown node shape " rest)
-		rest = substr(rest, end + 1)
-	}
-	label[id] = text
-	shape[id] = open == "[" ? "box" : open == "(" ? "rounded" : "diamond"
+	if (substr(rest, 1, 2) == "((") open = "(("
+	label[id] = bracketed(open, open == "[" ? "]" : open == "(" ? ")" : open == "((" ? "))" : "}")
+	shape[id] = open == "[" ? "box" : open == "(" ? "rounded" : open == "((" ? "circle" : "diamond"
 	return id
 }
 
-# a & b & c > "a b c"
+# reads [x]/["x"] off `rest`, returns x
+function bracketed(open, close_,    end, text) {
+	rest = substr(rest, length(open) + 1)
+	if (substr(rest, 1, 1) == "\"") {
+		rest = substr(rest, 2)
+		close_ = "\"" close_
+	}
+	end = index(rest, close_)
+	if (!end) fail("unclosed label " rest)
+	text = substr(rest, 1, end - 1)
+	if (close_ !~ /^"/ && text ~ /^[[({\/\\>]/) fail("unknown node shape " rest)
+	rest = substr(rest, end + length(close_))
+	return text
+}
+
+# `subgraph id`, `subgraph id[title]`, `subgraph some title`
+function subgraph(line,    id, title) {
+	rest = line
+	sub(/^subgraph[ \t]+/, "", rest)
+	id = title = rest
+	if (match(rest, /^[A-Za-z0-9_]+[ \t]*\[/)) {
+		id = substr(rest, 1, RLENGTH - 1)
+		sub(/[ \t]+$/, "", id)
+		rest = substr(rest, RLENGTH)
+		title = bracketed("[", "]")
+		if (rest != "") fail("cant read " rest)
+	}
+	subgraph_id[++subgraphs] = id
+	subgraph_title[subgraphs] = title
+	above[subgraphs] = current
+	current = subgraphs
+}
+
+# k = subgraph, 0 = whole diagram. also fills `spoken`
+function contents(k, dot,    i, id, attributes, names) {
+	for (i = 1; i <= nodes; i++) {
+		id = order[i]
+		if (inside_of[id] + 0 != k) continue
+		attributes = "label=" quoted(label[id])
+		if (shape[id] == "rounded") attributes = attributes ", style=rounded"
+		if (shape[id] == "diamond" || shape[id] == "circle") attributes = attributes ", shape=" shape[id]
+		print "\"" id "\" [" attributes "]" > dot
+		names = names (names == "" ? "" : ", ") plain(label[id])
+	}
+	for (i = 1; i <= subgraphs; i++) {
+		if (above[i] != k) continue
+		print "subgraph cluster_" i " {\nlabel=" quoted(subgraph_title[i]) > dot
+		names = names (names == "" ? "" : ", ") plain(subgraph_title[i])
+		contents(i, dot)
+		print "}" > dot
+	}
+	if (k) spoken = spoken " " plain(subgraph_title[k]) " contains " names ";"
+}
+
+# a & b > "a b"
 function group(    ids) {
 	ids = node()
 	skip()
@@ -107,7 +149,7 @@ function statement(line,    from, to, arrow, text, f, t, a, b, i, j) {
 		text = ""
 		if (substr(rest, 1, 1) == "|") {
 			if (substr(rest, 2, 1) == "\"") {
-				# quoted: it may hold a |
+				# quoted label may hold |
 				i = index(substr(rest, 3), "\"|")
 				if (!i) fail("unclosed arrow label " rest)
 				text = substr(rest, 3, i - 1)
@@ -139,22 +181,18 @@ function plain(s) {
 	return s
 }
 
-function draw(    dot, svg, i, id, attributes, spoken, part, started) {
+function draw(    dot, svg, i, attributes, part, started) {
 	if (direction == "") fail("empty diagram")
+	if (current) fail("subgraph w/o end")
+	for (i = 1; i <= subgraphs; i++) if (subgraph_id[i] in label) fail("arrow to the subgraph " subgraph_id[i])
 	dot = dir "/mermaid.dot"
 	svg = dir "/mermaid.svg"
 	print "digraph {" > dot
-	print "rankdir=" direction "; bgcolor=transparent" > dot
+	print "rankdir=" direction "; bgcolor=transparent; fontname=\"sans-serif\"; fontsize=12" > dot
 	print "node [shape=box, fontname=\"sans-serif\", fontsize=12, margin=\"0.15,0.08\"]" > dot
 	print "edge [fontname=\"sans-serif\", fontsize=10]" > dot
-	for (i = 1; i <= nodes; i++) {
-		id = order[i]
-		attributes = "label=" quoted(label[id])
-		if (shape[id] == "rounded") attributes = attributes ", style=rounded"
-		if (shape[id] == "diamond") attributes = attributes ", shape=diamond"
-		print "\"" id "\" [" attributes "]" > dot
-	}
 	spoken = "flowchart:"
+	contents(0, dot)
 	for (i = 1; i <= edges; i++) {
 		attributes = note[i] == "" ? "" : "label=" quoted(note[i])
 		if (line_[i] == "-.->") attributes = attributes (attributes == "" ? "" : ", ") "style=dashed"
@@ -169,7 +207,7 @@ function draw(    dot, svg, i, id, attributes, spoken, part, started) {
 	printf "<figure class=\"mermaid\">"
 	started = 0
 	while ((getline part < svg) > 0) {
-		# no xml prolog, no ids: 2 diagrams on a page would share them
+		# no ids ∵ 2 diagrams on page would share them
 		if (part ~ /^<svg/) {
 			started = 1
 			sub(/^<svg/, "<svg role=\"img\" aria-label=\"" attribute(spoken) "\"", part)
@@ -182,7 +220,7 @@ function draw(    dot, svg, i, id, attributes, spoken, part, started) {
 	print "</figure>"
 }
 
-# escaped for an attribute, and for the replacement of sub()
+# for attribute + replacement of sub()
 function attribute(s) {
 	s = esc(s)
 	gsub(/&/, "\\\\&", s)
@@ -200,8 +238,9 @@ function attribute(s) {
 		$0 = substr($0, at + length("<pre><code class=\"language-mermaid\">"))
 		inside = 1
 		direction = ""
-		nodes = edges = 0
+		nodes = edges = subgraphs = current = 0
 		split("", label)
+		split("", inside_of)
 	}
 	after = ""
 	at = index($0, "</code></pre>")
@@ -216,6 +255,10 @@ function attribute(s) {
 			if (line !~ /^(flowchart|graph) +(LR|RL|TD|TB|BT)$/) fail("only flowcharts, not: " line)
 			sub(/^[a-z]+ +/, "", line)
 			direction = line == "TD" ? "TB" : line
+		} else if (line ~ /^subgraph[ \t]/) subgraph(line)
+		else if (line == "end") {
+			if (!current) fail("end w/o subgraph")
+			current = above[current]
 		} else statement(line)
 	}
 	if (at) {

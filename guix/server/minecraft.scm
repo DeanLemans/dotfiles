@@ -1,5 +1,4 @@
-;; minecraft as its own user w/ its own shepherd, + the 9p server for its files.
-;; a procedure: (shared name) > the services
+;; minecraft as own user w/ own shepherd + 9p server: (shared name) > services
 (use-modules (gnu)
              (guix base16)
              (guix download)
@@ -33,14 +32,13 @@
                                 entries)))
                    (_ (error "bad line in minecraft-files.txt:" line))))))))))
 
-;; also keeps the downloads from guix gc
+;; also keeps downloads from guix gc
 (define %download-lines
   (apply mixed-text-file "minecraft-downloads"
          (append-map (match-lambda ((path download) (list download " " path "\n")))
                      %downloads)))
 
-;; vane + totem-shield + matcha as one pack: vane sends its pack w/ replace ∴ the client keeps only one.
-;; only pack.mcmeta + pack.png are in more than one, matcha's win. smolnet.sh serves it on the status port
+;; vane sends pack w/ replace ∴ client keeps only 1 ∴ all merged. on same files matcha wins. served by smolnet.sh
 (define %resource-pack
   (let ((download (lambda (path) (second (assoc path %downloads)))))
     (computed-file
@@ -64,8 +62,8 @@
                (call-with-output-file (string-append #$output "/sha1")
                  (lambda (port) (display sum port))))))))))
 
-;; ports filled in. secrets stay placeholders: the store is world readable.
-;; substitutions: (placeholder . string or gexp), a gexp runs in the build
+;; secrets stay placeholders ∵ store is world readable
+;; substitutions: (placeholder . string/gexp)
 (define (configs-with-ports substitutions)
   (computed-file
    "minecraft-configs"
@@ -88,9 +86,8 @@
                            #:encoding "UTF-8"))))
                    (find-files #$output))))))
 
-;; for the minecraft shepherd + all it starts, mc sources it too. test box has 7.7G ∴ 4.5G.
-;; MC_DATA_DIR = everything a backup needs (servers, plugin data, world), one subvolume ∴ one snapshot.
-;; the home only has the shepherd socket + shepherd logs
+;; mc sources it too. test box has 7.7G ∴ 4.5G
+;; MC_DATA_DIR = all a backup needs, 1 subvolume ∴ 1 snapshot
 (define %shepherd (specification->package "shepherd"))
 (define %socket "/home/minecraft/.local/run/shepherd/socket")
 (define %environment-variables
@@ -102,7 +99,7 @@
         "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")
         ((assq-ref %store-path 'environment)
-         "bash-minimal" "coreutils" "grep" "sed" "gawk" "findutils" "diffutils" "jq" "yq" "curl"
+         "bash-minimal" "coreutils" "grep" "sed" "gawk" "findutils" "diffutils" "gzip" "jq" "yq" "curl"
          "openjdk@25" %shepherd)))
 
 (define %environment
@@ -112,8 +109,8 @@
                        (for-each (lambda (variable) (format port "export ~a\n" variable))
                                  (list #$@%environment-variables))))))
 
-;; paths under /etc/minecraft ∴ the next start runs the new scripts. a change in here = `herd restart
-;; minecraft` as root (kicks everyone) or reboot. sigterm = world saved
+;; paths under /etc/minecraft ∴ next start runs new scripts
+;; ⚠ change in here = `herd restart minecraft` as root (kicks everyone)/reboot
 (define %minecraft-shepherd
   (scheme-file
    "minecraft-shepherd.scm"
@@ -130,7 +127,7 @@
                   #:stop (make-kill-destructor SIGTERM #:grace-period grace-period)
                   #:respawn? #t
                   #:respawn-delay 5
-                  ;; 3 crashes in 5 min = failing, not a silent loop (mc status shows it)
+                  ;; 3 crashes in 5 min = failing, no silent loop
                   #:respawn-limit (quote (3 . 300))))
        (register-services
         (list (server 'purpur '() 180)
@@ -146,8 +143,8 @@
                        #:respawn-delay 5)))
        (start-in-the-background '(purpur velocity mc-watch)))))
 
-;; a new subvolume belongs to root. shepherd wants its socket folder 700 + owned. /srv/minecraft 750:
-;; plugin data (login db) + secrets are in there, my user reads it through the group
+;; new subvolume belongs to root. shepherd wants socket folder 700
+;; 750 ∵ login db + secrets are in there, my user reads through group
 (define %directories
   #~(begin
       (use-modules (guix build utils))
@@ -160,7 +157,7 @@
                     "/home/minecraft/.local/run" "/home/minecraft/.local/run/shepherd" "/home/minecraft/.local/state")
                   '(#o750 #o750 #o700 #o700 #o700 #o700)))))
 
-;; diod: no auth, unencrypted ∴ nftables only lets the main pc in
+;; diod: no auth, unencrypted ∴ nftables only lets main pc in
 (lambda (shared)
   (list (simple-service 'minecraft-scripts etc-service-type
                         `(("minecraft"
@@ -200,7 +197,7 @@
                                                "--export" "/srv/minecraft")
                                          #:log-file "/var/log/diod.log"))
                                (stop #~(make-kill-destructor)))))
-        ;; stop = velocity, then purpur
+        ;; stops velocity first
         (simple-service 'minecraft shepherd-root-service-type
                         (list (shepherd-service
                                (provision '(minecraft))

@@ -1,8 +1,5 @@
 #!/bin/sh
-# etc/NetworkManager/dispatcher.d/90-yggdrasil in repo > /etc/NetworkManager/dispatcher.d/
-# runs every apply, only asks for pw when the file changed
-# needs networkmanager ∴ skipped everywhere else (guix server, bsds). nm wants
-# the script executable + root owned, not writable by others
+# asks for pw only when file changed. nm wants script executable + root owned, not writable by others
 set -eu
 . "$CHEZMOI_SOURCE_DIR/.lib/as_root.sh"
 

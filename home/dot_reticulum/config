@@ -1,5 +1,4 @@
-# reticulum, read by rnsd + nomadnet. only connects outward, no listener, no transit
-# (enable_transport) for strangers. lan discovery is off, multicast is blocked by nftables anyway
+# only connects outward, no transit for strangers. no lan discovery bc nftables blocks multicast
 [reticulum]
   enable_transport = False
   share_instance = Yes
@@ -15,7 +14,7 @@
     type = AutoInterface
     enabled = No
 
-  # public testnet entry point (reticulum manual, interfaces)
+  # public testnet (reticulum manual)
   [[Reticulum Testnet Amsterdam]]
     type = BackboneInterface
     enabled = Yes

@@ -1,10 +1,6 @@
-# monit, run as root by config.scm (copied to /var/lib/monit/monitrc, monit wants 0700).
-# alert = only shows in `monit summary` + the log, no mail. checks every 30s.
-# groups: networks (daemons), protocols (the site on each protocol), minecraft, system:
-#   server-status networks
-# reading: port 2812 on 127.0.0.1, read-only (server-status, `finger status@<server>` for anyone).
-# changing: the socket, root only (monit -c /var/lib/monit/monitrc ...). a socket connection is
-# always let in (monit 6 source), allow is for the port + bc monit wont start its httpd w/o one
+# root, copied to /var/lib/monit/monitrc. alert = only shows in `monit summary` + log, no mail
+# read: port 2812 on 127.0.0.1. change: socket, root only (monit -c /var/lib/monit/monitrc ...)
+# allow only counts for port, but monit wont start httpd w/o it
 set daemon 30
 set log /var/log/monit.log
 set pidfile /var/run/monit.pid
@@ -17,7 +13,6 @@ set httpd
         permission 0600
     allow localhost
 
-# disk
 check filesystem rootfs with path /
     group system
     if space usage > 90% then alert
@@ -25,12 +20,11 @@ check program smart with path "@SMARTCTL@ -H @SMART_DEVICE@"
     group system
     if status != 0 then alert
 
-# backups: backup.sh touches this on success, daily 04:30. missing = none yet
+# touched by backup.sh when it worked, missing = none yet
 check file backup with path /var/backups/last-success
     group system
     if timestamp > 2 days then alert
 
-# system services
 check process sshd matching "sshd"
     group system
 check process yggdrasil matching "yggdrasil"
@@ -40,7 +34,6 @@ check process ntpd matching "ntpd"
 check process elogind matching "elogind"
     group system
 
-# other networks
 check process i2pd matching "bin/i2pd"
     group networks
 check process nomadnet matching "nomadnet"
@@ -50,7 +43,7 @@ check process arti matching "arti proxy"
 check process gnunet matching "gnunet-service-arm"
     group networks
 
-# not started at boot ∴ shown as "Not monitored". as root (su -), after `herd start <name>`:
+# not started at boot. as root after `herd start <name>`:
 #   monit -c /var/lib/monit/monitrc monitor <name>
 check process lokinet matching "bin/lokinet "
     onreboot nostart
@@ -66,8 +59,7 @@ check program nftables with path "@NFT@ list ruleset"
     group system
     if status != 0 then alert
 
-# listening: minecraft velocity (public) + purpur (behind it), 9p. the site ports follow below, generated
-# from protocols.scm by config.scm: one check each, group protocols
+# site ports get added below by config.scm (protocols.scm)
 check host ssh with address 127.0.0.1
     group system
     if failed port 22 then alert
@@ -83,8 +75,7 @@ check host 9p with address 127.0.0.1
     group system
     if failed port 564 then alert
 @PROTOCOL_CHECKS@
-# what players use: name > public ip > modem forward (external @PUBLIC_PORT@) > firewall > velocity.
-# needs the modem to loop traffic back to its own public ip
+# what players use, from name to velocity. needs modem to loop traffic back to own public ip
 check host dynv6 with address de-deanste-dean-mc.v6.rocks
     group minecraft
     if failed port @PUBLIC_PORT@ then alert

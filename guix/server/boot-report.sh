@@ -1,7 +1,6 @@
 #!/bin/sh
-# runs as root once at boot. waits until minecraft is up (slowest thing, or 6 min)
-# + one monit cycle, then prints server-status on tty1.
-# as the user: root must not run a script the user can write to
+# root, once at boot: waits for minecraft (max 6 min) + 1 monit cycle > server-status on tty1
+# as user ∵ root must not run script user can write to
 user=$1
 port=$2
 

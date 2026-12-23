@@ -1,5 +1,5 @@
 #!/bin/sh
-# guix/server/minecraft-files.txt: minecraft.scm only fails on a bad line in the server build, minutes later
+# else bad line only fails in server build, minutes later
 oneTimeSetUp() {
 	grep -v '^#' guix/server/minecraft-files.txt | grep -v '^ *$' > "$SHUNIT_TMPDIR/lines"
 }
@@ -11,23 +11,23 @@ testLineFormat() {
 
 testPathsUnique() {
 	assertEquals "listed twice" "" "$(awk '{ print $2 }' "$SHUNIT_TMPDIR/lines" | sort | uniq -d)"
-	# enable/disable = move the line, never both
+	# enable/disable = move line, never both
 	assertEquals "enabled + available" "" "$(awk '$2 ~ /datapacks/ { sub(/.*\//, "", $2); print $2 }' "$SHUNIT_TMPDIR/lines" | sort | uniq -d)"
 }
 
-# paths mc-deploy.sh deploys or keeps ([^/] = its globs), anything else it deletes or never puts there
+# paths mc-deploy.sh deploys/keeps ([^/] = its globs), rest it deletes/ignores
 testPathsDeployed() {
 	bad=$(awk '$2 !~ /^(purpur-server\/purpur|velocity\/velocity|(purpur-server|velocity)\/plugins\/[^\/]+|velocity\/plugins\/[^\/]+\/extensions\/[^\/]+)\.jar$/ &&
 		$2 !~ /^(world\/datapacks|datapacks-available|resourcepack)\/[^\/]+\.zip$/ { print $2 }' "$SHUNIT_TMPDIR/lines")
 	assertEquals "path mc-deploy.sh doesnt know" "" "$bad"
 }
 
-# mc status + mc-files.sh take the minecraft version from it
+# mc status + mc-files.sh take minecraft version from it
 testOnePurpurLine() {
 	assertEquals 1 "$(grep -c 'api\.purpurmc\.org/v2/purpur/[^/]*/' "$SHUNIT_TMPDIR/lines")"
 }
 
-# mc-server-pack.sh made parts of the server pack from these zips
+# mc-server-pack.sh made parts from these zips
 testServerPackFromTheseZips() {
 	made_from=guix/server/minecraft/world/datapacks/server/made-from.txt
 	assertTrue "no made-from.txt in the server pack" "[ -s $made_from ]"

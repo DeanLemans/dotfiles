@@ -1,18 +1,38 @@
-// the graph view on top of force-graph (loaded before this), the only javascript on the site.
-// every <div data-graph="slug"> gets the notes around that page, data-graph="" gets all of them.
-// data: /graph.json (build.sh). canvas only: the list next to it is the accessible version
+// only js on site. <div data-graph="page">: notes around it, "" = all
+// canvas is not accessible ∴ list next to it is
 
-// a node has the color of its top folder, notes in the root the text color
+// color of top folder, root notes = text color
 const folderColors = {
 	"00-raw": "rgb(55 120 192)",
 	"01-garden_of_learning": "rgb(88 165 81)",
 	"02-digital_garden": "rgb(226 54 114)",
 };
 
-for (const box of document.querySelectorAll("[data-graph]")) draw(box);
+const nearby = new IntersectionObserver((entries) => {
+	for (const { isIntersecting, target } of entries) {
+		if (!isIntersecting) continue;
+		nearby.unobserve(target);
+		draw(target);
+	}
+}, { rootMargin: "200px" });
+for (const box of document.querySelectorAll("[data-graph]")) {
+	// size from start ∴ page doesnt jump
+	box.classList.add("drawn");
+	nearby.observe(box);
+}
+
+function loadLibrary() {
+	return new Promise((loaded, failed) => {
+		const script = document.createElement("script");
+		script.src = "/force-graph.js";
+		script.onload = loaded;
+		script.onerror = () => failed(new Error("force-graph.js did not load"));
+		document.head.append(script);
+	});
+}
 
 async function draw(box) {
-	const response = await fetch("/graph.json");
+	const [response] = await Promise.all([fetch("/graph.json"), loadLibrary()]);
 	if (!response.ok) throw new Error("graph.json: " + response.status);
 	const data = await response.json();
 	const current = box.dataset.graph;
@@ -35,12 +55,10 @@ async function draw(box) {
 	const radius = (node) => 3 + Math.sqrt(neighbours.get(node.id).size - 1);
 	let hovered = null;
 
-	box.classList.add("drawn");
-	// the drawing is hidden from screen readers, the buttons next to it are not
 	const area = box.appendChild(document.createElement("div"));
 	area.className = "graph-area";
 	area.setAttribute("aria-hidden", "true");
-	// follow the page colors, also in dark mode
+	// also when dark mode switches
 	const colors = () => {
 		const probe = box.appendChild(document.createElement("span"));
 		probe.style.color = "var(--accent)";
@@ -56,7 +74,7 @@ async function draw(box) {
 		.width(area.clientWidth)
 		.height(area.clientHeight)
 		.graphData({ nodes, links })
-		// titles are drawn below, the built in tooltip would read them as html
+		// built in tooltip reads title as html ∴ drawn below
 		.nodeLabel(() => "")
 		.autoPauseRedraw(false)
 		.warmupTicks(still ? 300 : 80)
@@ -72,10 +90,10 @@ async function draw(box) {
 			context.beginPath();
 			context.arc(node.x, node.y, radius(node), 0, 2 * Math.PI);
 			context.fill();
-			// names: always on a note. on the whole graph the hubs, + all when hovering or zoomed in
+			// whole graph: only hubs, all on hover/zoom
 			const hub = neighbours.get(node.id).size > 11 && scale > 0.7;
 			if (current || (hovered && lit) || scale > 1.8 || hub) {
-				// long titles are cut so they dont cover each other, hovering shows all of it
+				// cut ∴ dont cover each other
 				const title = node === hovered || node.title.length <= 22 ? node.title : node.title.slice(0, 20) + "\u2026";
 				context.fillStyle = color.text;
 				context.font = `${12 / scale}px sans-serif`;
@@ -96,16 +114,16 @@ async function draw(box) {
 			area.style.cursor = node ? "pointer" : "";
 		})
 		.onNodeClick((node) => { location.href = "/" + node.id + ".html"; })
-		// the wheel scrolls the page until the graph was clicked, till the pointer leaves it
+		// wheel scrolls page until graph was clicked
 		.enableZoomInteraction((event) => engaged || event.type !== "wheel");
 	let engaged = false;
 	area.addEventListener("pointerdown", () => { engaged = true; });
 	area.addEventListener("pointerleave", () => { engaged = false; });
 
-	// nodes stop pushing far ones away, else unlinked notes drift out + everything gets tiny
+	// else unlinked notes drift out + everything gets tiny
 	graph.d3Force("charge").distanceMax(150);
 
-	// show everything once, w/o blowing 2 notes up to the whole box
+	// w/o blowing 2 notes up to whole box
 	const fit = () => {
 		graph.zoomToFit(0, 30);
 		if (graph.zoom() > 2.5) graph.zoom(2.5);
@@ -116,7 +134,6 @@ async function draw(box) {
 		if (!settled) fit();
 		settled = true;
 	});
-	// window size + full screen
 	new ResizeObserver(() => graph.width(area.clientWidth).height(area.clientHeight)).observe(area);
 
 	const tools = box.appendChild(document.createElement("div"));

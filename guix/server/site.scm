@@ -1,6 +1,5 @@
-;; the site on every protocol, ports from protocols.scm. a procedure:
-;; (protocol-port name) + the yggdrasil address > the services
-;; site-update writes /srv/site/<protocol>, the server user needs to own it, as root: chown -R <user>:users /srv/site
+;; site on every protocol: (protocol-port name) + yggdrasil address > services
+;; server user needs to own /srv/site, as root: chown -R <user>:users /srv/site
 (use-modules (gnu)
              (guix packages))
 (use-service-modules networking shepherd)
@@ -11,7 +10,7 @@
 (define %quark (load "quark.scm"))
 (define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
 
-;; key.pem + cert.pem in directory, made once
+;; made once
 (define (self-signed-cert directory)
   (let ((key (string-append directory "/key.pem"))
         (cert (string-append directory "/cert.pem")))
@@ -30,7 +29,7 @@
   (define (smolnet name)
     (list %smolnet (symbol->string name)))
 
-  ;; started per connection by shepherd
+  ;; started /connection
   (define (inetd-service name)
     (let ((port (protocol-port name)))
       (shepherd-service
@@ -45,7 +44,7 @@
                  #:user "nobody" #:group "nogroup"))
        (stop #~(make-inetd-destructor)))))
 
-  ;; socat does the tls, target = what it connects each client to
+  ;; socat does tls, target = what it connects client to
   (define (tls-service name target)
     (let ((port (protocol-port name)))
       (daemon (list name) (format #f "~a on tls ~a (socat)" name port)

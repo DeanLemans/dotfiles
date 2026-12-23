@@ -1,7 +1,5 @@
-# sourced by the ~/.local/bin daemons. POSIX sh.
-# daemon_lock <name>: returns 0 when we now own the lock, 1 when <name> already runs.
-# per user dir (not /tmp) ∴ no other user can squat it. survives reboots ∴ a pid
-# only counts as running if that process really is <name>.
+# daemon_lock <name>: 0 = we own lock, 1 = already runs
+# per user dir ≠ /tmp ∴ nobody can squat it. survives reboots ∴ pid only counts when process really is <name>
 daemon_lock() {
 	_lock=${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}}/$1-$(id -u).lock
 	mkdir -p "${_lock%/*}"

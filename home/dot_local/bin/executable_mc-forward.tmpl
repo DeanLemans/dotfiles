@@ -1,7 +1,5 @@
 #!/bin/sh
-# forwards 127.0.0.1:{{ .minecraftPort }} to the minipcs velocity over yggdrasil. the minecraft
-# client (neoforge) cant connect to ipv6 addresses by itself ∴ join 127.0.0.1:{{ .minecraftPort }}
-# POSIX sh, init system agnostic, started by start-user-daemons
+# neoforge client cant connect to ipv6 ∴ join 127.0.0.1:{{ .minecraftPort }}, forwarded to server over yggdrasil
 set -u
 . "$HOME/.local/lib/daemon-lock.sh"
 command -v socat > /dev/null 2>&1 || exit 0

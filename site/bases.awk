@@ -1,23 +1,9 @@
-# an obsidian base > html table(s), or gemtext links
-#   awk -v ext=html|gmi -v this=</page that shows it> -f lib.awk -f bases.awk file.base pages.tsv links
-# only what the vault uses: table views, `and` of `property == "x"`, file.tags.contains("x"),
-# file.hasTag("x"), !this.file.hasLink(file), order, sort + property displayName. anything else
-# stops the build, so a table never shows wrong rows
-# pages.tsv: slug title path type category tags created modified description id
+# obsidian base > html tables/gemtext links: -v ext=html|gmi -v this=</page that shows it> file.base pages.tsv links
+# knows only what vault uses, rest stops build ∴ table never shows wrong rows
 function fail(why) {
 	print FILENAME_BASE ": " why > "/dev/stderr"
 	failed = 1
 	exit 1
-}
-function unquote(s) {
-	if (s ~ /^".*"$/) {
-		s = substr(s, 2, length(s) - 2)
-		gsub(/\\"/, "\"", s)
-	} else if (s ~ /^'.*'$/) {
-		s = substr(s, 2, length(s) - 2)
-		gsub(/''/, "'", s)
-	}
-	return s
 }
 function value(row, property,    n, part) {
 	if (property == "file.name") {
@@ -59,7 +45,6 @@ BEGIN {
 	column["id"] = 10
 	FILENAME_BASE = ARGV[1]
 }
-# the base file
 FILENAME == ARGV[1] {
 	line = $0
 	sub(/[ \t\r]+$/, "", line)
@@ -128,7 +113,6 @@ END {
 			for (i = 1; i <= nfilters[v]; i++) if (!matches(row, filters[v, i])) break
 			if (i <= nfilters[v]) continue
 			key = tolower(value(row, by))
-			# insertion sort
 			for (j = ++found; j > 1; j--) {
 				if (descending[v] ? keys[j - 1] >= key : keys[j - 1] <= key) break
 				keys[j] = keys[j - 1]
@@ -158,7 +142,7 @@ END {
 			printf "<tr>"
 			for (c = 1; c <= ncolumns[v]; c++) {
 				property = columns[v, c]
-				# like quartz: the file name + the title lead to the note
+				# like quartz: file name + title link to note
 				if (property == "file.name" || property == "title")
 					printf "<td><a href=\"/%s.html\">%s</a></td>", field[order[i], 1], esc(value(order[i], property))
 				else

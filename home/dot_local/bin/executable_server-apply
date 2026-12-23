@@ -1,6 +1,5 @@
 #!/bin/sh
-# server, no sudo: updates my own scripts, then asks root to apply the repo (guix/server/apply.sh, a
-# timer checks every minute) + shows its log till that run ends. root applies github, not this checkout
+# updates my scripts, then asks root to apply repo (guix/server/apply.sh) + shows its log. ⚠ root applies github, not this checkout
 set -eu
 repo=$HOME/.local/share/chezmoi
 log=/var/log/server-apply.log
@@ -18,11 +17,11 @@ if ! : > /run/server-apply/request; then
 fi
 echo "requested, root starts within a minute. ctrl+c only stops watching"
 
-# -F: the log doesnt exist before the first run
+# -F ∵ log doesnt exist before first run
 tail -n 0 -F "$log" 2> /dev/null &
 follower=$!
 trap 'kill "$follower"' EXIT
-# apply.sh writes the status last
+# apply.sh writes status last
 until [ "$status" -nt "$marker" ]; do
 	sleep 5
 done
@@ -30,7 +29,7 @@ sleep 1
 cat "$status"
 case $(cat "$status") in ok*) ;; *) exit 1 ;; esac
 
-# minecraft isnt restarted by the apply, its files load on the next start. /etc copy = the just applied one
+# minecraft isnt restarted by apply. /etc copy = just applied one
 kill "$follower"
 trap - EXIT
 [ -t 0 ] && [ "$(/bin/sh /etc/minecraft/mc state purpur)" = running ] || exit 0

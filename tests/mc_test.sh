@@ -1,10 +1,9 @@
 #!/bin/sh
-# home/dot_local/bin/executable_mc: players online, from the server log (lines as purpur 26.3 writes them),
-# start + restart also load the new mc-watch.sh
+# log lines as purpur 26.3 writes them
 oneTimeSetUp() {
 	PURPUR_DIR=$SHUNIT_TMPDIR
 	mkdir "$PURPUR_DIR/logs"
-	# only the function: the rest of mc wants the server
+	# only function, rest of mc wants server
 	sed -n '/^players_online() {$/,/^}$/p' home/dot_local/bin/executable_mc > "$SHUNIT_TMPDIR/players_online.sh"
 	[ -s "$SHUNIT_TMPDIR/players_online.sh" ] || fail "no players_online in mc"
 	. "$SHUNIT_TMPDIR/players_online.sh"
@@ -29,13 +28,27 @@ testCount() {
 		"$server [vane-admin] [broadcast] SteadyBeetle has left the server")"
 }
 
-# a connection that never got in + chat that looks like a login count nothing
+# never got in/chat that looks like login = 0
 testOnlyRealLogins() {
 	assertEquals 0 "$(online \
 		"$server /10.0.0.3:2 lost connection: Disconnected" \
 		"$server Eve (/10.0.0.3:2) lost connection: Disconnected" \
 		"$chat Dean[/1.2.3.4:5] logged in with entity id 1 at (0, 0, 0)" \
 		"$chat $server Dean[/1.2.3.4:5] logged in with entity id 1 at (0, 0, 0)")"
+}
+
+# 1 player before midnight, 1 after, older run doesnt count. -10 is newer than -9
+testMidnight() {
+	logs=$PURPUR_DIR/logs
+	start='[17:56:29] [ServerMain/INFO]: [bootstrap] Running Java 25 (OpenJDK)'
+	echo "$server Old[/10.0.0.4:1] logged in with entity id 1 at (0, 0, 0)" | gzip > "$logs/2026-12-22-9.log.gz"
+	printf '%s\n' "$start" "$server Dean[/10.0.0.3:1] logged in with entity id 1 at (0, 0, 0)" |
+		gzip > "$logs/2026-12-22-10.log.gz"
+	echo "$server Eve[/10.0.0.3:2] logged in with entity id 2 at (0, 0, 0)" | gzip > "$logs/2026-12-23-1.log.gz"
+	assertEquals 2 "$(online "$server Done")"
+	assertEquals 1 "$(online "$server Dean lost connection: Disconnected")"
+	assertEquals 0 "$(online "$start")"
+	rm "$logs"/*.gz
 }
 
 mc() { # command: what it asks herd

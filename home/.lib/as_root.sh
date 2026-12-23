@@ -1,13 +1,10 @@
-# sourced by .chezmoiscripts. runs a command as root w/ whatever is installed,
-# prefers polkit (run0 / pkexec, kde shows a password popup) over sudo
-# order: run0 (systemd) > pkexec (polkit) > doas (openbsd + others) > sudo
-# > pfexec (illumos/solaris rbac) > su (always there, asks root pw)
+# runs command as root w/ whatever is installed, polkit first ∵ kde shows password popup
 as_root() {
 	_tool=$(root_tool_name)
 	if [ -n "$_tool" ]; then
 		"$_tool" "$@"
 	else
-		# su only takes 1 command string ∴ quote every arg for sh
+		# su only takes 1 command string ∴ quote every arg
 		_cmd=
 		for _a in "$@"; do
 			_cmd="$_cmd '$(printf '%s' "$_a" | sed "s/'/'\\\\''/g")'"
@@ -16,7 +13,7 @@ as_root() {
 	fi
 }
 
-# name of that tool, also for paru --sudo (su ≠ sudo-like ∴ not in the list)
+# also for paru --sudo. su ≠ sudo-like ∴ not in list
 root_tool_name() {
 	for t in run0 pkexec doas sudo pfexec; do
 		if command -v "$t" > /dev/null 2>&1; then
@@ -26,7 +23,7 @@ root_tool_name() {
 	done
 }
 
-# y/N question on the terminal. no terminal (apply from a hook ETC) = no
+# no terminal = no
 ask_yes_no() {
 	{ : < /dev/tty; } 2> /dev/null || return 1
 	printf '%s [y/N] ' "$1" > /dev/tty
@@ -37,7 +34,7 @@ ask_yes_no() {
 	esac
 }
 
-# copy $1 to $2 as root (mode $3, default 644), only if different + only after asking
+# mode $3 (default 644). only if different + after asking
 install_root_file() {
 	cmp -s "$1" "$2" && return 0
 	if ! ask_yes_no "copy $1 to $2 (needs root)?"; then
@@ -47,8 +44,7 @@ install_root_file() {
 	as_root sh -c 'mkdir -p "$(dirname "$2")" && cp "$1" "$2" && chmod "$3" "$2"' sh "$1" "$2" "${3:-644}"
 }
 
-# where the os keeps config of non-base software: linux /etc, bsds /usr/local/etc,
-# illumos/solaris /etc (pkgsrc would be /opt/local/etc, set ETC_PREFIX then)
+# config of non-base software. pkgsrc on illumos: set ETC_PREFIX=/opt/local/etc
 etc_prefix() {
 	if [ -n "${ETC_PREFIX:-}" ]; then
 		echo "$ETC_PREFIX"

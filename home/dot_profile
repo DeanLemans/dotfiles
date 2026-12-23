@@ -1,11 +1,9 @@
-# login shell env for POSIX shells (sh, ksh, dash, bash w/o .bash_profile ETC)
 
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
-# claude keeps everything in ~/.agents like every other agent, no ~/.claude
+# claude uses ~/.agents like every other agent
 export CLAUDE_CONFIG_DIR="$HOME/.agents"
 
-# background helpers (delta memory linking, promnesia), see start-user-daemons
 if [ -x "$HOME/.local/bin/start-user-daemons" ]; then
 	"$HOME/.local/bin/start-user-daemons"
 fi

@@ -1,8 +1,6 @@
 #!/bin/sh
-# fresh machine, from the guix install image: erases a disk, makes an efi partition + a btrfs with the
-# layout config.scm expects (labels %efi-label + %disk-label, subvolumes rootfs home world tmp) and
-# mounts it on /mnt. then: guix system init (see the install notes in the repo readme)
-# usage: sh format-disk.sh /dev/sdX
+# ⚠ erases disk: sh format-disk.sh /dev/sdX
+# fresh machine, from guix install image: layout config.scm expects, mounted on /mnt. next: guix system init (readme)
 set -eu
 disk=${1:?usage: sh format-disk.sh /dev/sdX}
 printf 'ERASE %s? type the device name to go on: ' "$disk"
@@ -12,7 +10,7 @@ read -r answer
 	exit 1
 }
 
-# /dev/nvme0n1 + /dev/mmcblk0 name their partitions ...p1, /dev/sda ...1
+# nvme0n1 + mmcblk0 name partitions ...p1, sda ...1
 case $disk in
 	*[0-9]) part=${disk}p ;;
 	*) part=$disk ;;

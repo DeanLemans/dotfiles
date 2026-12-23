@@ -1,5 +1,5 @@
 #!/bin/sh
-# mc: purpur behind velocity, services of the minecraft users shepherd (minecraft.scm). runs as that user
+# runs as user minecraft, services are in minecraft.scm
 set -eu
 
 if [ "$(id -un)" != minecraft ]; then
@@ -25,7 +25,7 @@ server_dir() {
 
 start_servers() {
 	herd start velocity
-	# keeps running while the servers are stopped ∴ restart = the script of the last apply
+	# keeps running while servers are stopped ∴ restart = script of last apply
 	herd restart mc-watch
 }
 
@@ -40,7 +40,7 @@ server_state() { # server
 	esac
 }
 
-# only while it runs: a fifo w/o reader blocks
+# fifo w/o reader blocks
 send() { # server command
 	case $(server_state "$1") in running | starting) ;; *)
 		echo "$1 isnt running" >&2
@@ -50,7 +50,7 @@ send() { # server command
 	timeout 5 sh -c 'printf "%s\n" "$2" > "$1/.console"' sh "$(server_dir "$1")" "$2"
 }
 
-# colors only on a screen
+# only on screen
 if [ -t 1 ]; then
 	esc=$(printf '\033')
 	bold="${esc}[1m" dim="${esc}[2m" red="${esc}[31m" green="${esc}[32m" yellow="${esc}[33m" plain="${esc}[0m"
@@ -71,14 +71,20 @@ print_link() {
 	printf '      %s%s%s\n' "$dim" "$1" "$plain"
 }
 
-# logged in - lost connection: vanilla lines, plugins replace "joined the game" (vane-admin). only the
-# server thread writes these, chat cant fake them. count only: status page is public
+# logins - lost connections: plugins replace "joined the game", server thread lines cant be faked in chat
+# purpur starts new log at midnight too ∴ newest first, back to log w/ server start
+# count only ∵ status page is public
 players_online() {
-	joined=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16}\[/[^]]*\] logged in with entity id ' \
-		"$PURPUR_DIR/logs/latest.log" || :)
-	left=$(grep -cE '^\[[0-9:]+\] \[Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16} lost connection: ' \
-		"$PURPUR_DIR/logs/latest.log" || :)
-	echo $((joined - left))
+	online=0
+	for log in $(ls "$PURPUR_DIR/logs" | sort -t - -k 1,3r -k 4,4nr); do
+		lines=$(gzip -dcf "$PURPUR_DIR/logs/$log" |
+			grep -E '^\[[0-9:]+\] \[(Server thread/INFO\]: \.?[A-Za-z0-9_]{1,16}(\[/[^]]*\] logged in with entity id | lost connection: )|ServerMain/INFO\]: \[bootstrap\] Running Java )' || :)
+		joined=$(printf '%s\n' "$lines" | grep -c ' logged in with entity id ' || :)
+		left=$(printf '%s\n' "$lines" | grep -c ' lost connection: ' || :)
+		online=$((online + joined - left))
+		case $lines in *"[bootstrap] Running Java "*) break ;; esac
+	done
+	echo "$online"
 }
 
 print_status() {

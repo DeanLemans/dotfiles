@@ -1,4 +1,4 @@
-;; D1host (M93p), test box for the server
+;; D1host (M93p), test box for server
 (use-modules (gnu)
              (srfi srfi-1)
              (nongnu packages linux)
@@ -14,7 +14,7 @@
              (sops services sops))
 (use-service-modules desktop guix linux networking shepherd ssh sysctl)
 
-;; shared w/ chezmoi: user, addresses, ports
+;; shared w/ chezmoi
 (define %shared
   (call-with-input-file (string-append (current-source-directory) "/../../home/.chezmoidata.toml")
     (lambda (port)
@@ -35,7 +35,7 @@
 (define script (assq-ref %store-path 'script))
 (define %sh (assq-ref %store-path 'sh))
 
-;; this machine: what differs between boxes, change it here (+ home/.chezmoidata.toml)
+;; differs /machine (+ home/.chezmoidata.toml)
 (define %user (shared "serverUser"))
 (define %host-name "D1host")
 (define %disk-label "guix")               ; btrfs with the subvolumes rootfs, home, world, tmp
@@ -45,7 +45,7 @@
 (define %smart-device "/dev/sda")         ; monit checks its smart status
 (define %lan-subnet "192.168.178.0/24")   ; may ssh in
 
-;; site ports (protocols.scm): same port twice = error
+;; same port twice = error
 (define %protocols (load "protocols.scm"))
 
 (for-each (lambda (entry)
@@ -117,7 +117,7 @@
                                  (else #f))))
                        %protocols))))))
 
-;; packages by job. only the ones in %packages-enabled get installed
+;; only ones in %packages-enabled get installed
 
 (define %packages-base
   (specifications->packages '("btrfs-progs" "curl" "git" "monit" "rsync" "smartmontools")))
@@ -137,11 +137,11 @@
           %packages-minecraft
           %packages-files))
 
-;; services by job. only the ones in %services-enabled run
+;; only ones in %services-enabled run
 
 (define %services-base
   (list (service dhcpcd-service-type)
-        ;; creates /run/user/<uid> on login (also ssh), guix home needs it
+        ;; creates /run/user/<uid> on login, guix home needs it
         (service elogind-service-type)
         (service openssh-service-type
                  (openssh-configuration
@@ -151,8 +151,7 @@
                  (nftables-configuration
                   (ruleset %nftables-ruleset)))
         (service openntpd-service-type)
-        ;; ram runs low: asks the biggest process to quit (java saves the world, shepherd restarts it),
-        ;; the kernel would just kill it. never what i need to get back in
+        ;; low ram: asks biggest process to quit ∴ java still saves world, kernel would just kill it. never what i need to get back in
         (service earlyoom-service-type
                  (earlyoom-configuration
                   (avoid-regexp "^(shepherd|sshd.*|yggdrasil)$")))
@@ -161,15 +160,14 @@
                   (size "4G")
                   (compression-algorithm 'zstd)
                   (priority 100)))
-        ;; 1st of the month: drops generations older than a month + what nothing uses anymore.
-        ;; arti is built outside the system, server-apply keeps its libraries
+        ;; 1st of month: drops generations older than 1 month. arti is built outside system, server-apply keeps its libraries
         (simple-service 'guix-gc shepherd-root-service-type
                         (list (shepherd-timer '(guix-gc) "0 12 1 * *"
                                               #~(#$(file-append (specification->package "guix") "/bin/guix")
                                                  "gc" "--delete-generations=1m")
                                               #:requirement '(user-processes guix-daemon))))))
 
-;; private key in /etc/yggdrasil-private.conf, never in the repo.
+;; private key in /etc/yggdrasil-private.conf, never in repo
 ;; no relay yet ∴ public NL peers, tls only
 (define %services-yggdrasil
   (list (service yggdrasil-service-type
@@ -184,9 +182,8 @@
   (list (service guix-home-service-type
                  `((,%user ,(load "home.scm"))))))
 
-;; decrypted to /run/secrets at boot. age key in /root/.config/sops/age/keys.txt
-;; (same key as main pc), encrypted file guix/secrets/secrets.yaml (sops guix/secrets/secrets.yaml),
-;; recipients in .sops.yaml. a missing file stops the reconfigure
+;; decrypted to /run/secrets at boot, age key in /root/.config/sops/age/keys.txt (same as main pc)
+;; edit: sops guix/secrets/secrets.yaml. missing file stops reconfigure
 (define* (secret name #:optional (group "root"))
   (sops-secret (key (list name))
                (file (local-file "../secrets/secrets.yaml"))
@@ -200,7 +197,7 @@
                                  (secret "mc-forwarding-secret" "minecraft")
                                  (secret "mc-management-secret" "minecraft")))))))
 
-;; monit refuses a config thats readable by others ∴ copy out of the store, 0700
+;; monit refuses config readable by others ∴ copy out of store
 (define %services-monitoring
   (list (simple-service 'monit shepherd-root-service-type
                         (list (shepherd-service
@@ -218,8 +215,7 @@
                                             #:log-file "/var/log/monit-daemon.log"))))
                                (stop #~(make-kill-destructor)))))))
 
-;; what server-apply restarts: a reconfigure leaves running services on the old config. nftables +
-;; sops-secrets are one-shot, every port in protocols.scm is a service (nncp is started by hand)
+;; reconfigure leaves running services on old config ∴ server-apply restarts these. nftables + sops-secrets are one-shot, nncp is started by hand
 (define %services-restart-list
   (list (simple-service 'restart-list etc-service-type
                         `(("restart-services"
@@ -232,14 +228,13 @@
                                                              %protocols))
                                          "\n" 'suffix)))))))
 
-;; server-apply (my user, no sudo) leaves a request, root applies it within a minute, see apply.sh.
-;; the timer runs /etc/server-apply ∴ a new apply.sh is used w/o restarting the timer.
-;; build-binaries: arti + nostr (build.sh), after each apply + daily
+;; server-apply (no sudo) leaves request, root applies it within 1 minute (apply.sh)
+;; timer runs /etc/server-apply ∴ new apply.sh works w/o restarting timer
 (define %services-apply
   (list (simple-service 'server-apply-script etc-service-type
                         `(("server-apply" ,(script "server-apply" (local-file "apply.sh")
                                                    "git" "gnupg" "coreutils" "grep" "sed"))
-                          ;; apply.sh only applies commits signed w/ this key (public, gpg --export)
+                          ;; only commits signed w/ this key get applied (public, gpg --export)
                           ("server-apply-key.asc" ,(local-file "signing-key.asc"))))
         (simple-service 'server-apply shepherd-root-service-type
                         (list (shepherd-timer '(server-apply) "* * * * *"
@@ -251,8 +246,7 @@
                                                  #$(local-file "../channels.scm"))
                                               #:requirement '(networking user-processes guix-daemon))))))
 
-;; where the server can be reached, server-status prints it (∴ also the status page). built from
-;; .chezmoidata.toml + protocols.scm. the onion only has the ports in arti.toml
+;; where server can be reached, for server-status. onion only has ports in arti.toml
 (define %addresses
   (let* ((ygg (string-append "[" (shared "serverAddress") "]"))
          (name (shared "publicName"))
@@ -280,7 +274,7 @@
                         (map (lambda (protocol) (url protocol onion (protocol-port protocol))) '(http gemini gopher finger)))
                  "  gnunet: gnunet-search deanlemans\n"))))
 
-;; server-status for finger + the status page (smolnet.sh), see status-snapshot.sh
+;; for finger + status page (smolnet.sh)
 (define %services-status-snapshot
   (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))
         (simple-service 'status-snapshot shepherd-root-service-type
@@ -291,7 +285,6 @@
                                                                "server-status"))
                                               #:requirement '(user-processes monit))))))
 
-;; daily 04:30, see backup.sh
 (define %services-backup
   (list (simple-service 'backup shepherd-root-service-type
                         (list (shepherd-timer '(backup) "30 4 * * *"
@@ -301,7 +294,7 @@
                                                  #$(local-file "backup-recipient.txt"))
                                               #:requirement '(user-processes))))))
 
-;; public ipv4 -> dynv6 zone, so players use the name when the ip changes
+;; players use name ∵ ip changes
 (define %services-dns-update
   (list (simple-service 'dns-update shepherd-root-service-type
                         (list (shepherd-timer '(dns-update) "*/5 * * * *"
@@ -309,7 +302,7 @@
                                                            "coreutils" "curl" "grep"))
                                               #:requirement '(networking user-processes sops-secrets))))))
 
-;; always #t, a failed fastfetch must not block the console login
+;; always #t ∵ failed fastfetch must not block console login
 (define %services-console
   (list (simple-service 'fastfetch-console shepherd-root-service-type
                         (list (shepherd-service
@@ -365,8 +358,7 @@
    (timezone "Europe/Amsterdam")
    (locale "en_US.utf8")
 
-   ;; purpur needs one fast core. rest is hardening: zeroed + shuffled memory, no old vsyscall,
-   ;; unused network protocols off
+   ;; purpur needs 1 fast core. rest is hardening
    (kernel-arguments (cons* "cpufreq.default_governor=performance"
                             "init_on_alloc=1"
                             "slab_nomerge"
@@ -380,7 +372,7 @@
                 (bootloader (if %efi? grub-efi-bootloader grub-bootloader))
                 (targets (list %boot-target))))
 
-   ;; rootfs (/), rootfs/gnu/store (nested, no mount needed), home, world, tmp. no compression
+   ;; rootfs/gnu/store is nested ∴ no mount needed. no compression
    (file-systems (append
                   (list (file-system
                           (mount-point "/")
@@ -397,8 +389,7 @@
                           (device (file-system-label %disk-label))
                           (type "btrfs")
                           (options "subvol=world"))
-                        ;; on disk not tmpfs: guix builds in /tmp + minecraft = out of ram.
-                        ;; no noexec, breaks guix builds
+                        ;; on disk ≠ tmpfs ∵ guix builds in /tmp + minecraft = out of ram. noexec breaks guix builds
                         (file-system
                           (mount-point "/tmp")
                           (device (file-system-label %disk-label))
@@ -413,19 +404,18 @@
                       '())
                   %base-file-systems))
 
-   ;; build: compiles arti + nostr (apply.sh)
+   ;; compiles arti + nostr
    (groups (cons* (user-group (name "minecraft") (system? #t))
                   (user-group (name "build") (system? #t))
                   %base-groups))
 
-   ;; minecraft runs the servers: a bad plugin only gets those, not my account
+   ;; bad plugin only gets servers, not my account
    (users (cons* (user-account
                    (name %user)
                    (group "users")
                    (shell (file-append fish "/bin/fish"))
-                   ;; no wheel: nothing daily needs root (server-apply asks apply.sh), so a break-in on
-                   ;; my user doesnt reach root. root jobs: su -. minecraft: read its files
-                   ;; wheel back for now: root has no working password yet. remove it once `su -` works
+                   ;; ⚠ wheel only till root has working password (`su -`), then remove it: break-in on my user should not reach root
+                   ;; minecraft: read its files
                    (supplementary-groups '("wheel" "netdev" "minecraft")))
                  (user-account
                    (name "minecraft")
@@ -441,7 +431,7 @@
                    (shell (file-append shadow "/sbin/nologin")))
                  %base-user-accounts))
 
-   ;; mc runs itself as minecraft, without a password: thats less rights than i have. wheel is empty
+   ;; mc runs itself as minecraft w/o password: fewer rights than i have
    (sudoers-file (plain-file "sudoers"
                              (string-append "root ALL=(ALL) ALL\n"
                                             "%wheel ALL=ALL\n"
@@ -452,7 +442,7 @@
 
    (services (append %services-enabled
                      (modify-services %base-services
-                       ;; tty1 waits for fastfetch + doesnt clear the screen
+                       ;; waits for fastfetch + doesnt clear screen
                        (mingetty-service-type config =>
                                               (if (string=? (mingetty-configuration-tty config) "tty1")
                                                   (mingetty-configuration
@@ -481,7 +471,7 @@
                                                                  ("net.core.bpf_jit_harden" . "2")
                                                                  ("fs.protected_fifos" . "2")
                                                                  ("fs.protected_regular" . "2")
-                                                                 ;; bbr: better for players on bad connections (?)
+                                                                 ;; better for players on bad connections (?)
                                                                  ("net.core.default_qdisc" . "fq")
                                                                  ("net.ipv4.tcp_congestion_control" . "bbr"))
                                                                %default-sysctl-settings)))))))))

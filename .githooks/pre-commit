@@ -1,17 +1,15 @@
 #!/bin/sh
-# scm syntax, shell lint, format + tests (guix/check.sh), takes seconds. skip once: git commit --no-verify
-# only when the commit touches what it checks: .scm, shell scripts (*.sh or #!/bin/sh), templates,
-# tests + the data templates render with
+# guix/check.sh, only when commit touches what it checks. skip once: git commit --no-verify
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 
-# heredoc not a pipe: return has to leave the function, not a subshell
+# heredoc ≠ pipe ∵ return has to leave function
 needs_check() {
 	while IFS= read -r file; do
 		case $file in
 			*.scm | *.sh | *.tmpl | tests/* | .shellcheckrc | home/.chezmoidata.toml) return 0 ;;
 		esac
-		# scripts w/o .sh: the staged version starts w/ #!/bin/sh (deleted = nothing to check)
+		# scripts w/o .sh: staged version starts w/ #!/bin/sh
 		git show ":$file" 2> /dev/null | awk 'NR == 1 { found = /^#!\/bin\/sh/; exit } END { exit !found }' && return 0
 	done << STAGED
 $(git diff --cached --name-only)

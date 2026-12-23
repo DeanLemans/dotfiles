@@ -1,6 +1,6 @@
-# sha512 path url   (path from /srv/minecraft, no version in it)
-# update: sh guix/server/mc-files.sh update guix/server/minecraft-files.txt (remakes the server pack parts from the zips, mc-server-pack.sh), new minecraft version = purpur line by hand
-# one line per datapack, enable/disable = change its path between world/datapacks + datapacks-available
+# sha512 path url   (path from /srv/minecraft)
+# update: sh guix/server/mc-files.sh update guix/server/minecraft-files.txt. new minecraft version = purpur line by hand
+# enable/disable datapack = move its path between world/datapacks + datapacks-available
 # servers
 # servers
 
@@ -63,7 +63,7 @@ c274654cbd5ba176e62e87d76f66aac2b9cabdb00296880fe2e97c3e6564e7df2d1fc4dd9888cb76
 9fd4f80abdd56915964a018e59edeac04c55abd8eaf91e14def5beb7a2b6848944e70730cac05d81951f52e8b59be5c452e046ffcd21585a1bde9eee30fd4533 datapacks-available/stonecutter-cuts-doors.zip                              https://cdn.modrinth.com/data/VWWrpSlM/versions/zxxW23RJ/crafting_stonecutting_wood_doors_and_trapdoors_v1.12.zip
 f31f3b30f7081803d88dcffea572a91083d349cbff3edd2387fe534f517bdd32ea03805ddf277dc31916591c551982a1eba067a3e4d6c6863811dd235873c97c datapacks-available/stonecutter-cuts-slabs.zip                              https://cdn.modrinth.com/data/k4swAzko/versions/aIsd3x1O/crafting_stonecutting_wood_slabs_and_stairs_v1.13.zip
 5018ab54b566c6f302055708d534e211a098e3ff7580327fcc7dab22ab473712e781b45d62372160989fa848a51aa0d4c4988080cec1165ade629a4dc2b30687 world/datapacks/transparent-blocks-in-enchant-area.zip                    https://cdn.modrinth.com/data/NhxPgV4c/versions/neeDSfcL/world_behavior_transparent_blocks_in_enchant_area_v5.7.zip
-# jodek packs: 5555ff-lib has to load before the rest, new packs get enabled sorted by name ∴ its name
+# ⚠ 5555ff-lib has to load first, new packs get enabled sorted by name ∴ its name
 b767b833937819e1b9a2d00a4574b285e017ae78dae22be29c498450d7cffa3db80b9df09a7b90aebe44b0ce3e21f43f5947c31342feb0cb62fef35f22933ffa world/datapacks/5555ff-lib.zip                                            https://cdn.modrinth.com/data/Lr1LVAwO/versions/FgnWUQee/5555ff-lib-v1.4.2.zip
 bc9606735727be012e000530baccf7d4541c97ab79fe606688de6d0baaabfc1964116764972afceadc9eb864426e247d0a11406843ce950752f35101f24e7715 world/datapacks/afk-announcer.zip                                         https://cdn.modrinth.com/data/26qk5hxQ/versions/RxUqJnwB/afk-announcer-v4.2.5.zip
 68805033366bb38a5a739519d8338525dcd0b6354f9974d74cdb13908163a65993fec90523a68edd2e97a87bf2223b6f63c32901d6d440b5990c3143dcf98c30 world/datapacks/bat-membrane.zip                                          https://cdn.modrinth.com/data/vz3NiXrd/versions/K9PpiaZO/bat-membrane-v3.2.3.zip
@@ -117,7 +117,7 @@ d02ce0e659deed7ecf0552ad28168ec08b6e8b1d74350d88d7a935c4ede225083ed6ffa54c2905bd
 ff363c35c709178cceef1d72d5aaac11152be96648fc2e5ad56e613f8bb78ffafa5262970bdfda46a07fdc5b4e841f0b23cb1bd69824de2d8eacda656372d4b4 datapacks-available/stone-to-iron-tools-upgrades.zip                              https://cdn.modrinth.com/data/8zLmjJ4K/versions/YSlgj2km/crafting_smithing_tools_stone_to_iron_v4.13.zip
 1de3dd0037b2cd06d6c17d0383fb12571c1355ab0e8fffaa9afd68693e90fd17da93b0b425c555e9063dc6f5da8d466341a9a5b2f45bd65aa78ee4ce872dd1bc datapacks-available/wooden-to-stone-tools-upgrades.zip                            https://cdn.modrinth.com/data/fEg9tXQ6/versions/h3exRxkp/crafting_smithing_tools_wooden_to_stone_v4.13.zip
 
-# resource pack: not deployed, minecraft.scm merges them into one (served on the status port)
+# resource pack: minecraft.scm merges these into 1
 967c27acee9eeed6596b3b31050982ac9eb763c55da45359fe152312071073ea66066dd4481f807b83b5ac006eb223474899a1cbf3f7f8f0f23a9c8b6c3f7aa2 resourcepack/matcha.zip                                                           https://cdn.modrinth.com/data/QI0EmgZ1/versions/Yj0KPMtq/MFRP_1_12_10_26_3.zip
 da6ec6a3856b8f9b3f1d1c542312f1df6a7e0e44df989787bbcdfd3025fb921fe366e64a1a4ad3c27d671791e6f1012c890325ead44ddf748c7486b42e57741a resourcepack/vane.zip                                                             https://oddlama.github.io/vane/resourcepacks/v1.23.0.zip
 bf30194359b3a56fe603ede95530d4aca47ace3091208fabf73e34c88682ab553c68ec2b9e473b3127111fb7485590fb6e235d64bbc1f5780bc57edbb54d0af5 resourcepack/totem-shield.zip                                                     https://cdn.modrinth.com/data/OhLJeiI8/versions/IaHqm1MS/totem-shield-resourcepack-v1.1.0.zip

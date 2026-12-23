@@ -1,7 +1,4 @@
-;; quark (http) from a newer commit than guix has. the guix one never frees a connection that closes
-;; w/o a request (what the monit port check does every 30s) ∴ full after a few hours, port 80 hangs.
-;; fixed upstream in f1892c4 + 35e3b69. loaded by site.scm, last expression = the package.
-;; guix updated its quark past those: delete this file
+;; quark cant send own 404 page ∴ patch. commit pinned: older ones never free connections w/o request ∴ port 80 hangs
 (use-modules (gnu)
              (guix packages)
              (guix git-download))
@@ -18,4 +15,5 @@
                     (commit commit)))
               (file-name (git-file-name "quark" version))
               (sha256
-               (base32 "0fkzxs4f3m47ci5l3hx0gzc9bpr7v952si61mxgyxz31iy7vgfyr"))))))
+               (base32 "0fkzxs4f3m47ci5l3hx0gzc9bpr7v952si61mxgyxz31iy7vgfyr"))
+              (patches (list (local-file "quark-404.patch")))))))

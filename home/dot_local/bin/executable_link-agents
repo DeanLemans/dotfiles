@@ -1,27 +1,21 @@
 #!/bin/sh
-# hooks the ai agnostic ~/.agents (memories/ + skills/) into every installed agent
-# run by the chezmoi apply script, the claude SessionStart hook, link-agents-watch
-# (new delta worktrees, memory edits) or by hand after installing an agent
-# POSIX.1-2024 sh, safe to rerun
-#   claude: CLAUDE_CONFIG_DIR=~/.agents ∴ reads ~/.agents/skills + settings.json
-#     itself. ~/.agents/CLAUDE.md imports each global memory (live), project
-#     memory dirs are symlinks into memories/
-#   codex, opencode, gemini: read ~/.agents/skills themselves + get ~/.agents/AGENTS.md
-#     (generated copy of the globals + where the project memories are, no imports)
+# links ~/.agents into every installed agent. safe to rerun
+# claude: reads skills + settings itself, CLAUDE.md imports global memories, project memory dirs = symlinks
+# codex, opencode, gemini: read skills themselves + generated AGENTS.md ∵ they have no imports
 set -u
 a=$HOME/.agents mem=$HOME/.agents/memories proj=$HOME/.agents/projects
 log=${XDG_STATE_HOME:-$HOME/.local/state}/link-agents.log
 
-# claude code names a project dir after its path, every non-alphanumeric as -
+# claude names project dir after its path, non-alphanumeric as -
 claude_project_slug() { printf '%s' "$1" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g'; }
 
-# warn <msg>: stderr + log ∵ the watcher + hook run w/o a terminal
+# also log ∵ watcher + hook run w/o terminal
 warn() {
 	printf '%s\n' "$1" >&2
 	mkdir -p "${log%/*}" && printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$log"
 }
 
-# make_symlink <src> <target>: make target a symlink to src, keep what was there as .bak
+# keeps what was there as .bak
 make_symlink() {
 	[ -L "$2" ] && [ "$(readlink "$2")" = "$1" ] && return 0
 	mkdir -p "${2%/*}"
@@ -36,13 +30,12 @@ make_symlink() {
 	ln -s "$1" "$2"
 }
 
-# write_if_changed <file>: stdin > file, only touches it when the content changed
+# stdin > file, untouched when same
 write_if_changed() {
 	cat > "$1.tmp"
 	if cmp -s "$1.tmp" "$1"; then rm -f "$1.tmp"; else mv "$1.tmp" "$1"; fi
 }
 
-# global memories (root memories/*.md)
 f=$a/CLAUDE.md
 touch "$f"
 {
@@ -66,8 +59,7 @@ for t in .codex/AGENTS.md .config/opencode/AGENTS.md .gemini/GEMINI.md; do
 	[ -d "$HOME/${t%/*}" ] && make_symlink "$a/AGENTS.md" "$HOME/$t"
 done
 
-# claude project memory: repo + each delta worktree (<repo>/.delta/worktrees/<id>/<name>)
-# get a symlink to memories/<project>, ∴ every session of a repo shares it
+# repo + each delta worktree link to memories/<project> ∴ all sessions share it
 keep=/
 for p in "$mem"/*/.path; do
 	[ -f "$p" ] || continue
@@ -81,7 +73,7 @@ for p in "$mem"/*/.path; do
 		keep=$keep$s/
 	done
 done
-# drop dirs of removed worktrees that only hold the memory link (sessions stay)
+# removed worktrees: only drops dirs that just hold memory link
 for d in "$proj"/*--delta-worktrees-*/; do
 	d=${d%/}
 	case $keep in *"/${d##*/}/"*) continue ;; esac

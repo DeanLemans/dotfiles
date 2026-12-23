@@ -1,23 +1,21 @@
 #!/bin/sh
-# server: everything at a glance (also printed on tty1 after boot) = services, minecraft, plugins,
-# where its reachable.
-# `server-status networks` (or protocols, minecraft, system) = one group,
-# `server-status herd` = every shepherd service, `server-status log <name>` = follow its log (both root: su)
+# server-status [networks|protocols|minecraft|system]
+# server-status herd = shepherd services, server-status log <name> = follow log (both root)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
 monit_page() {
 	curl -fsS -m 5 "http://127.0.0.1:2812$1"
 }
 case ${1:-} in
 	'')
-		# only on a screen: the status page (status-snapshot.sh) is public, fastfetch shows the local ip ETC
+		# only on screen: status page is public, fastfetch shows local ip ETC
 		[ ! -t 1 ] || fastfetch
-		# monits read-only port. box lines cut ∴ it fits a screen
+		# box lines cut ∴ fits screen
 		if summary=$(monit_page /_summary); then
 			printf '%s\n' "$summary" | sed '/[┌├└]/d'
 		else
 			echo "monit not answering, as root: herd status monit" >&2
 		fi
-		# touched by backup.sh when a run worked
+		# touched by backup.sh when run worked
 		if made=$(date -r /var/backups/last-success '+%F %R' 2> /dev/null); then
 			echo "last backup: $made"
 		else
@@ -26,9 +24,9 @@ case ${1:-} in
 		echo "last apply: $(cat /var/log/server-apply.status 2> /dev/null || echo never)"
 		echo "last build (arti, nostr): $(cat /var/log/server-build.status 2> /dev/null || echo never)"
 		echo
-		# the systems copy: also works as the user minecraft (status-snapshot.sh)
+		# systems copy ∴ also works as user minecraft
 		/bin/sh /etc/minecraft/mc status
-		# config.scm writes it from the ports + addresses in the repo
+		# written by config.scm
 		echo
 		cat /etc/server-addresses
 		;;

@@ -1,0 +1,28 @@
+diff --git a/http.c b/http.c
+index 1e43035..c9b3ea8 100644
+--- a/http.c
++++ b/http.c
+@@ -908,6 +908,8 @@ void
+ http_prepare_error_response(const struct request *req,
+                             struct response *res, enum status s)
+ {
++	struct stat st;
++
+ 	/* used later */
+ 	(void)req;
+ 
+@@ -917,6 +919,14 @@ http_prepare_error_response(const struct request *req,
+ 	res->type = RESTYPE_ERROR;
+ 	res->status = s;
+ 
++	/* the 404 page of the site */
++	if (s == S_NOT_FOUND && !stat("404.html", &st) &&
++	    S_ISREG(st.st_mode) && st.st_size > 0 &&
++	    !esnprintf(res->path, sizeof(res->path), "404.html")) {
++		res->type = RESTYPE_FILE;
++		res->file.upper = st.st_size - 1;
++	}
++
+ 	if (esnprintf(res->field[RES_CONTENT_TYPE],
+ 	              sizeof(res->field[RES_CONTENT_TYPE]),
+ 	              "text/html; charset=utf-8")) {

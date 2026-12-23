@@ -1,5 +1,4 @@
-# lowdown prints a link inside a sentence as a bare `=> url` under the block: put its text back
-#   awk -v labels=<url TAB text per link, from prepare.awk> -f gmi.awk
+# lowdown prints link inside sentence as bare `=> url` ∴ put its text back: -v labels=<url TAB text>
 BEGIN {
 	while ((getline entry < labels) > 0) {
 		tab = index(entry, "\t")
@@ -9,7 +8,7 @@ BEGIN {
 }
 /^```/ { pre = !pre }
 !pre && /^=> / {
-	# the same url twice on a page: texts in order of appearance
+	# same url twice: texts in order of appearance
 	used[$2]++
 	if (NF == 2 && ($2 in count)) {
 		label = text[$2, used[$2] <= count[$2] ? used[$2] : count[$2]]

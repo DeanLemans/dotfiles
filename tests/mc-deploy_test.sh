@@ -1,9 +1,9 @@
 #!/bin/sh
-# guix/server/mc-deploy.sh: runs before every start + deletes files ∴ only what the repo dropped goes
+# ⚠ mc-deploy.sh deletes files ∴ only what repo dropped may go
 oneTimeSetUp() {
 	etc=$SHUNIT_TMPDIR/etc
 	data=$SHUNIT_TMPDIR/data
-	# a copy w/ the test folders instead of the server paths
+	# copy w/ test folders ≠ server paths
 	sed -e "s|/etc/minecraft|$etc|g" -e "s|/run/secrets|$SHUNIT_TMPDIR/secrets|g" guix/server/mc-deploy.sh > "$SHUNIT_TMPDIR/mc-deploy.sh"
 	if grep -q -e /etc/minecraft -e /run/secrets "$SHUNIT_TMPDIR/mc-deploy.sh"; then fail "server paths left in mc-deploy.sh"; fi
 }
@@ -81,7 +81,7 @@ testUnknownServerFails() {
 	assertFalse "deploy of an unknown server" "deploy paper"
 }
 
-# overrides keep the servers own keys, a key the repo dropped goes back to the server default
+# key repo dropped goes back to server default
 testOverridesMerge() {
 	file=purpur-server/plugins/Thing/settings.json
 	mkdir -p "$data/${file%/*}"

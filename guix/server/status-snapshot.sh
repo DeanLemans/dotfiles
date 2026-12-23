@@ -1,11 +1,10 @@
 #!/bin/sh
-# root, every 10 min (config.scm): server-status ($1) as the user minecraft (mc status needs it, the
-# rest any user can read) into /run/server-status.txt, which smolnet.sh hands out (finger + the
-# status page). a file ∵ mc status asks modrinth, not once per visitor. no colors, the page is text
+# root, every 10 min: server-status > /run/server-status.txt for finger + status page
+# file ∵ mc status asks modrinth, not once /visitor. as minecraft ∵ mc status needs it
 set -eu
 out=/run/server-status.txt
 esc=$(printf '\033')
-# newest check of any service, monit checks every 30 s (monitrc)
+# newest check of any service, monit checks every 30 s
 last_check=$(curl -fsS -m 5 'http://127.0.0.1:2812/_status?format=xml' |
 	grep -o '<collected_sec>[0-9]*' | sed 's/.*>//' | sort -n | tail -n 1) || last_check=
 {

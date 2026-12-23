@@ -1,11 +1,6 @@
 #!/bin/sh
-# asks per app if it should be installed, installs nothing on its own
-# already installed stuff isnt asked. reruns when this file changes. to get
-# asked again: chezmoi state delete-bucket --bucket=entryState
-# names are arch ones ∴ on other systems (no pacman) it only prints the list
-# no terminal (apply from a hook ETC) = nothing installed
-# DOTFILES_MACHINE comes from [scriptEnv] in chezmoi config (main or server)
-# server = guix, its packages are in guix/server/
+# asks /app, reruns when this file changes. ask again: chezmoi state delete-bucket --bucket=entryState
+# arch names ∴ w/o pacman only prints list. server packages are in guix/server/
 set -eu
 . "$CHEZMOI_SOURCE_DIR/.lib/as_root.sh"
 
@@ -18,7 +13,7 @@ if ! { : < /dev/tty; } 2> /dev/null; then
 	exit 0
 fi
 
-# "package:what its for", one per line
+# "package:what its for"
 pkgs="fish:shell
 kitty:terminal
 zed:editor
@@ -42,7 +37,6 @@ chezmoi_modify_manager:kde configs, apply fails without it"
 flatpaks="com.obsproject.Studio:obs
 com.orama_interactive.Pixelorama:pixelorama"
 
-# ly only when theres no login manager yet (plasma-login, sddm ETC)
 has_login_manager() {
 	[ -e /etc/systemd/system/display-manager.service ] && return 0
 	for dm in plasmalogin sddm gdm lightdm greetd lemurs ly xdm; do
@@ -53,7 +47,7 @@ has_login_manager() {
 has_login_manager || pkgs="$pkgs
 ly:login manager"
 
-# prints names from "name:why" lines that $1 says are missing + got a yes
+# "name:why" lines > names $1 says are missing + got a yes
 ask_missing_packages() { # check-command lines
 	printf '%s\n' "$2" | while IFS=: read -r name why; do
 		if ! "$1" "$name" && ask_yes_no "install $name ($why)?"; then
@@ -66,7 +60,7 @@ flatpak_has_app() { flatpak info "$1" > /dev/null 2>&1; }
 
 if command -v pacman > /dev/null 2>&1; then
 	chosen=$(ask_missing_packages pacman_has_package "$pkgs")
-	# unquoted on purpose: split into package names
+	# unquoted ∴ splits into package names
 	[ -n "$chosen" ] && as_root pacman -S --needed $chosen
 
 	if command -v paru > /dev/null 2>&1; then

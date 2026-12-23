@@ -1,28 +1,23 @@
 #!/bin/sh
-# runs as root from a shepherd timer. btrbk makes the snapshots (retention in
-# btrbk.conf), then the newest snapshot of each subvolume goes as a full btrfs
-# send stream > zstd > age (post-quantum, backup-recipient.txt) into /var/backups.
-# encrypted before it leaves the server, the private key is only on my main pc
-# fetch: scp -r <user>@<server>:/var/backups/ . ; restore:
-#   age -d -i ~/.config/age/backup.key f.age | zstd -d | btrfs receive <dir>
+# root, daily: btrbk snapshots > btrfs send > zstd > age (post-quantum) into /var/backups. private key only on main pc
+# fetch: scp -r <user>@<server>:/var/backups/ .
+# restore: age -d -i ~/.config/age/backup.key f.age | zstd -d | btrfs receive <dir>
 set -eu
 btrbk_conf=$1
 recipient=$2
 out=/var/backups
 work=/var/lib/backup-work
-keep=3 # encrypted files per subvolume
+keep=3 # files /subvolume
 
 umask 077
 mkdir -p /home/.snapshots /srv/.snapshots "$out" "$work"
 chmod 755 "$out"
 
-# purpur writes the world whenever it wants: save-off + save-all flush first ∴ the snapshot is what a
-# clean stop leaves. save-on right after the snapshot, before the slow part (send, zstd, age). purpur
-# not running = nothing writes. "Saved the game" only comes from the server thread, chat cant fake it.
-# plugins (backpacks, graves, accounts) still write while it runs ∴ those are as safe as a power cut
+# save-off + save-all flush before snapshot ∴ world is like after clean stop. "Saved the game" cant be faked in chat
+# ⚠ plugins still write ∴ backpacks, graves + accounts are only as safe as power cut
 mc=/etc/minecraft/mc
 log=/srv/minecraft/purpur-server/logs/latest.log
-# set before save-off: one that reached purpur but still failed gets its save-on too
+# before save-off ∴ gets save-on even when save-off half failed
 saving_off=1
 save_on() {
 	[ -z "$saving_off" ] || /bin/sh "$mc" cmd purpur save-on ||
@@ -67,7 +62,7 @@ for entry in home:/home/.snapshots world:/srv/.snapshots; do
 	zstd -q -f -o "$work/$name.zst" "$work/$name.stream"
 	age -R "$recipient" -o "$file.new" "$work/$name.zst"
 	rm -f "$work/$name.stream" "$work/$name.zst"
-	# only encrypted data is readable by others, so the main pc can fetch it as the server user
+	# encrypted ∴ may be readable, main pc fetches as server user
 	chmod 644 "$file.new"
 	mv "$file.new" "$file"
 
@@ -76,8 +71,8 @@ for entry in home:/home/.snapshots world:/srv/.snapshots; do
 	done
 done
 
-# keys + data of the system, not on those subvolumes. without them a new machine gets new
-# yggdrasil, i2p, lokinet, onion + ssh addresses. restore: age -d ... | zstd -d | tar -x -C /
+# not on those subvolumes: keys, w/o them new machine gets new yggdrasil, i2p, lokinet, onion + ssh addresses
+# restore: age -d ... | zstd -d | tar -x -C /
 set --
 for path in etc/yggdrasil-private.conf etc/ssh var/lib/i2pd var/lib/gmid var/lib/smolnet-tls \
 	var/lib/lokinet var/lib/tildefriends var/lib/nostr var/lib/arti/state var/lib/nncp \
@@ -85,7 +80,7 @@ for path in etc/yggdrasil-private.conf etc/ssh var/lib/i2pd var/lib/gmid var/lib
 	[ ! -e "/$path" ] || set -- "$@" "$path"
 done
 file="$out/system-$date.tar.zst.age"
-# 1 = a file changed while reading (running daemons), 2 = real error
+# 1 = file changed while reading, 2 = real error
 tar -C / -cf "$work/system.tar" "$@" || [ "$?" -eq 1 ]
 zstd -q -f -o "$work/system.zst" "$work/system.tar"
 age -R "$recipient" -o "$file.new" "$work/system.zst"
