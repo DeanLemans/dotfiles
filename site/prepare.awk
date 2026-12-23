@@ -37,7 +37,7 @@ function resolve_address(target,    path, n, parts, i, count, stack, out) {
 	return slug(out)
 }
 
-function record_image(target,    key) {
+function record_file(target,    key) {
 	key = resolve_address(target)
 	print key >> assets
 	return key
@@ -50,8 +50,8 @@ function convert_image_sources(line,    out, start, length_, value) {
 		length_ = RLENGTH
 		value = substr(line, start + 5, length_ - 6)
 		out = out substr(line, 1, start - 1)
-		if (!is_url(value) && is_image(value))
-			out = out "src=\"" record_image(value) "\""
+		if (!is_url(value) && (is_image(value) || is_media(value)))
+			out = out "src=\"" record_file(value) "\""
 		else
 			out = out substr(line, start, length_)
 		line = substr(line, start + length_)
@@ -136,6 +136,19 @@ function sized_image(text, url, title,    size) {
 	return "![" text "](" url size title ")"
 }
 
+function without_fragment(target) { sub(/#.*/, "", target); return target }
+# player or pdf on page, link for browsers that cant + for gemtext
+function media(text, url,    link) {
+	if (text == "") text = last_part(url)
+	record_link_text(url, text)
+	if (ext == "gmi") return "[" text "](" url ")"
+	link = "<a href=\"" url "\">" esc(text) "</a>"
+	if (url ~ /\.pdf$/) return "<object class=\"pdf\" type=\"application/pdf\" data=\"" url "\">" link "</object> " link
+	if (url ~ /\.(mp3|ogg|flac)$/) return "<audio controls preload=\"none\" src=\"" url "\" aria-label=\"" esc(text) "\"></audio>"
+	return "<video controls preload=\"metadata\" src=\"" url "\" aria-label=\"" esc(text) "\"></video>"
+}
+function last_part(path) { sub(/^.*\//, "", path); return path }
+
 function convert_link(link,    image, text, target, url, key) {
 	image = (substr(link, 1, 1) == "!")
 	if (image) link = substr(link, 2)
@@ -151,7 +164,8 @@ function convert_link(link,    image, text, target, url, key) {
 		return link
 	}
 	if (image && is_image(target))
-		return sized_image(text, record_image(target))
+		return sized_image(text, record_file(target))
+	if (image && is_media(without_fragment(target))) return media(text, record_file(target))
 	if (target ~ /^#/) return text
 	if (target ~ /\.(md|base|canvas)(#.*)?$/) {
 		key = resolve_address(target)
@@ -185,11 +199,12 @@ function report_lost_embed(embed,    name, key) {
 	sub(/[|#].*/, "", name)
 	key = find_page_by_name(name, vault_files)
 	if (key == "") report_lost("no such file", embed)
-	else if (is_image(key)) report_lost("image needs ![text](path)", embed)
+	else if (is_image(key) || is_media(key)) report_lost("needs ![text](path)", embed)
 	else if (key in pages) report_lost("embed needs its own line", embed)
 }
 
-function convert_wikilinks(line,    out, inner, bar, start, name, key) {
+# > markdown link, convert_links does the rest
+function convert_wikilinks(line,    out, inner, bar, start, name, key, heading) {
 	out = ""
 	while (match(line, /!?\[\[[^]]*\]\]/)) {
 		start = RSTART
@@ -203,9 +218,14 @@ function convert_wikilinks(line,    out, inner, bar, start, name, key) {
 		inner = substr(inner, 3, length(inner) - 4)
 		bar = index(inner, "|")
 		name = bar ? substr(inner, 1, bar - 1) : inner
+		# \| in tables
+		sub(/\\$/, "", name)
+		heading = index(name, "#") ? substr(name, index(name, "#")) : ""
+		gsub(/[<>]/, "", heading)
 		sub(/#.*/, "", name)
-		if (links != "" && (key = find_page_by_name(name, pages)) != "") print from "\t" key >> links
-		out = out (bar ? substr(inner, bar + 1) : inner)
+		inner = bar ? substr(inner, bar + 1) : inner
+		key = find_page_by_name(name, pages)
+		out = out (key == "" ? inner : "[" inner "](<" key (is_document(key) ? "" : ".md") heading ">)")
 	}
 	return out line
 }
@@ -260,6 +280,9 @@ BEGIN {
 
 NR == 1 && $0 == "---" && !card { in_frontmatter = 1; next }
 in_frontmatter { if ($0 == "---") in_frontmatter = 0; next }
+
+# gemtext cant say language ∴ [!nl] is normal text there
+in_language { in_language = sub(/^> ?/, "") }
 
 in_comment {
 	at = index($0, "%%")
@@ -357,9 +380,18 @@ ext == "gmi" && $0 ~ /^[ \t]*<\/?[A-Za-z!]/ { next }
 		type = head
 		sub(/^> *\[!/, "", type)
 		sub(/\].*/, "", type)
+		type = tolower(type)
+		if (is_language(type)) {
+			if (ext == "html") print "> " callout_mark("none", type, title) "\n>"
+			else {
+				in_language = 1
+				if (title != "") print title "\n"
+			}
+			next
+		}
 		if (title == "") title = toupper(substr(type, 1, 1)) substr(type, 2)
 		fold = (head ~ /-$/) ? "shut" : (head ~ /\+$/) ? "open" : "none"
-		print "> " (ext == "html" ? callout_mark(fold, tolower(type), title) : "**" title "**")
+		print "> " (ext == "html" ? callout_mark(fold, type, title) : "**" title "**")
 		print ">"
 		next
 	}

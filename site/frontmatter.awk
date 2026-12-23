@@ -31,7 +31,10 @@ function finish(    path, name, part, record, key, many) {
 	record["title"] = value("title") == "" ? name : value("title")
 	record["path"] = path
 	record["tags"] = items("tags")
-	gsub(/[^A-Za-z-]/, "", record["lang"])
+	record["lang"] = joined("lang")
+	gsub(/ /, "", record["lang"])
+	if (record["lang"] != "" && record["lang"] !~ /^[a-z][a-z](-[A-Z][A-Z])?(,[a-z][a-z](-[A-Z][A-Z])?)*$/)
+		stop_build("lang of " path " has to look like nl or [nl, en]: " record["lang"])
 	record["file"] = file
 	record["unlisted"] = (flag("unlisted") || ("/" slug(path)) ~ /\/static_files\//)
 	record["author"] = joined("author")
@@ -59,6 +62,8 @@ in_list != "" && /^[ \t]*- / {
 	rest = $0
 	sub(/^[ \t]*- */, "", rest)
 	gsub(/[]["']/, "", rest)
+	# , splits list ∴ low quote that looks like it
+	gsub(/,/, "‚", rest)
 	list[in_list] = list[in_list] rest ","
 	next
 }
@@ -72,4 +77,4 @@ in_list != "" && /^[ \t]*- / {
 		in_list = key
 	}
 }
-END { finish() }
+END { if (!failed) finish() }

@@ -1,4 +1,4 @@
-# pages as tree of folders: -v show=<explorer|folder|breadcrumbs> -v current=<page> [-v ext=html|gmi] pages.tsv
+# pages as tree of folders: -v show=<explorer|folder|breadcrumbs> -v current=<page> [-v ext=html|gmi] [-v author=<name>] pages.tsv
 # folder = page list of index page. folder is named after its index page
 
 # pads numbers ∴ "2 a" < "10 a" like quartz
@@ -87,7 +87,8 @@ function folder(    count, order, i, node, page, text) {
 	count = sorted(current, order)
 	if (!count) return
 	if (ext == "html") {
-		print "<nav class=\"folder\" aria-labelledby=\"folder-title\">"
+		print "<nav class=\"folder h-feed\" aria-labelledby=\"folder-title\">"
+		print "<data class=\"p-name\" value=\"" esc(display(current)) "\"></data><data class=\"p-author\" value=\"" esc(author) "\"></data>"
 		print "<h2 id=\"folder-title\">In this folder</h2>"
 		print "<ul>"
 	} else print "\n## In this folder\n"
@@ -95,7 +96,7 @@ function folder(    count, order, i, node, page, text) {
 		node = order[i]
 		page = (node in isdir) ? indexpage[node] : pageof[node]
 		text = display(node) ((node in isdir) ? "/" : "")
-		if (ext == "html") printf "%s", note_item(page, text, modified[node], about[node])
+		if (ext == "html") printf "%s", note_item(page, text, modified[node], about[node], published[node])
 		else print (page != "" ? "=> /" page ".gmi " : "* ") text
 	}
 	if (ext == "html") print "</ul>\n</nav>"
@@ -156,6 +157,8 @@ show == "explorer" && $page_column["source"] != "" {
 		name[node] = title
 		modified[node] = $page_column["modified"]
 		about[node] = $page_column["description"]
+		# saved ones arent posts of mine ∴ not in h-feed
+		if ($page_column["source"] == "") published[node] = $page_column["created"]
 		addchild(parent, node)
 	}
 }

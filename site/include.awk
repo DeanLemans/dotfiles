@@ -23,6 +23,8 @@ template {
 	line = replace($0, "@lang@", ENVIRON["PAGE_LANG"])
 	line = replace(line, "@title@", ENVIRON["PAGE_TITLE"])
 	line = replace(line, "@url@", ENVIRON["PAGE_URL"])
+	line = replace(line, "@base@", ENVIRON["BASE_URL"])
+	line = replace(line, "@share@", ENVIRON["SHARE_IMAGE"])
 	line = replace(line, "@count@", ENVIRON["NOTE_COUNT"])
 	line = replace(line, "@version@", ENVIRON["VERSION"])
 	print replace(line, "@sitename@", ENVIRON["SITE_NAME"])

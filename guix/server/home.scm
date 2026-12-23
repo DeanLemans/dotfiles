@@ -25,7 +25,9 @@
            "kitty:terminfo" "ncurses"
            ;; fish login loads /etc/profile + ~/.profile w/ it
            "fish-foreign-env"
-           "fastfetch" "gnunet" "lowdown" "graphviz" "vips" "kubo"))))
+           "fastfetch" "gnunet" "lowdown" "graphviz" "vips"
+           ;; text on share images of site
+           "font-dejavu" "kubo"))))
 
 ;; from same tarball as nnn ∴ versions match
 (define (nnn-source-dir name path)

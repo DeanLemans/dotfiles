@@ -1,9 +1,6 @@
-# pages.tsv > rss of my newest notes. made folder pages have no date ∴ not in it
+# pages.tsv > rss of my newest notes
 include "lib";
-[$pages | page_records[]
-	| select(.source == "" and .created != "")
-	| {url: "\($base)/\(.page).html", title, created, description}]
-| sort_by(.created) | reverse | .[:$items]
+newest_notes($pages; $base; $items)
 | "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">
 <channel>
@@ -17,6 +14,7 @@ include "lib";
 <guid>\(.url)</guid>
 <pubDate>\(.created | strptime("%Y-%m-%d") | mktime | strftime("%a, %d %b %Y 00:00:00 +0000"))</pubDate>",
 	(select(.description != "") | "<description>\(.description | @html)</description>"),
+	(.tags[] | "<category>\(@html)</category>"),
 	"</item>"),
 "</channel>
 </rss>"

@@ -12,10 +12,16 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 sitename="Dean's amazing site"
 author="Dean Lemans"
+# who i am for other programs: h-card on front page, json-ld, json feed
+bio="passionate about computers, plants, and open source"
+photo=/static_files/deanpfp.jpg.webp
+profiles="https://github.com/DeanLemans https://codeberg.org/DeanLemans"
 # feeds need 1 full address, site has many. onion ∵ tor is all visitor needs
 onion=$(sed -n 's/^onionAddress *= *"\([^"]*\)".*/\1/p' "$here/../home/.chezmoidata.toml")
 base_url=http://$onion
 rss_items=25
+# on front page
+latest_notes=5
 # pages made at same time
 jobs=4
 max_image_width=1600
@@ -49,6 +55,7 @@ stage=$(mktemp -d "$out/.build.XXXXXX")
 work=$(mktemp -d)
 trap 'rm -rf "$stage" "$work"' EXIT
 mkdir "$stage/http" "$stage/gemini" "$stage/gopher"
+mkdir -p "$image_cache"
 # files of page being made, $job/parts fill @marks@ of theme/page.html. each parallel job has own
 job=$work
 # columns: see lib.awk. all = every page, pages = listed ones
@@ -77,7 +84,7 @@ read_page_record() {
 }
 
 tree() { # explorer|folder|breadcrumbs page [html|gmi]
-	run_awk tree -v show="$1" -v current="$2" -v ext="${3:-html}" "$pages"
+	run_awk tree -v show="$1" -v current="$2" -v ext="${3:-html}" -v author="$author" "$pages"
 }
 
 prepare() { # html|gmi file title [awk arguments]
@@ -139,7 +146,7 @@ render_note() ( # html|gmi /page stack
 render_embed() ( # html|gmi /page-of-the-embed /page stack unique
 	ext=$1 key=$2 page=$3 stack=$4
 	case $key in
-		*.base) run_awk bases -v ext="$ext" -v this="$page" "$(page_field "$key" file)" "$work/notes" "$work/links" "$work/properties" ;;
+		*.base) run_awk bases -v ext="$ext" -v this="$page" -v vault="$work/vault" -v assets="$job/assets" "$(page_field "$key" file)" "$work/notes" "$work/links" "$work/properties" ;;
 		*.canvas) render_canvas "$ext" "$key" "$5" ;;
 		*)
 			case "$ext $stack " in
@@ -171,11 +178,13 @@ render_canvas() ( # html|gmi /canvas unique
 	jq -r -L "$here" 'include "lib"; .nodes[]? | select(.type == "file") | .file | select(is_image) | "/" + slug' "$file" >> "$job/assets"
 	jq -r -L "$here" --arg ext "$ext" --arg id "arrow-$3" --rawfile published "$all" --rawfile pages "$pages" \
 		--slurpfile texts "$dir/texts" -f "$here/canvas.jq" "$file"
+	[ "$ext" = gmi ] || printf '<script src="/canvas.js?v=%s" defer></script>\n' "$version"
 )
 
 # html > html, over whole page. order matters
 page_html() {
 	run_awk callouts |
+		run_awk diagrams -v page="$page" |
 		run_awk mermaid -v dir="$job" -v page="$page" |
 		run_awk code |
 		run_awk footnotes |
@@ -211,25 +220,54 @@ property() { [ -z "$2" ] || printf '<div><dt>%s</dt><dd>%s</dd></div>\n' "$1" "$
 
 # source = someone else wrote it
 byline() {
+	[ "$page" != index ] || {
+		profile_html
+		return
+	}
 	case $source in
 		'') printf 'By <a class="p-author h-card" href="/index.html">%s</a>' "$author" ;;
-		http://* | https://*) printf 'From <cite><a class="u-repost-of" href="%s">%s</a></cite>' "$(esc "$source")" "$(esc "$(source_name)")" ;;
-		*) printf 'From <cite>%s</cite>' "$(esc "$source")" ;;
+		*)
+			printf 'From <cite class="u-repost-of h-cite"><data class="p-name" value="%s"></data>' "$(esc "$title")"
+			[ -z "$note_author" ] || printf '<data class="p-author" value="%s"></data>' "$(esc "$note_author")"
+			case $source in
+				http://* | https://*) printf '<a class="u-url p-publication" href="%s">%s</a></cite>' "$(esc "$source")" "$(esc "$(source_name)")" ;;
+				*) printf '<span class="p-publication">%s</span></cite>' "$(esc "$source")" ;;
+			esac
+			;;
 	esac
 }
 
-json_ld() {
-	printf '<script type="application/ld+json">\n'
-	jq -nc --arg title "$title" --arg created "$created" --arg modified "$modified" \
-		--arg description "$description" --arg lang "$lang" --arg url "$base_url/$page.html" --arg home "$base_url/index.html" \
-		--arg source "$source" --arg author "$author" '
-		{"@context": "https://schema.org", "@type": "Article", headline: $title, url: $url,
-		 datePublished: $created, dateModified: $modified, description: $description, inLanguage: $lang,
-		 isBasedOn: $source,
-		 author: (if $source == "" then {"@type": "Person", name: $author, url: $home} else "" end)}
-		| with_entries(select(.value != ""))' |
-		sed 's/</\\u003c/g'
-	printf '</script>\n'
+# only for other programs ∴ hidden, too much under title of front page
+profile_html() {
+	printf '<span class="p-author h-card">By <a class="p-name u-url u-uid" rel="me" href="/index.html">%s</a>, <span class="p-note">%s</span><data class="u-photo" value="%s"></data>' "$author" "$bio" "$photo"
+	for profile in $profiles; do
+		printf ' · <a class="u-url" rel="me" href="%s">%s</a>' "$profile" "${profile#https://}"
+	done
+	printf ' · <a class="u-key" href="/key.asc">PGP key</a></span>'
+}
+
+# picture other sites show w/ link: title on my trees. same cache as other images
+share_image() {
+	size=60
+	[ "${#title}" -le 60 ] || size=44
+	text="<span foreground=\"#dcdcdc\">$(esc "$title")</span>
+<span foreground=\"#0e9ec1\" size=\"50%\">$(esc "$sitename")</span>"
+	card=$image_cache/share-$(printf '%s %s' "$size" "$text" | cat - "$here/theme/share.png" | cksum | tr ' ' -).jpg
+	if [ ! -e "$card" ]; then
+		vips text "$job/title.png" "$text" --font "sans bold $size" --width 1040 --rgba
+		# x * .3 + 23: darker ∴ text stands out
+		vips linear "$here/theme/share.png" "$job/dark.png" .3 23
+		vips composite2 "$job/dark.png" "$job/title.png" "$job/card.jpg[Q=80,keep=none]" over --x 80 --y 90
+		mv "$job/card.jpg" "$card"
+	fi
+	share=/share/$page.jpg
+	mkdir -p "$stage/http${share%/*}"
+	cp "$card" "$stage/http$share"
+}
+
+head_html() {
+	jq -nr -L "$here" --rawfile all "$all" --arg page "$page" --arg lang "$lang" --arg base "$base_url" --arg sitename "$sitename" \
+		--arg author "$author" --arg bio "$bio" --arg photo "$photo" --arg profiles "$profiles" -f "$here/head.html.jq"
 }
 
 # data-graph: page, empty = everything
@@ -253,32 +291,35 @@ note_page() {
 	# not inside text below ∵ there a failure doesnt stop build
 	breadcrumbs=$(tree breadcrumbs "$page")
 	folder=$(tree folder "$page")
+	latest=
+	[ "$page" != index ] || latest=$(run_awk latest -v ext=html -v amount="$latest_notes" "$work/notes")
+	share_image
 	cat > "$job/page.html" << HTML
 <article class="h-entry">
 $breadcrumbs
 <header>
 <h1 class="p-name"><a class="u-url" href="/$page.html">$(esc "$title")</a></h1>
 <div class="meta">
-<p>$(byline)</p>
+<p$([ "$page" != index ] || echo " hidden")>$(byline)</p>
 $(properties_html)
 </div>
 $tasks
 </header>
-$([ -z "$description" ] || echo "<p class=\"p-summary\">$(esc "$description")</p>")
+$([ -z "$description" ] || [ "$page" = index ] || echo "<p class=\"p-summary\">$(esc "$description")</p>")
 $([ -z "$toc" ] || printf '<nav class="toc-top" aria-label="Table of contents"><details><summary>Table of contents</summary>\n%s\n</details></nav>\n' "$toc")
 <div class="e-content">
 $(cat "$job/body.html")
 </div>
 </article>
 $folder
+$latest
 $([ "$page" != graph ] || graph_html "")
 $([ "$page" != graph ] || echo '<p class="graph-keys">click graph first, then: <kbd>+</kbd> <kbd>-</kbd> zoom, <kbd>0</kbd> shows everything, arrow keys move</p>')
 $([ -z "$linked" ] || printf '<nav class="%s" aria-labelledby="linked-title">\n<h2 id="linked-title">%s</h2>\n%s\n</nav>\n' "$linked_class" "$linked_title" "$linked")
 $([ -z "$toc" ] || printf '<nav class="toc-side side" aria-label="Table of contents">\n<h2>Table of contents</h2>\n%s\n</nav>\n' "$toc")
 HTML
 	[ "$page" = graph ] || [ -z "$linked" ] || graph_html "$page" > "$parts/graph.html"
-	[ -z "$description" ] || printf '<meta name="description" content="%s">\n' "$(esc "$description")" > "$parts/description.html"
-	json_ld > "$parts/jsonld.html"
+	head_html > "$parts/head.html"
 	# not mine ∴ cant license it + search engines should send people to original
 	if [ -n "$source" ]; then
 		grep -v 'rel="license"' "$here/theme/footer.html" > "$parts/footer.html"
@@ -292,6 +333,7 @@ HTML
 		esac
 		render_note gmi "/$page" "/$page"
 		tree folder "$page" gmi
+		[ "$page" != index ] || run_awk latest -v ext=gmi -v amount="$latest_notes" "$work/notes"
 	} > "$job/page.gmi"
 }
 
@@ -331,15 +373,16 @@ new_page() {
 	rm -rf "$parts" "$job/page.gmi"
 	mkdir "$parts"
 	# parts not every page has
-	for part in description robots jsonld graph; do : > "$parts/$part.html"; done
+	for part in head robots graph; do : > "$parts/$part.html"; done
 	cp "$here/theme/footer.html" "$parts/footer.html"
+	share=/share.png
 }
 
 publish() {
 	mv "$job/page.html" "$parts/main.html"
 	tree explorer "$page" > "$parts/explorer.html"
 	sed "s|href=\"/$page.html\"|& aria-current=\"page\"|" "$here/theme/menu.html" > "$parts/menu.html"
-	PAGE_LANG=$lang PAGE_TITLE=$(esc "$title") SITE_NAME=$sitename NOTE_COUNT=$note_count VERSION=$version PAGE_URL=$base_url/$page.html \
+	PAGE_LANG=${lang%%,*} PAGE_TITLE=$(esc "$title") SITE_NAME=$sitename NOTE_COUNT=$note_count VERSION=$version PAGE_URL=$base_url/$page.html BASE_URL=$base_url SHARE_IMAGE=$share \
 		run_awk include -v dir="$parts" -v template=1 "$here/theme/page.html" > "$stage/http/$page.html"
 	[ -e "$job/page.gmi" ] || return 0
 	{
@@ -422,7 +465,7 @@ make_pages() {
 }
 in_parallel make_pages
 mkdir "$stage/http/id"
-run_awk permalinks -v dir="$stage/http/id" -v base="$base_url" "$all"
+run_awk redirects -v dir="$stage/http" -v base="$base_url" "$all" "$work/properties"
 
 # quark sends it for every missing page (quark-404.patch). 404.md in vault replaces it
 if [ -z "$(page_field 404 page)" ]; then
@@ -435,10 +478,11 @@ fi
 
 ### 4. everything that is not a page
 
-for file in index.xml sitemap.xml graph.json; do
+for file in index.xml feed.json sitemap.xml graph.json; do
 	# C ∵ rss wants english day + month names
 	LC_ALL=C jq -nr -L "$here" --rawfile pages "$pages" --rawfile edges "$work/edges" --arg base "$base_url" \
-		--arg sitename "$sitename" --argjson items "$rss_items" -f "$here/$file.jq" > "$stage/http/$file"
+		--arg sitename "$sitename" --argjson items "$rss_items" \
+		--arg author "$author" --arg photo "$photo" -f "$here/$file.jq" > "$stage/http/$file"
 done
 cat "$work"/job.*/texts > "$work/texts"
 jq -n -L "$here" --rawfile pages "$pages" --rawfile texts "$work/texts" -f "$here/search.json.jq" > "$stage/http/search.json"
@@ -451,10 +495,12 @@ printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$base_url" > "$stag
 } > "$stage/http/site.css"
 # w/o comments + indentation
 slim() { sed 's|/\*.*\*/||; /\/\*/,/\*\//d; s/^[[:space:]]*//; /^\/\//d; /^$/d'; }
-for file in copy.js graph.js random.js search.js settings.js; do
+for file in canvas.js copy.js graph.js random.js search.js settings.js; do
 	slim < "$here/theme/$file" > "$stage/http/$file"
 done
-cp "$here/theme/icon.png" "$here/theme/circuit-tree.svg" "$stage/http/"
+cp "$here/theme/icon.png" "$here/theme/circuit-tree.svg" "$here/theme/share.png" "$stage/http/"
+# same key signs commits
+cp "$here/../guix/server/signing-key.asc" "$stage/http/key.asc"
 cp "$force_graph" "$stage/http/force-graph.js"
 
 # hard linked ∵ each server is chrooted in own tree
@@ -462,13 +508,12 @@ vault_files | run_awk addresses -v root="$content/" > "$work/files"
 sort -u "$work"/job.*/assets |
 	wak -F"$tab" '
 		FILENAME == ARGV[1] { if ($1 in source) twice[$1] = 1; source[$1] = $2; next }
-		$0 in twice { print "two images w/ the same address " $0 > "/dev/stderr"; failed = 1; next }
+		$0 in twice { print "two files w/ the same address " $0 > "/dev/stderr"; failed = 1; next }
 		$0 in source { print $0 "\t" source[$0]; next }
-		{ print "missing image " $0 > "/dev/stderr"; failed = 1 }
+		{ print "missing file " $0 > "/dev/stderr"; failed = 1 }
 		END { exit failed }' "$work/files" - > "$work/images"
 cut -f 1 "$work/images" | make_dirs
 wak -v jobs="$jobs" -v work="$work" '{ print > (work "/job." NR % jobs "/images") }' "$work/images"
-mkdir -p "$image_cache"
 # browsers get webp, gemini + gopher original ∵ not every client knows webp
 copy_images() {
 	touch "$job/images"
@@ -476,8 +521,10 @@ copy_images() {
 		cp "$file" "$stage/gemini$key"
 		ln -f "$stage/gemini$key" "$stage/gopher$key"
 		case $key in
-			*.svg | *.gif)
-				cp "$file" "$stage/http$key"
+			*.png | *.jpg | *.jpeg | *.webp | *.avif) ;;
+			# as it is, video + pdf too
+			*)
+				ln -f "$stage/gemini$key" "$stage/http$key"
 				continue
 				;;
 		esac
@@ -493,6 +540,8 @@ copy_images() {
 # each job makes 1 image at a time
 export VIPS_CONCURRENCY=1
 in_parallel copy_images
+# not a normal link ∴ lychee doesnt check it
+[ -e "$stage/http$photo" ] || fail "no note uses $photo, my photo in build.sh"
 find "$stage/http" -name '*.webp' -exec vipsheader {} + > "$work/sizes"
 find "$stage/http" -name '*.html' -exec wak -f "$here/lib.awk" -f "$here/images.awk" -v root="$stage/http" "$work/sizes" {} +
 

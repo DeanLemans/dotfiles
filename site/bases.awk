@@ -1,4 +1,5 @@
-# obsidian base > html tables/gemtext links: -v ext=html|gmi -v this=</page that shows it> file.base pages.tsv links properties
+# obsidian base > html/gemtext links: -v ext=html|gmi -v this=</page that shows it> [-v vault=<addresses of all files> -v assets=<images>] file.base pages.tsv links properties
+# views: table, list, cards, gallery (only image + name), board (= kanban)
 # filters + formulas = same language, read like mermaid.awk: https://help.obsidian.md/bases/syntax
 # what it doesnt know stops build ∴ table never shows wrong rows
 
@@ -347,6 +348,88 @@ function read_arguments(arg, end,    n) {
 	return n
 }
 
+### views other than table
+# image property: "[[pic.png]]", path, url or #color. returns address
+function image_address(name,    file, best) {
+	gsub(/^!?\[\[|\]\]$/, "", name)
+	sub(/\|.*/, "", name)
+	if (name ~ /^https?:/) return name
+	if (!vault_read) {
+		vault_read = 1
+		require_file(vault)
+		while ((getline file < vault) > 0) if (is_image(file)) images[file] = 1
+	}
+	name = "/" slug(name)
+	gsub(/\/\.?\//, "/", name)
+	# shortest path wins, like find_page_by_name
+	for (file in images)
+		if (substr("/" file, length("/" file) - length(name) + 1) == name && (best == "" || length(file) < length(best) || (length(file) == length(best) && file < best))) best = file
+	if (best == "") fail("no image " name)
+	if (assets != "") print best >> assets
+	return best
+}
+function heading_of(name) {
+	if (name in shown) return shown[name]
+	sub(/^(formula|note)\./, "", name)
+	return name
+}
+# first column = its name, rest under it when not empty
+function card(page, v,    out, c, value, cover) {
+	if (option[v, "image"] != "" && (value = text(cell(page, option[v, "image"]))) != "") {
+		cover = "aspect-ratio:1/" (option[v, "imageAspectRatio"] == "" ? 1 : option[v, "imageAspectRatio"]) ";object-fit:" (option[v, "imageFit"] == "contain" ? "contain" : "cover")
+		if (value ~ /^#[0-9A-Fa-f]+$/) out = "<div class=\"cover\" style=\"" cover ";background:" value "\"></div>"
+		else out = "<a href=\"/" page ".html\"><img class=\"cover\" loading=\"lazy\" src=\"" esc(image_address(value)) "\" alt=\"" esc(field[page, "title"]) "\" style=\"" cover "\"></a>"
+	}
+	value = cell(page, columns[v, 1])
+	out = out "<p>" (value ~ /^k/ ? html(value) : html(link(page, text(value)))) "</p>"
+	if (view_type[v] != "gallery")
+		for (c = 2; c <= ncolumns[v]; c++) {
+			value = html(cell(page, columns[v, c]))
+			if (value != "") out = out "<p><small>" esc(heading_of(columns[v, c])) "</small> " value "</p>"
+		}
+	return "<li>" out "</li>"
+}
+function show_cards(v, found,    i) {
+	print "<ul class=\"cards\"" (option[v, "cardSize"] == "" ? "" : " style=\"--size:" option[v, "cardSize"] "px\"") ">"
+	for (i = 1; i <= found; i++) print card(order[i], v)
+	print "</ul>"
+}
+function show_list(v, found,    i, c, value, rest, tag) {
+	tag = option[v, "markers"] == "number" ? "ol" : "ul"
+	print "<" tag (option[v, "markers"] == "none" ? " class=\"no-markers\"" : "") ">"
+	for (i = 1; i <= found; i++) {
+		rest = ""
+		for (c = 2; c <= ncolumns[v]; c++) {
+			value = html(cell(order[i], columns[v, c]))
+			if (value == "") continue
+			rest = rest (option[v, "indentProperties"] == "true" ? "<li>" value "</li>" : (option[v, "separator"] == "" ? ", " : esc(option[v, "separator"]) " ") value)
+		}
+		if (option[v, "indentProperties"] == "true" && rest != "") rest = "<ul>" rest "</ul>"
+		print "<li>" html(cell(order[i], columns[v, 1])) rest "</li>"
+	}
+	print "</" tag ">"
+}
+# 1 column /value of group property, notes w/o it last
+function show_board(v, found,    i, j, value, groups, name, size, members, tmp) {
+	if (option[v, "group"] == "") fail("board needs groupBy")
+	for (i = 1; i <= found; i++) {
+		value = text(cell(order[i], option[v, "group"]))
+		if (!(value in size)) name[++groups] = value
+		size[value]++
+		members[value] = members[value] card(order[i], v) "\n"
+	}
+	for (i = 2; i <= groups; i++)
+		for (j = i; j > 1 && (name[j - 1] == "" || (name[j] != "" && (option[v, "group_down"] ? less(typed(name[j - 1]), typed(name[j])) : less(typed(name[j]), typed(name[j - 1]))))); j--) {
+			tmp = name[j]
+			name[j] = name[j - 1]
+			name[j - 1] = tmp
+		}
+	print "<div class=\"board\" tabindex=\"0\" role=\"group\" aria-label=\"" esc(view_name[v]) "\">"
+	for (i = 1; i <= groups; i++)
+		print "<section>\n<h3>" (name[i] == "" ? "None" : esc(name[i])) " <small>" size[name[i]] "</small></h3>\n<ul class=\"cards\">\n" members[name[i]] "</ul>\n</section>"
+	print "</div>"
+}
+
 ### base file
 # and/or/not lists > 1 expression per view, view 0 = whole base
 function add_filter(view, indent, line) {
@@ -411,9 +494,10 @@ FILENAME == ARGV[1] {
 		else if (line ~ /^displayName: /) shown[name] = setting(line)
 		else fail("unknown property setting " line)
 	} else if (indent == 2 && line ~ /^- type: /) {
-		if (line != "- type: table") fail("only table views, not " line)
 		close_groups(views, -1)
-		views++
+		view_type[++views] = setting(line)
+		if (view_type[views] == "kanban") view_type[views] = "board"
+		if (view_type[views] !~ /^(table|list|cards|gallery|board)$/) fail("unknown view " line)
 		section = ""
 	} else if (indent == 4 && line !~ /^- /) {
 		close_groups(views, -1)
@@ -422,13 +506,18 @@ FILENAME == ARGV[1] {
 		if (section == "name") view_name[views] = setting(line)
 		else if (section == "limit") limit[views] = setting(line) + 0
 		else if (section == "filters" && setting(line) != "") add_filter(views, 4, setting(line))
-		else if (section !~ /^(filters|order|sort|columnSize|rowHeight)$/) fail("unknown view setting " line)
+		else if (section ~ /^(image|imageFit|imageAspectRatio|cardSize|markers|separator|indentProperties)$/ && view_type[views] != "table") option[views, section] = setting(line)
+		else if (section == "boardProperty") option[views, "group"] = setting(line)
+		else if (section == "groupBy" && view_type[views] != "board") fail("only boards can group")
+		else if (section !~ /^(filters|order|sort|groupBy|columnSize|rowHeight)$/) fail("unknown view setting " line)
 	} else if (section == "filters") add_filter(views, indent, line)
 	else if (section == "order" && line ~ /^- /) columns[views, ++ncolumns[views]] = unquote(substr(line, 3))
 	else if (section == "sort" && line ~ /^- property: /) {
 		if (sort_by[views] != "") fail("only one sort property")
 		sort_by[views] = setting(line)
 	} else if (section == "sort" && line ~ /^direction: /) descending[views] = (line == "direction: DESC")
+	else if (section == "groupBy" && line ~ /^property: /) option[views, "group"] = setting(line)
+	else if (section == "groupBy" && line ~ /^direction: /) option[views, "group_down"] = (line == "direction: DESC")
 	else if (section != "columnSize") fail("unknown line " line)
 	next
 }
@@ -482,14 +571,20 @@ END {
 			print ""
 			continue
 		}
+		if (view_type[v] != "table") {
+			print "<div class=\"view\">"
+			print "<p class=\"view-name\">" esc(view_name[v]) "</p>"
+			if (view_type[v] == "list") show_list(v, found)
+			else if (view_type[v] == "board") show_board(v, found)
+			else show_cards(v, found)
+			print "</div>"
+			continue
+		}
 		print "<div class=\"scroll\"><table>"
 		print "<caption>" esc(view_name[v]) "</caption>"
 		printf "<thead><tr>"
 		for (c = 1; c <= ncolumns[v]; c++) {
-			name = columns[v, c]
-			heading = (name in shown) ? shown[name] : name
-			sub(/^(formula|note)\./, "", heading)
-			printf "<th scope=\"col\">%s</th>", esc(heading)
+			printf "<th scope=\"col\">%s</th>", esc(heading_of(columns[v, c]))
 		}
 		print "</tr></thead>"
 		print "<tbody>"

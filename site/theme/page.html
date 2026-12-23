@@ -6,15 +6,23 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@title@ | @sitename@</title>
-@description@
+@head@
 @robots@
+<meta property="og:title" content="@title@">
+<meta property="og:url" content="@url@">
+<meta property="og:site_name" content="@sitename@">
+<meta property="og:image" content="@base@@share@">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="@title@">
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/index.xml">
+<link rel="alternate" type="application/feed+json" title="JSON Feed" href="/feed.json">
+<link rel="blogroll" title="Cool Personal sites" href="/02-digital_garden/personal_sites.html">
 <link rel="canonical" href="@url@">
 <link rel="icon" type="image/png" href="/icon.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
-@jsonld@
 <link rel="stylesheet" href="/site.css?v=@version@">
 <script src="/settings.js?v=@version@"></script>
 <script src="/random.js?v=@version@" defer></script>
@@ -29,7 +37,7 @@
 <button type="button" class="setting" data-setting="motion" hidden></button>
 <button type="button" class="setting" data-setting="reading" title="only the note, without graph, lists and menu" hidden></button>
 <button type="button" class="setting" data-setting="dark" hidden></button>
-<button type="button" class="setting" data-setting="fulltext" title="search in text of notes, not only in titles. system = off on weak devices + slow internet" hidden></button>
+<button type="button" class="setting" data-setting="fulltext" title="on = search only in titles, off = also in text of notes. system = simple on weak devices + slow internet" hidden></button>
 </div>
 @menu@
 </header>

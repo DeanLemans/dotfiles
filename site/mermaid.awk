@@ -1,5 +1,5 @@
-# mermaid flowcharts in html > svg by graphviz: -v dir=<tmp dir> -v page=<for errors>
-# knows only what vault uses, rest stops build
+# mermaid flowcharts, state diagrams + mindmaps in html > svg by graphviz: -v dir=<tmp dir> -v page=<for errors>
+# pies + sequences: diagrams.awk before this. what it doesnt know stops build
 function fail(why) { stop_build("mermaid in " page ": " why) }
 
 # dot string, wraps long labels like mermaid
@@ -28,19 +28,24 @@ function dotted(s) {
 
 function skip() { sub(/^[ \t]+/, "", rest) }
 
+function add_node(id, text, looks) {
+	if (!(id in label)) {
+		order[++nodes] = id
+		label[id] = text
+		shape[id] = looks
+	}
+	# belongs to first subgraph that names it
+	if (current && !(id in inside_of)) inside_of[id] = current
+	return id
+}
+
 # reads 1 node off `rest`, returns id
 function node(    id, open) {
 	skip()
 	if (!match(rest, /^[A-Za-z0-9_]+/)) fail("cant read " rest)
 	id = substr(rest, 1, RLENGTH)
 	rest = substr(rest, RLENGTH + 1)
-	if (!(id in label)) {
-		order[++nodes] = id
-		label[id] = id
-		shape[id] = "box"
-	}
-	# belongs to first subgraph that names it
-	if (current && !(id in inside_of)) inside_of[id] = current
+	add_node(id, id, kind == "state" ? "rounded" : "box")
 	open = substr(rest, 1, 1)
 	if (open != "[" && open != "(" && open != "{") return id
 	if (substr(rest, 1, 2) == "((") open = "(("
@@ -89,6 +94,9 @@ function contents(k, dot,    i, id, attributes, names) {
 		if (inside_of[id] + 0 != k) continue
 		attributes = "label=" quoted(label[id])
 		if (shape[id] == "rounded") attributes = attributes ", style=rounded"
+		# dots where state diagram starts + ends
+		if (shape[id] == "dot" || shape[id] == "ring")
+			attributes = "label=\"\", shape=circle, style=filled, fillcolor=black, width=.2, fixedsize=true" (shape[id] == "ring" ? ", peripheries=2" : "")
 		if (shape[id] == "diamond" || shape[id] == "circle") attributes = attributes ", shape=" shape[id]
 		print "\"" id "\" [" attributes "]" > dot
 		names = names (names == "" ? "" : ", ") plain(label[id])
@@ -153,6 +161,81 @@ function statement(line,    from, to, arrow, text, f, t, a, b, i, j) {
 	}
 }
 
+# [*] = start or end, every state w/ states in it has own ones
+function state(name, is_end) {
+	name = trimmed(name)
+	if (name == "[*]") return add_node((is_end ? "end_" : "start_") current, is_end ? "end" : "start", is_end ? "ring" : "dot")
+	if (name !~ /^[^ \t:"]+$/) fail("cant read state " name)
+	return add_node(name, name, "rounded")
+}
+function trimmed(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function state_line(line,    at, text, id) {
+	if (line ~ /^direction +(LR|RL|TB|BT)$/) {
+		sub(/^direction +/, "", line)
+		# graphviz has 1 direction for all
+		if (!current) direction = line
+	} else if (line == "}") {
+		if (!current) fail("} w/o state")
+		current = above[current]
+	} else if (line ~ /^state +.*\{$/) {
+		sub(/^state +/, "", line)
+		sub(/[ \t]*\{$/, "", line)
+		text = line
+		if (match(line, /^".*" +as +/)) {
+			text = substr(line, 2, index(substr(line, 2), "\"") - 1)
+			line = substr(line, RLENGTH + 1)
+		}
+		subgraph_id[++subgraphs] = line
+		subgraph_title[subgraphs] = text
+		above[subgraphs] = current
+		current = subgraphs
+	} else if (match(line, /^state +".*" +as +/)) {
+		id = state(substr(line, RLENGTH + 1))
+		text = substr(line, index(line, "\"") + 1)
+		label[id] = substr(text, 1, index(text, "\"") - 1)
+	} else if (line ~ /^state +[^ ]+ +<<choice>>$/) {
+		sub(/^state +/, "", line)
+		sub(/ +<<.*/, "", line)
+		shape[state(line)] = "diamond"
+	} else if ((at = index(line, "-->"))) {
+		text = substr(line, at + 3)
+		tail[++edges] = state(substr(line, 1, at - 1))
+		at = index(text, ":")
+		note[edges] = at ? trimmed(substr(text, at + 1)) : ""
+		head[edges] = state(at ? substr(text, 1, at - 1) : text, 1)
+		line_[edges] = "-->"
+	} else if ((at = index(line, ":"))) {
+		id = state(substr(line, 1, at - 1))
+		label[id] = trimmed(substr(line, at + 1))
+	} else {
+		sub(/^state +/, "", line)
+		state(line)
+	}
+}
+
+# deeper indent = under line above it
+function mindmap_line(line, indent,    id, open) {
+	if (line ~ /^:::?/) return
+	while (depth && indents[depth] >= indent) depth--
+	if (!depth && nodes) fail("mindmap w/ 2 roots: " line)
+	id = add_node("m" (nodes + 1), line, "rounded")
+	if (match(line, /^[A-Za-z0-9_]*(\(\(|\[|\()/) && line ~ /[])]$/) {
+		rest = line
+		sub(/^[A-Za-z0-9_]*/, "", rest)
+		open = substr(rest, 1, 2) == "((" ? "((" : substr(rest, 1, 1)
+		label[id] = bracketed(open, open == "[" ? "]" : open == "(" ? ")" : "))")
+		shape[id] = open == "[" ? "box" : open == "(" ? "rounded" : "circle"
+	}
+	if (depth) {
+		tail[++edges] = mind[depth]
+		head[edges] = id
+		line_[edges] = "---"
+		note[edges] = ""
+	}
+	mind[++depth] = id
+	indents[depth] = indent
+}
+
 function plain(s) {
 	gsub(/<br *\/?>/, " ", s)
 	return s
@@ -168,7 +251,7 @@ function draw(    dot, svg, i, attributes, part, started) {
 	print "rankdir=" direction "; bgcolor=transparent; fontname=\"sans-serif\"; fontsize=12" > dot
 	print "node [shape=box, fontname=\"sans-serif\", fontsize=12, margin=\"0.15,0.08\"]" > dot
 	print "edge [fontname=\"sans-serif\", fontsize=10]" > dot
-	spoken = "flowchart:"
+	spoken = kind ":"
 	contents(0, dot)
 	for (i = 1; i <= edges; i++) {
 		attributes = note[i] == "" ? "" : "label=" quoted(note[i])
@@ -215,7 +298,7 @@ function attribute(s) {
 		$0 = substr($0, at + length("<pre><code class=\"language-mermaid\">"))
 		inside = 1
 		direction = ""
-		nodes = edges = subgraphs = current = 0
+		nodes = edges = subgraphs = current = depth = 0
 		split("", label)
 		split("", inside_of)
 	}
@@ -226,13 +309,25 @@ function attribute(s) {
 		$0 = substr($0, 1, at - 1)
 	}
 	line = unescape($0)
+	indent = match(line, /[^ \t]/) - 1
 	gsub(/^[ \t]+|[ \t;]+$/, "", line)
 	if (line != "" && line !~ /^%%/) {
 		if (direction == "") {
-			if (line !~ /^(flowchart|graph) +(LR|RL|TD|TB|BT)$/) fail("only flowcharts, not: " line)
-			sub(/^[a-z]+ +/, "", line)
-			direction = line == "TD" ? "TB" : line
-		} else if (line ~ /^subgraph[ \t]/) subgraph(line)
+			if (line ~ /^stateDiagram(-v2)?$/) {
+				kind = "state"
+				direction = "TB"
+			} else if (line == "mindmap") {
+				kind = "mindmap"
+				direction = "LR"
+			} else {
+				if (line !~ /^(flowchart|graph) +(LR|RL|TD|TB|BT)$/) fail("only flowcharts, states, mindmaps, pies + sequences, not: " line)
+				kind = "flowchart"
+				sub(/^[a-z]+ +/, "", line)
+				direction = line == "TD" ? "TB" : line
+			}
+		} else if (kind == "state") state_line(line)
+		else if (kind == "mindmap") mindmap_line(line, indent)
+		else if (line ~ /^subgraph[ \t]/) subgraph(line)
 		else if (line == "end") {
 			if (!current) fail("end w/o subgraph")
 			current = above[current]

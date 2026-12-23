@@ -137,7 +137,7 @@ header nav{
 }
 
 /* text. short lines, whole column for wide things. :where = weakest ∴ popups keep own width */
-:where(article,.e-content,.embed)>:where(:not(.e-content,.embed,.scroll,.canvas,.mermaid,pre)){max-width:min(var(--text-width,45rem),100%)}
+:where(article,.e-content,.embed)>:where(:not(.e-content,.embed,.scroll,.view,.canvas,.canvas-box,.mermaid,pre)){max-width:min(var(--text-width,45rem),100%)}
 article{border:0;padding:0;margin:0}
 blockquote{margin-inline-start:0;color:var(--text);font-style:normal}
 /* --ratio (images.awk) ∴ box of high image isnt wider than image itself */
@@ -247,6 +247,35 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify
 	}
 }
 
+/* bases.awk */
+.view-name{text-align:center;font-weight:600;margin-bottom:.5rem}
+.no-markers{list-style:none;padding-left:0}
+.cards{
+	display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--size,12rem),100%),1fr));gap:.8rem;list-style:none;margin:0;padding:0;
+	>li{margin:0;padding:.6rem;background:var(--accent-bg);border:1px solid var(--line);border-radius:var(--standard-border-radius);overflow-wrap:anywhere}
+	p{margin:0}
+	small{color:var(--text-light)}
+	.cover{display:block;width:100%;height:auto;max-width:none;max-height:none;margin-bottom:.4rem;border-radius:var(--standard-border-radius)}
+}
+.board{
+	display:flex;align-items:start;gap:1rem;overflow-x:auto;
+	section{flex:0 0 16rem;margin:0;padding:0;border:0}
+	h3{margin:0 0 .5rem;font-size:1.1rem}
+	.cards{grid-template-columns:1fr}
+}
+
+.pdf{display:block;width:100%;height:80vh}
+/* diagrams.awk */
+.slice1{fill:var(--teal)}.slice2{fill:#e80}.slice3{fill:#7852ee}.slice4{fill:#3a3}.slice5{fill:#d33}.slice6{fill:#ca0}.slice7{fill:var(--blue)}.slice8{fill:#95c}
+.note{fill:var(--accent-bg)}
+
+/* canvas.js puts box around it */
+.canvas-box{
+	position:relative;margin:1rem 0;background:var(--bg);
+	.canvas{margin:0;cursor:grab;&.dragged{cursor:grabbing;user-select:none}}
+	.card{cursor:auto}
+	&:fullscreen .canvas{height:100%;max-height:none}
+}
 .canvas{overflow:auto;max-height:80vh;border:1px solid var(--line);margin:1rem 0}
 .canvas-board{
 	position:relative;font-size:.9rem;line-height:1.4;
@@ -409,8 +438,18 @@ html:not(.motion){
 		background:var(--accent-bg);animation:drift 36s linear infinite;
 		mask:url(/circuit-tree.svg) 0 0/9rem 9rem,repeating-conic-gradient(#000 0 25%,transparent 0 50%) 0 0/18rem 18rem;mask-composite:intersect;
 	}
+	/* where browser can: 1 big tree instead, grows down while you scroll, current glows where it grows. page too short to scroll = whole tree
+	   gradient is 2x as high as screen, moving it up hides bottom of tree. glow moves along w/ it. lvh ∴ no jump when phone hides its address bar */
+	@supports (animation-timeline:scroll()){
+		.motion:not(.reading)::before{
+			--wire:color-mix(in srgb,var(--accent-bg) 60%,var(--bg));--glow:color-mix(in srgb,var(--blue) 10%,var(--bg));
+			inset:0 0 auto;height:100lvh;background:linear-gradient(var(--wire) 38%,var(--glow) 50%) 0 0/100% 200% no-repeat;animation:grow linear both;animation-timeline:scroll(root);
+			mask:url(/circuit-tree.svg) center/auto 95% no-repeat,linear-gradient(#000 50%,transparent 60%) 0 0/100% 200% no-repeat;mask-composite:intersect;
+		}
+	}
 }
 @keyframes drift{to{translate:18rem 18rem}}
+@keyframes grow{from{background-position:0 70%;mask-position:center,0 70%}}
 
 /* fingers */
 @media (pointer:coarse){
@@ -421,7 +460,7 @@ html:not(.motion){
 
 @media print{
 	:root{color-scheme:light}
-	nav,.menu,.setting,.copy,.graph,.graph-keys,.skip,body::before{display:none!important}
+	nav,.menu,.setting,.copy,.graph,.graph-tools,.graph-keys,.skip,body::before{display:none!important}
 	img{opacity:1}
 	/* closed ones too */
 	.callout::details-content{content-visibility:visible!important;opacity:1!important}

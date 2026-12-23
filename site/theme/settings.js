@@ -54,7 +54,8 @@
 	setting("dark", "colors", matchMedia("(prefers-color-scheme: dark)"), "dark", "light");
 	// browsers barely tell how strong a device is: cores (tor browser always says 4 or 8), only chrome knows about internet
 	const internet = navigator.connection;
-	setting("fulltext", "search inside notes", {
+	// simple = only titles ∴ on when fulltext is off
+	setting("fulltext", "simple search", {
 		matches: navigator.hardwareConcurrency > 2 && !internet?.saveData && !/[23]g/.test(internet?.effectiveType),
-	});
+	}, "off", "on");
 }

@@ -44,6 +44,52 @@ testCalloutMarks() {
 	assertEquals "> **Hot**" "$(echo '> [!danger]+ Hot' | prepare gmi | head -n 1)"
 }
 
+testLanguages() {
+	note='---
+publish: true
+lang: LANG
+---
+en
+
+> [!nl]
+> ## Kop
+>
+> > quote
+>
+> - punt
+
+en'
+	to_html() { prepare html | lowdown -Thtml --parse-no-metadata | run_awk callouts; }
+	assertEquals '<p>en</p>
+<div lang="nl">
+<h2 id="kop">Kop</h2>
+<blockquote>
+<p>quote</p>
+</blockquote>
+<ul>
+<li>punt</li>
+</ul>
+</div>
+<p>en</p>' "$(echo "$note" | to_html | grep .)"
+	assertEquals 'en
+
+## Kop
+
+> quote
+
+- punt
+
+en' "$(echo "$note" | prepare gmi)"
+	mkdir "$SHUNIT_TMPDIR/languages"
+	language() { # value in note
+		echo "$note" | sed "s/LANG/$1/" > "$SHUNIT_TMPDIR/languages/n.md"
+		run_awk frontmatter -v content="$SHUNIT_TMPDIR/languages" "$SHUNIT_TMPDIR/languages/n.md"
+	}
+	assertEquals nl,en "$(language '[nl, en]' | cut -f 11)"
+	assertEquals nl "$(language nl | cut -f 11)"
+	assertStops "has to look like" language dutch
+}
+
 # lowdown would make 1 quote of these
 testQuotesStayApart() {
 	assertEquals 1 "$(printf '> a\n\n> b\n' | prepare html | grep -c '<!-- -->')"
@@ -350,6 +396,52 @@ testFeeds() {
 	assertContains "$rss" "<pubDate>Thu, 03 Dec 2026 00:00:00 +0000</pubDate>"
 	assertContains "$rss" "<title>Raw &amp; co</title>"
 	assertEquals 5 "$(jq -nr -L $site --rawfile pages "$pages" --arg base http://x -f $site/sitemap.xml.jq | grep -c '<loc>')"
+	printf 'a\tA\ta\t\t\tx,y & z,\t2026-12-01\n' > "$SHUNIT_TMPDIR/tagged_note"
+	feed() {
+		LC_ALL=C jq -nr -L $site --rawfile pages "$SHUNIT_TMPDIR/tagged_note" --arg base http://x --arg sitename S --argjson items 25 \
+			--arg author D --arg photo /d.webp -f "$site/$1.jq"
+	}
+	assertContains "$(feed index.xml)" "<category>x</category>
+<category>y &amp; z</category>"
+	assertEquals '[{"id":"http://x/a.html","url":"http://x/a.html","title":"A","content_text":"A","date_published":"2026-12-01T00:00:00Z","tags":["x","y & z"]}]' \
+		"$(feed feed.json | jq -c .items)"
+}
+
+head_html() { # page
+	jq -nr -L $site --rawfile all "$SHUNIT_TMPDIR/head_pages" --arg page "$1" --arg lang nl,en --arg base http://x --arg sitename S \
+		--arg author D --arg bio b --arg photo /d.webp --arg profiles "http://y http://z" -f $site/head.html.jq
+}
+json_ld() { head_html "$1" | sed -n '/^{/p' | jq -c "$2"; }
+
+testHead() {
+	{
+		cat "$pages"
+		printf 'raw/x\tX "</script>\tRaw/x\t\t\tp,q,\t2026-12-09\t\t<b>\t\t\thttps://x.y\t\t\tE F, G\n'
+	} > "$SHUNIT_TMPDIR/head_pages"
+	head=$(head_html raw/x)
+	assertContains "$head" '<meta name="dcterms.title" content="X &quot;&lt;/script&gt;">'
+	assertContains "saved: who wrote it, not me" "$head" '<meta name="dcterms.creator" content="E F">
+<meta name="dcterms.creator" content="G">'
+	assertEquals 1 "$(printf '%s\n' "$head" | grep -c '</script>')"
+	assertContains "$head" '<meta name="dcterms.language" content="nl">
+<meta name="dcterms.language" content="en">'
+	assertNotContains "day i saved it" "$head" dcterms.issued
+	assertEquals '["p","q"]' "$(json_ld raw/x '."@graph"[0].keywords')"
+	assertEquals '[[1,"Raw & co"],[2,"C"]]' "$(json_ld raw/moc/c '[."@graph"[1].itemListElement[] | [.position, .name]]')"
+	assertEquals "index of folder isnt above itself" 1 "$(json_ld raw/index '."@graph" | length')"
+	assertEquals '["WebSite","ProfilePage"]' "$(json_ld index '[."@graph"[]."@type"]')"
+	assertEquals '["http://y","http://z"]' "$(json_ld index '."@graph"[1].mainEntity.sameAs')"
+}
+
+testFolderFeed() {
+	{
+		cat "$pages"
+		printf 'raw/x\tX\tRaw/x\t\t\t\t2026-12-09\t\t\t\t\thttps://x.y\n'
+	} > "$SHUNIT_TMPDIR/feed_pages"
+	html=$(run_awk tree -v show=folder -v ext=html -v author=D -v current=raw/index "$SHUNIT_TMPDIR/feed_pages")
+	assertContains "$html" '<data class="p-name" value="Raw &amp; co"></data><data class="p-author" value="D"></data>'
+	assertContains "$html" '<li class="h-entry"><data class="dt-published" value="2026-12-03"></data><a class="p-name u-url" href="/raw/a.html">2 a</a>'
+	assertContains "saved one isnt my post" "$html" '<li><a class="p-name u-url" href="/raw/x.html">X</a></li>'
 }
 
 mermaid() { # lines of diagram > dot input/error
@@ -369,6 +461,21 @@ label="the cell"
 }'
 	assertContains "$(mermaid 'a ==&gt; b')" "unknown arrow"
 	assertContains "$(mermaid 'subgraph a')" "subgraph w/o end"
+	other() { printf '<pre><code class="language-mermaid">%s\n</code></pre>\n' "$1" | PATH=$SHUNIT_TMPDIR/bin:$PATH run_awk mermaid -v dir="$SHUNIT_TMPDIR" -v page=p 2>&1 && cat "$SHUNIT_TMPDIR/mermaid.dot"; }
+	states=$(other 'stateDiagram-v2
+[*] --&gt; Still
+Still --&gt; [*] : stop it')
+	assertContains "$states" '"start_0" -> "Still"'
+	assertContains "$states" '"Still" -> "end_0" [label="stop it"]'
+	mindmap=$(other 'mindmap
+  root((middle))
+    One thing
+      deeper
+    two')
+	assertContains "$mindmap" '"m1" [label="middle", shape=circle]'
+	assertContains "$mindmap" '"m2" -> "m3"'
+	assertContains "$mindmap" '"m1" -> "m4"'
+	assertContains "$(other gantt)" "only flowcharts"
 }
 
 testEmbedsPutIn() {
@@ -407,31 +514,131 @@ tags/x-y|X y|1" "$(wak -F'\t' '{ print $1 "|" $2 "|" $14 }' "$SHUNIT_TMPDIR/tags
 <li><a href="/tags/x-y.html">X y</a> (2)</li>
 </ul>' "$(run_awk tags -v show=index "$SHUNIT_TMPDIR/tags" "$SHUNIT_TMPDIR/tagged")"
 	assertEquals '<ul class="folder">
-<li><a href="/a.html">A</a> <time datetime="2026-12-01">2026-12-01</time><p>&lt;b&gt;</p></li>
+<li><a class="p-name u-url" href="/a.html">A</a> <time class="dt-updated" datetime="2026-12-01">2026-12-01</time><p class="p-summary">&lt;b&gt;</p></li>
 </ul>
 <h2>Saved from others</h2>
 <ul class="folder">
-<li><a href="/b.html">B</a></li>
+<li><a class="p-name u-url" href="/b.html">B</a></li>
 </ul>' "$(run_awk tags -v show=notes -v current=tags/x-y "$SHUNIT_TMPDIR/tagged")"
 	assertEquals "tag w/o page gets no link" \
 		'<a class="p-category" rel="tag" href="/tags/x-y.html">X y</a> <span class="p-category">secret</span> ' \
 		"$(run_awk tags -v show=links -v tags="X y,secret," "$SHUNIT_TMPDIR/tags")"
 }
 
-testPermalinks() {
+testRedirects() {
+	mkdir -p "$SHUNIT_TMPDIR/redirects/id"
+	redirects() { run_awk redirects -v dir="$SHUNIT_TMPDIR/redirects" -v base=http://x "$SHUNIT_TMPDIR/ids" "$SHUNIT_TMPDIR/aliases"; }
 	record() { printf '%s\t%s\t\t\t\t\t\t\t\t%s\n' "$1" "$2" "$3"; }
 	{
 		record d/a "A & b" 7x
 		record c C ""
 	} > "$SHUNIT_TMPDIR/ids"
-	run_awk permalinks -v dir="$SHUNIT_TMPDIR" -v base=http://x "$SHUNIT_TMPDIR/ids"
-	assertContains "$(cat "$SHUNIT_TMPDIR/7x.html")" '<link rel="canonical" href="http://x/d/a.html">
+	printf '%s\taliases\t%s\t1\n' d/a '/My Site/,c,twice,' c 'twice,,' > "$SHUNIT_TMPDIR/aliases"
+	assertEquals "same alias, goes nowhere: twice: /d/a + /c" "$(redirects 2>&1)"
+	assertEquals "real page + double alias left out" "id my-site" "$(ls "$SHUNIT_TMPDIR/redirects" | paste -s -d ' ' -)"
+	assertContains "$(cat "$SHUNIT_TMPDIR/redirects/my-site/index.html")" 'url=/d/a.html'
+	assertContains "$(cat "$SHUNIT_TMPDIR/redirects/id/7x.html")" '<link rel="canonical" href="http://x/d/a.html">
 <meta http-equiv="refresh" content="0; url=/d/a.html">
 <p><a href="/d/a.html">A &amp; b</a></p>'
 	record e E 7x >> "$SHUNIT_TMPDIR/ids"
-	assertStops "same id: /d/a.html + /e.html" run_awk permalinks -v dir="$SHUNIT_TMPDIR" "$SHUNIT_TMPDIR/ids"
+	assertStops "same id: /d/a.html + /e.html" redirects
 	record e E ../e > "$SHUNIT_TMPDIR/ids"
-	assertStops "cant be an address: ../e" run_awk permalinks -v dir="$SHUNIT_TMPDIR" "$SHUNIT_TMPDIR/ids"
+	assertStops "cant be an address: ../e" redirects
+	record e E "" > "$SHUNIT_TMPDIR/ids"
+	printf 'e\taliases\ta/../../b,\t1\n' > "$SHUNIT_TMPDIR/aliases"
+	assertStops "cant be an address: a/../../b" redirects
+}
+
+testLatest() {
+	assertEquals '<nav class="latest" aria-labelledby="latest-title">
+<h2 id="latest-title">Latest notes</h2>
+<ul>
+<li><a href="/raw/a.html">2 a</a> <time datetime="2026-12-03">2026-12-03</time></li>
+<li><a href="/raw/moc/c.html">C</a> <time datetime="2026-01-04">2026-01-04</time></li>
+</ul>
+</nav>' "$(run_awk latest -v ext=html -v amount=2 "$pages")"
+	assertEquals '
+## Latest notes
+
+=> /raw/a.gmi 2026-12-03 - 2 a' "$(run_awk latest -v ext=gmi -v amount=1 "$pages")"
+}
+
+testWikilinks() {
+	printf 'd/x y\tX\nd/b.base\tB\n' | sed 's/x y/x-y/' > "$SHUNIT_TMPDIR/published"
+	assertEquals '[X y](/d/x-y.html) [t](/d/x-y.html#a-b) [b.base](/d/b.base.html) nope `[[x y]]`' \
+		"$(echo '[[X y]] [[x y#A b|t]] [[b.base]] [[nope]] `[[x y]]`' | prepare html -v published="$SHUNIT_TMPDIR/published")"
+}
+
+testMedia() {
+	: > "$SHUNIT_TMPDIR/media"
+	media() { echo "$2" | prepare "$1" -v srcdir=d -v assets="$SHUNIT_TMPDIR/media"; }
+	assertEquals '<video controls preload="metadata" src="/d/a-b.mp4" aria-label="a-b.mp4"></video>' "$(media html '![](<a b.mp4>)')"
+	assertEquals '<audio controls preload="none" src="/a.mp3" aria-label="song"></audio>' "$(media html '![song](../a.mp3)')"
+	assertEquals '<object class="pdf" type="application/pdf" data="/d/a.pdf"><a href="/d/a.pdf">cv</a></object> <a href="/d/a.pdf">cv</a>' "$(media html '![cv](a.pdf#page=2)')"
+	assertEquals '[cv](/d/a.pdf)' "$(media gmi '![cv](a.pdf)')"
+	assertEquals "/d/a-b.mp4 /a.mp3 /d/a.pdf" "$(uniq "$SHUNIT_TMPDIR/media" | paste -s -d ' ' -)"
+}
+
+view() { # type + settings of view, w/ note a (stage x) + b
+	printf 'a\tA\ta\nb\tB\tb\n' > "$SHUNIT_TMPDIR/two"
+	printf 'a\tstage\tx\t\na\tcover\t[[Pic.png]]\t\n' > "$SHUNIT_TMPDIR/two.properties"
+	printf '/deep/er/pic.png\n/d/pic.png\n' > "$SHUNIT_TMPDIR/vault"
+	printf 'views:\n  - type: %s\n    order:\n      - title\n      - stage\n' "$1" > "$SHUNIT_TMPDIR/v.base"
+	: > "$SHUNIT_TMPDIR/pictures"
+	run_awk bases -v ext=html -v this=/x -v vault="$SHUNIT_TMPDIR/vault" -v assets="$SHUNIT_TMPDIR/pictures" \
+		"$SHUNIT_TMPDIR/v.base" "$SHUNIT_TMPDIR/two" /dev/null "$SHUNIT_TMPDIR/two.properties" 2>&1
+}
+
+testBaseViews() {
+	assertContains "$(view list)" '<ul>
+<li><a href="/a.html">A</a>, x</li>
+<li><a href="/b.html">B</a></li>
+</ul>'
+	assertContains "$(view 'list
+    markers: number
+    indentProperties: true')" '<ol>
+<li><a href="/a.html">A</a><ul><li>x</li></ul></li>'
+	assertContains "$(view 'cards
+    image: note.cover')" '<li><a href="/a.html"><img class="cover" loading="lazy" src="/d/pic.png" alt="A" style="aspect-ratio:1/1;object-fit:cover"></a><p><a href="/a.html">A</a></p><p><small>stage</small> x</p></li>
+<li><p><a href="/b.html">B</a></p></li>'
+	assertEquals /d/pic.png "$(cat "$SHUNIT_TMPDIR/pictures")"
+	assertContains "$(view 'kanban
+    groupBy:
+      property: stage
+      direction: DESC')" '<section>
+<h3>x <small>1</small></h3>
+<ul class="cards">
+<li><p><a href="/a.html">A</a></p><p><small>stage</small> x</p></li>
+</ul>
+</section>
+<section>
+<h3>None <small>1</small></h3>'
+	assertContains "$(view board)" "board needs groupBy"
+	assertContains "$(view map)" "unknown view"
+}
+
+diagram() { # lines
+	printf '<pre><code class="language-mermaid">%s\n</code></pre>\n' "$1" | run_awk diagrams -v page=p 2>&1
+}
+
+testDiagrams() {
+	assertContains "$(diagram 'pie title Pets
+"Dogs" : 3
+"Cats" : 1')" 'aria-label="pie chart Pets: Dogs: 3 (75%); Cats: 1 (25%);"'
+	sequence=$(diagram 'sequenceDiagram
+participant A as Ann
+A-&gt;&gt;+B: hi &lt;b&gt;
+loop again
+B--&gt;&gt;A: yo
+end
+Note over A,B: done')
+	assertContains "$sequence" 'aria-label="sequence diagram: Ann to B: hi &lt;b&gt;; B to Ann: yo; note: done;"'
+	assertContains "$sequence" '>loop again</text>'
+	assertContains "$(diagram 'sequenceDiagram
+A-&gt;&gt;B: x
+loop y')" "block w/o end"
+	flow=$(printf '<pre><code class="language-mermaid">flowchart LR\na --&gt; b\n</code></pre>')
+	assertEquals "rest goes on as it was" "$flow" "$(echo "$flow" | run_awk diagrams)"
 }
 
 testCodeColors() {
@@ -485,7 +692,7 @@ testLostLinks() {
 		prepare html -v srcdir=d -v published="$SHUNIT_TMPDIR/published" -v vault="$SHUNIT_TMPDIR/vault" \
 			-v lost="$SHUNIT_TMPDIR/lost" -v from=/d/n -v embeds=/dev/null > /dev/null
 	assertEquals '/d/n: no such file: nope.md
-/d/n: image needs ![text](path): ![[pic.png|20]]
+/d/n: needs ![text](path): ![[pic.png|20]]
 /d/n: no such file: ![[gone#a]]
 /d/n: embed needs its own line: ![[x]]' "$(cat "$SHUNIT_TMPDIR/lost")"
 }

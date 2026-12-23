@@ -14,7 +14,7 @@ function require_file(path,    line) {
 }
 
 # columns of a page list, use as $page_column["title"]. same order in lib.jq + read_page_record of build.sh
-# title = else file name, tags = "a,b,", unlisted = 1/0, author = "a, b"
+# title = else file name, tags = "a,b,", lang = "nl,en" main one first, unlisted = 1/0, author = "a, b"
 BEGIN { name_page_columns("page title path type category tags created modified description id lang source file unlisted author") }
 function name_page_columns(names,    i) {
 	page_columns = split(names, page_column_name, " ")
@@ -25,6 +25,8 @@ function print_page_record(record,    i) {
 }
 
 function is_url(address) { return address ~ /^[a-z][a-z0-9+.-]*:/ }
+# what quark has a type for
+function is_media(path) { return tolower(path) ~ /\.(pdf|mp4|webm|ogv|mp3|ogg|flac)$/ }
 # lib.jq has the same
 function is_image(path) { return tolower(path) ~ /\.(png|jpe?g|webp|gif|svg|avif)$/ }
 
@@ -48,6 +50,9 @@ function read_callout_mark(line, mark) {
 	mark["title"] = substr(line, length(mark["type"] "zz") + 1)
 	return 1
 }
+
+# [!nl] = text in other language ≠ callout
+function is_language(type) { return type ~ /^[a-z][a-z]$/ }
 
 # name > address, lib.jq has the same
 function slug(s) {
@@ -96,11 +101,12 @@ function unescape(s,    out, name, code) {
 	return out s
 }
 
-# note in list of folder + tag pages, unlisted index has no page
-function note_item(page, text, modified, about) {
+# note in list of folder + tag pages, unlisted index has no page. published = also item of h-feed
+function note_item(page, text, modified, about, published) {
 	text = esc(text)
-	if (page != "") text = "<a href=\"/" page ".html\">" text "</a>"
-	if (modified != "") text = text " <time datetime=\"" modified "\">" modified "</time>"
-	if (about != "") text = text "<p>" esc(about) "</p>"
-	return "<li>" text "</li>\n"
+	if (page != "") text = "<a class=\"p-name u-url\" href=\"/" page ".html\">" text "</a>"
+	if (modified != "") text = text " <time class=\"dt-updated\" datetime=\"" modified "\">" modified "</time>"
+	if (about != "") text = text "<p class=\"p-summary\">" esc(about) "</p>"
+	if (published == "") return "<li>" text "</li>\n"
+	return "<li class=\"h-entry\"><data class=\"dt-published\" value=\"" published "\"></data>" text "</li>\n"
 }

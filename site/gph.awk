@@ -17,6 +17,10 @@ pre { print_text($0); next }
 			print "[I|" text "|" url "|server|port]"
 			next
 		}
+		if (is_media(url)) {
+			print "[" (url ~ /\.(mp3|ogg|flac)$/ ? "s" : "9") "|" text "|" url "|server|port]"
+			next
+		}
 		sub(/\.gmi$/, ".gph", url)
 		print "[1|" text "|" url "|server|port]"
 	}
