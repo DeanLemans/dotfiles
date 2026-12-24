@@ -64,7 +64,8 @@
                 (list path
                       (if (member path '("purpur-server/plugins/Veinminer.jar"
                                          "purpur-server/plugins/vane-enchantments.jar"
-                                         "world/datapacks/mob-heads.zip"))
+                                         "world/datapacks/mob-heads.zip"
+                                         "world/datapacks/universal-cutter.zip"))
                           (patched-jar path download)
                           download))))
              %downloads)))
@@ -99,6 +100,13 @@
              (apply invoke #$(file-append (specification->package "sed") "/bin/sed") "-i"
                     "-f" #$(local-file "vane-names.sed")
                     (find-files "pack/assets/vane_enchantments/lang"))
+             ;; dialogs cant show pictures, only text ∴ john pork is a letter in his own font, see dialog/pork.json
+             (mkdir-p "pack/assets/welcome/font")
+             (mkdir-p "pack/assets/welcome/textures")
+             (copy-file #$(local-file "minecraft/velocity/server-icon.png") "pack/assets/welcome/textures/pork.png")
+             (call-with-output-file "pack/assets/welcome/font/pork.json"
+               (lambda (port)
+                 (display "{\"providers\":[{\"type\":\"bitmap\",\"file\":\"welcome:pork.png\",\"height\":128,\"ascent\":7,\"chars\":[\"p\"]}]}" port)))
              (mkdir #$output)
              ;; fixed dates + order ∴ same content = same sha1, copy on mc-packs.net stays valid
              (with-directory-excursion "pack"

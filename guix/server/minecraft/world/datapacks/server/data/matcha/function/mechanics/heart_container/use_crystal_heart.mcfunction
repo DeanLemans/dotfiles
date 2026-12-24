@@ -3,6 +3,7 @@
 advancement revoke @s only matcha:mechanics/crystal_heart_used
 execute if score @s CrystalHeartCooldown matches 1.. run return fail
 execute if score @s Hearts >= $Max Hearts run return run title @s actionbar {text:"you already have all hearts",color:"red"}
+execute if items entity @s armor.* *[minecraft:enchantments~[{enchantments:"#server:overpowered"}]] run return run title @s actionbar {text:"take off your [overpowered] armor first",color:"red"}
 execute if items entity @s container.* minecraft:totem_of_undying run return run title @s actionbar {text:"put your totems in a chest first, else one gets used instead of the heart",color:"red"}
 
 # has death protection ∴ this uses it up

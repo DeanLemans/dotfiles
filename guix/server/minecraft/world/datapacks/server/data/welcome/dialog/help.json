@@ -7,7 +7,7 @@
 			"width": 400,
 			"contents": [
 				{ "text": "used to vanilla?", "color": "gold" },
-				"\nhearts only come back from food, sleeping + potions, the hunger bar does nothing\n",
+				"\nhearts only come back from food, sleeping + potions, hunger bar is gone\n",
 				"no furnace from cobblestone, it goes like this:\n",
 				{ "text": "campfire ", "color": "aqua" },
 				"cooks food. 2 sticks above 2 logs. light it: 2 flint, or 2 sticks + grass\n",
@@ -17,7 +17,7 @@
 				"iron, gold, diamond ore\n",
 				"dying costs 1 heart, stops at 8 hearts. you keep your items in the overworld, in the nether + end they are in a grave\n",
 				"you can sleep during the day too, more people in bed = faster\n",
-				{ "text": "missing a recipe? pick up what its made of, then its in the recipe book", "color": "gray" }
+				{ "text": "missing a recipe? pick up what its made of, then its in recipe book", "color": "gray" }
 			]
 		},
 		{
@@ -35,7 +35,7 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "cool stuff to craft, in the recipe book", "color": "gold" },
+				{ "text": "cool stuff to craft", "color": "gold" },
 				"\n",
 				{ "text": "trowel ", "color": "aqua" },
 				"places random blocks from your hotbar\n",
@@ -44,7 +44,7 @@
 				{ "text": "empty xp bottle ", "color": "aqua" },
 				"saves your levels, 30% gets lost\n",
 				{ "text": "scrolls ", "color": "aqua" },
-				"teleport to your bed, spawn, a lodestone or where you died"
+				"teleport to your bed, spawn, lodestone or where you died"
 			]
 		},
 		{
@@ -57,9 +57,9 @@
 				"-5 levels, weakness for 5 minutes\n",
 				{ "text": "[overpowered] ", "color": "red" },
 				"-1 heart, -10 levels, weakness + slowness for 10 minutes\n",
-				"the table only shows 1 enchantment, hidden ones that come with it cost the same\n",
+				"table only shows 1 enchantment, hidden ones that come with cost same\n",
 				"tip: enchant books, smaller chance that it costs smth + you choose what it goes on\n",
-				"armor: max 2 [overpowered] worn, each extra one = -1 heart until you take it off (never below 5 hearts)\n",
+				"armor: max 2 [overpowered] worn, each extra = -1 heart until you take it off\n",
 				{ "text": "crystal hearts give hearts back", "color": "gray" }
 			]
 		},
@@ -68,7 +68,7 @@
 			"width": 400,
 			"contents": [
 				{ "text": "call pets with a goat horn", "color": "gold" },
-				"\ncat, dog, horse, parrot, nautilus, happy ghast\n1. tame it + give it a name tag\n2. hold the goat horn, look at the pet (max 10 blocks) + sneak 2 seconds\n3. blow the horn = it comes to you\n",
+				"\ncat, dog, horse, parrot, nautilus, ghast\n1. tame + give it a name tag\n2. hold the goat horn, look at the pet + sneak. use the horn = it comes to you\n",
 				{ "text": "reset the horn: look straight up + sneak 2 seconds", "color": "gray" }
 			]
 		},
@@ -77,7 +77,7 @@
 			"width": 400,
 			"contents": [
 				{ "text": "give a pet away", "color": "gold" },
-				"\nwrite only the players name in a book and quill, hold it, look at the pet + sneak. they need to be online"
+				"\nwrite the players name in a book and quill, hold it, look at pet + sneak. they need be online"
 			]
 		},
 		{
@@ -87,9 +87,9 @@
 				{ "text": "type in chat", "color": "gold" },
 				"\n",
 				{ "text": "/finditem <item>", "color": "aqua" },
-				" item in chests nearby. or shift + right click the item in your inventory\n",
+				" item in chests nearby. or shift + right click the item in inventory\n",
 				{ "text": "/marry <player>", "color": "aqua" },
-				" needs a priest. then you can use /marry tp, home, gift + backpack\n",
+				" needs priest. then you can use /marry tp, home, gift + backpack\n",
 				{ "text": "!status !backup !help", "color": "aqua" },
 				" server status, last backup, this menu"
 			]
@@ -105,7 +105,8 @@
 		{ "label": "/bellyflop", "width": 100, "action": { "type": "minecraft:run_command", "command": "bellyflop" } },
 		{ "label": "/graves list", "tooltip": "where stuff is after dying (end + nether)", "width": 100, "action": { "type": "minecraft:run_command", "command": "graves list" } },
 		{ "label": "/backpack", "tooltip": "extra 3 rows", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack" } },
-		{ "label": "/heads", "tooltip": "32000 heads for decoration, 1 bone each", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
-		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } }
+		{ "label": "/heads", "tooltip": "32000 heads for decoration, cost 1 bone each", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
+		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } },
+		{ "label": "more stuff", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:more" } }
 	]
 }

@@ -15,6 +15,11 @@ everyone:
     purpur.anvil.color: true
     purpur.mending_shift_click: true
     purpur.inventory_totem: true
+    # imageframe: own pictures on maps, only ops by default
+    imageframe.create: true
+    imageframe.get: true
+    imageframe.refresh: true
+    imageframe.delete: true
     # ridable mobs (purpur.yml), shift + right click to mount
     allow.ride.allay: true
     allow.ride.armadillo: true

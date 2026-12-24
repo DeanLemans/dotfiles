@@ -1,0 +1,55 @@
+{
+	"type": "minecraft:multi_action",
+	"title": "more stuff",
+	"body": [
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "more cool stuff to craft", "color": "gold" },
+				"\n",
+				{ "text": "pouch ", "color": "aqua" },
+				"small bag, right click to open. string in top corners, rabbit hide in the rest, middle empty\n",
+				{ "text": "north compass ", "color": "aqua" },
+				"always points north. redstone with 4 copper ingots around it\n",
+				{ "text": "totem shield ", "color": "aqua" },
+				"both in 1 hand. shield + totem of undying\n",
+				{ "text": "sponge ", "color": "aqua" },
+				"water bucket in middle, slime blocks in corners, yellow concrete powder on sides\n",
+				{ "text": "music discs ", "color": "aqua" },
+				"all in recipe book\n",
+				{ "text": "stonecutter ", "color": "aqua" },
+				"cuts wood, glass, copper + amethyst too\n",
+				"wrong color glass, concrete or terracotta? dye it again"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "building", "color": "gold" },
+				"\nsneak + break a double slab: breaks 1 half\nsneak + right click 2 fences with a lead: hangs between them\nopen 1 double door: other one opens too\ntype &a, &c ETC before text on signs + in anvils: colors it\n",
+				{ "text": "/imageframe create <name> <url> <width> <height>", "color": "aqua" },
+				" your own picture on the wall, costs empty maps"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "also not in vanilla", "color": "gold" },
+				"\nsneak + right click a composter: fills it in one go\nsneak + right click with a mending item: repairs it with your xp\nsneak + right click a copper golem with an item: wears it as hat, shears take it off\ntotems work anywhere in inventory, dont have to hold them\nvillagers never run out of trades\nbats drop phantom membrane"
+			]
+		},
+		{ "type": "minecraft:plain_message", "contents": { "text": "or click one:", "color": "gold" } }
+	],
+	"columns": 2,
+	"actions": [
+		{ "label": "/legsup", "tooltip": "lie down with your legs up", "width": 100, "action": { "type": "minecraft:run_command", "command": "legsup" } },
+		{ "label": "/backpack sort", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack sort" } },
+		{ "label": "your own head", "tooltip": "free, /trigger give_own_head", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger give_own_head" } },
+		{ "label": "/marry kiss", "tooltip": "or sneak + right click your partner", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry kiss" } },
+		{ "label": "john pork", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:pork" } },
+		{ "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }
+	]
+}

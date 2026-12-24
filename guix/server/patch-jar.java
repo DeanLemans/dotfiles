@@ -1,4 +1,4 @@
-// changes plugin jars + mob-heads.zip where neither config nor datapack can: java patch-jar.java <in> <out>
+// changes plugin jars, mob-heads.zip + universal-cutter.zip where neither config nor datapack can: java patch-jar.java <in> <out>
 // fails when a new version doesnt have the exact code anymore
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassTransform;
@@ -98,6 +98,13 @@ class PatchJar {
 					var slower = text.replace("\"minecraft:tick\"", "\"minecraft:location\"");
 					bytes = slower.getBytes(UTF_8);
 					if (entry.getName().equals("data/mob_heads/advancement/collection/root.json") && !slower.equals(text)) patched++;
+				}
+				// 4 brick = 2 bricks (matcha) ∴ cutting 1 back into 4 = endless brick
+				if (entry.getName().equals("data/universal_cutter/recipe/stonecutter/uncraft/brick.json")) {
+					var text = new String(bytes, UTF_8);
+					var fewer = text.replace("\"count\": 4", "\"count\": 2");
+					bytes = fewer.getBytes(UTF_8);
+					if (!fewer.equals(text)) patched++;
 				}
 				var copy = new ZipEntry(entry.getName());
 				copy.setTimeLocal(entry.getTimeLocal());

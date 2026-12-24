@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:notice",
+	"title": "john pork is calling",
+	"body": {
+		"type": "minecraft:plain_message",
+		"contents": [
+			{ "text": "p", "font": "welcome:pork", "shadow_color": 0 },
+			"\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+		]
+	},
+	"action": { "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:more" } }
+}
