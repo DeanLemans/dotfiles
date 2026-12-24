@@ -53,15 +53,11 @@ testDialogsExist() {
 		{
 			find "$pack" -name '*.mcfunction' -exec cat {} + | grep -o 'dialog:"[a-z0-9_.-]*:[a-z0-9_/.-]*' | cut -d'"' -f2
 			find "$pack" -path '*/tags/dialog/*.json' -exec jq -r '.values[] | select(startswith("#") | not)' {} +
+			# buttons + links inside dialogs
+			find "$pack" -path '*/data/*/dialog/*.json' ! -path '*/tags/*' -exec jq -r '.. | objects | .dialog? | strings' {} +
 		} > "$SHUNIT_TMPDIR/references"
 		assertEquals "dialogs missing in $pack" "" "$(missing "$pack" dialog .json < "$SHUNIT_TMPDIR/references")"
 	done
-}
-
-# own recipes have no unlock advancement ∴ given on join, else not in the recipe book
-testOwnRecipesGiven() {
-	assertEquals "$(defined "$packs/server" recipe .json | grep '^welcome:' | sort)" \
-		"$(sed -n 's/^recipe give @s \(welcome:\)/\1/p' "$packs/server/data/welcome/function/commands.mcfunction" | sort)"
 }
 
 . shunit2

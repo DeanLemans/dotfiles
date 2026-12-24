@@ -1,0 +1,46 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:brown_mushroom"
+					}
+				]
+			}
+		},
+		"ingredient_2": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:glass_bottle"
+					}
+				]
+			}
+		},
+		"ingredient_3": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:warped_fungus"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1",
+			"ingredient_2",
+			"ingredient_3"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"matcha:food/crafting/pickled_warped_fungus"
+		]
+	}
+}

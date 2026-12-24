@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:smelting",
+	"category": "blocks",
+	"cookingtime": 200,
+	"experience": 0.1,
+	"ingredient": [
+		"minecraft:basalt"
+	],
+	"result": {
+		"id": "minecraft:smooth_basalt"
+	},
+	"show_notification": false
+}

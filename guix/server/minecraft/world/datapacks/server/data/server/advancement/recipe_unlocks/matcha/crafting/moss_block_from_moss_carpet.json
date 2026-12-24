@@ -1,0 +1,24 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:moss_carpet"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"matcha:crafting/moss_block_from_moss_carpet"
+		]
+	}
+}

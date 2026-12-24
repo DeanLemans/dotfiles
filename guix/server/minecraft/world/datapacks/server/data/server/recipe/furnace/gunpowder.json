@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:smelting",
+	"category": "blocks",
+	"cookingtime": 200,
+	"experience": 0.2,
+	"ingredient": [
+		"minecraft:nether_quartz_ore",
+		"minecraft:deepslate_redstone_ore"
+	],
+	"result": {
+		"id": "minecraft:gunpowder"
+	},
+	"show_notification": false
+}

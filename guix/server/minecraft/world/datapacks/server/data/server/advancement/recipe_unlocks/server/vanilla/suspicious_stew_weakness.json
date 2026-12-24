@@ -1,0 +1,51 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "#minecraft:mushrooms"
+					}
+				]
+			}
+		},
+		"ingredient_2": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:bowl"
+					}
+				]
+			}
+		},
+		"ingredient_3": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:orange_tulip",
+							"minecraft:pink_tulip",
+							"minecraft:red_tulip",
+							"minecraft:white_tulip"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1",
+			"ingredient_2",
+			"ingredient_3"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:vanilla/suspicious_stew_weakness"
+		]
+	}
+}

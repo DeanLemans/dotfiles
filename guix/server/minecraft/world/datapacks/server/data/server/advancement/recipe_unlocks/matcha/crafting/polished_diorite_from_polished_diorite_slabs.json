@@ -1,0 +1,24 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:polished_diorite_slab"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"matcha:crafting/polished_diorite_from_polished_diorite_slabs"
+		]
+	}
+}

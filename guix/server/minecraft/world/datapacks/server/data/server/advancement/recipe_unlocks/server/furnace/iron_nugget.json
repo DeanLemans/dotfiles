@@ -1,0 +1,39 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:iron_pickaxe",
+							"minecraft:iron_shovel",
+							"minecraft:iron_axe",
+							"minecraft:iron_hoe",
+							"minecraft:iron_sword",
+							"minecraft:iron_helmet",
+							"minecraft:iron_chestplate",
+							"minecraft:iron_leggings",
+							"minecraft:iron_boots",
+							"minecraft:iron_horse_armor",
+							"minecraft:chainmail_chestplate",
+							"minecraft:chainmail_leggings",
+							"minecraft:iron_nautilus_armor",
+							"minecraft:iron_spear"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:furnace/iron_nugget"
+		]
+	}
+}

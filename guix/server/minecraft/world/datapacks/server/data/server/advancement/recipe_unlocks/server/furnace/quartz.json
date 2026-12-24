@@ -1,0 +1,26 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:lapis_ore"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:furnace/quartz"
+		]
+	}
+}

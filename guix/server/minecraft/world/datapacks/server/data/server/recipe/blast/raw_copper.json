@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:blasting",
+	"group": "copper_ingot",
+	"category": "misc",
+	"cookingtime": 100,
+	"experience": 0.2,
+	"ingredient": "minecraft:raw_copper",
+	"result": {
+		"id": "minecraft:copper_ingot",
+		"count": 2
+	}
+}

@@ -8,5 +8,5 @@
 			"\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
 		]
 	},
-	"action": { "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:more" } }
+	"action": { "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }
 }

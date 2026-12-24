@@ -1,0 +1,17 @@
+{
+	"criteria": {
+		"eaten": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:glow_berry_crumble"
+					}
+				}
+			}
+		}
+	},
+	"rewards": {
+		"function": "server:new_meal"
+	}
+}

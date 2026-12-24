@@ -1,0 +1,24 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:lime_concrete_slab"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"matcha:crafting/lime_concrete_from_lime_concrete_slabs"
+		]
+	}
+}

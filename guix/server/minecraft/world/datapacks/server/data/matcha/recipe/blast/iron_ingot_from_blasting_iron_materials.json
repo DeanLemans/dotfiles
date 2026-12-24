@@ -2,7 +2,7 @@
 	"type": "minecraft:blasting",
 	"group": "iron_ingot",
 	"category": "misc",
-	"cookingtime": 200,
+	"cookingtime": 100,
 	"experience": 0.2,
 	"ingredient": [
 		"minecraft:iron_pickaxe",
@@ -17,7 +17,6 @@
 		"minecraft:iron_horse_armor",
 		"minecraft:chainmail_chestplate",
 		"minecraft:chainmail_leggings",
-		"minecraft:raw_iron",
 		"minecraft:iron_nautilus_armor",
 		"minecraft:iron_spear"
 	],

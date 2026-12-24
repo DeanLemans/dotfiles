@@ -1,0 +1,35 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:potion"
+					}
+				]
+			}
+		},
+		"ingredient_2": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:weathered_cut_copper"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1",
+			"ingredient_2"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"matcha:crafting/oxidized_cut_copper_from_patina"
+		]
+	}
+}

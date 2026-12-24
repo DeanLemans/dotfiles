@@ -1,0 +1,49 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "#minecraft:mushrooms"
+					}
+				]
+			}
+		},
+		"ingredient_2": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:bowl"
+					}
+				]
+			}
+		},
+		"ingredient_3": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:poppy",
+							"minecraft:torchflower"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1",
+			"ingredient_2",
+			"ingredient_3"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:vanilla/suspicious_stew_night_vision"
+		]
+	}
+}

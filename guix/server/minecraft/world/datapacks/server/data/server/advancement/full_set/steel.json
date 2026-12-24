@@ -1,0 +1,49 @@
+{
+	"parent": "matcha:tutorial/obtain_steel_tool",
+	"display": {
+		"icon": {
+			"id": "minecraft:iron_chestplate",
+			"components": {
+				"minecraft:item_model": "matcha:steel_chestplate"
+			}
+		},
+		"title": "full steel set",
+		"description": "resistance while you wear all 4",
+		"frame": "goal"
+	},
+	"criteria": {
+		"worn": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "matcha:steel_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "matcha:steel_chestplate"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "matcha:steel_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "matcha:steel_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

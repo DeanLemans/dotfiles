@@ -5,13 +5,20 @@
 # - loot tables matcha + 5555ff-lib both replace: matchas + lib pools w/o vanilla copy
 # - frost_walker + piglin_bartering: matchas + head parts of mob-heads-powers
 # - mob-heads-powers: head off = matchas Hearts, not always 10 hearts
-# - heads w/ endless effects: max regeneration 1 + resistance 2, hearts only come back from food, sleep + potions
+# - heads w/ endless effects: max regeneration 1 + resistance 2, else food + potions are useless
 # - in_enchanting_table: non_treasure + enchantments of datapacks + vane
 # - table costs: overpowered + strong of tags/enchantment/ in the server pack, rest only when their pack didnt set any
 #   (min_cost base <= 1). vanes are in code ∴ patch-jar.java
 # - [overpowered]/[strong] behind their names, for vanes a sed script ∵ names are in its resource pack (minecraft.scm)
 # - overpowered_worn/count_all: 1 line per overpowered enchantment
 # - matchas setup w/o dev messages, keeps Hearts on updates
+# - blast furnace + mud kiln: 2x as fast
+# - blast furnace: 2 per raw ore, gear stays 1. mud kiln: 2 glass, bricks, charcoal. adamant tools too, they smelt while mining
+# - furnace: smelts like vanilla, 1 each + half as fast. matcha removes those recipes, vanilla crafting ones are by hand in
+#   recipe/vanilla. matcha has other things in some vanilla items (cookie = cheese) ∴ not always same item
+# - recipe_unlocks: recipes no advancement puts in the recipe book, got w/ any item its made of. join counts whats in inventory,
+#   backpack + chests count when taken out
+# - new_meal/* + meal_eaten: matcha food that heals 4 hearts or more
 # - matchas overworld + nether + 48 blocks build height (the_end isnt in matcha ∴ its file is vanilla + 48 by hand)
 # format = matchas. fails when packs replace same file + it isnt merged here
 set -eu
@@ -72,7 +79,10 @@ effective() { # name path
 }
 
 rm -rf "$pack/data/minecraft/loot_table" "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json" \
-	"$pack/data/matcha/function/setup" "$pack"/data/*/enchantment
+	"$pack/data/matcha/function/setup" "$pack"/data/*/enchantment "$pack/data/matcha/recipe/kiln" \
+	"$pack/data/matcha/recipe/blast" "$pack/data/matcha/recipe/food" \
+	"$pack/data/server/recipe/blast" "$pack/data/server/recipe/furnace" "$pack/data/server/advancement/new_meal" \
+	"$pack/data/server/advancement/recipe_unlocks"
 
 layers 5555ff-lib | while IFS= read -r layer; do
 	[ ! -d "$layer/data/minecraft/loot_table" ] || (cd "$layer" && find data/minecraft/loot_table -name '*.json')
@@ -257,6 +267,128 @@ grep -q 'unless score @s Hearts' "$pack/$function" || {
 	exit 1
 }
 
+# matchas are as slow as a normal furnace
+layers matcha-flavoured | while IFS= read -r layer; do
+	[ ! -d "$layer/data/matcha/recipe" ] ||
+		(cd "$layer" && grep -rlE '"minecraft:(blasting|smoking)"' data/matcha/recipe)
+done | sort -u > "$work/cooking"
+while IFS= read -r path; do
+	mkdir -p "$pack/${path%/*}"
+	jq --tab '.cookingtime /= 2' "$(effective matcha-flavoured "$path")" > "$pack/$path"
+done < "$work/cooking"
+matcha_recipe() { # path under recipe/, reads the faster one
+	file=$pack/data/matcha/recipe/$1.json
+	[ -f "$file" ] || {
+		echo "mc-server-pack: matcha has no recipe $1 anymore" >&2
+		exit 1
+	}
+	cp "$file" "$work/recipe"
+}
+mkdir -p "$pack/data/server/recipe/blast"
+for recipe in kiln/charcoal kiln/glass_from_smoking_sand kiln/glass_from_smoking_quartz kiln/brick_from_smoking_clay_ball \
+	blast/silver_from_blasting_raw_silver blast/iron_block_from_blasting_raw_iron_block \
+	blast/gold_block_from_blasting_raw_gold_block blast/copper_block_from_blasting_raw_copper_block; do
+	matcha_recipe "$recipe"
+	jq --tab '.result.count = 2' "$work/recipe" > "$pack/data/matcha/recipe/$recipe.json"
+done
+# 2 recipes w/ same ingredient: first path wins ∴ blast/, else vanillas iron_ingot_from_blasting_raw_iron does.
+# matcha has raw ore + gear in 1 recipe. chainmail helmet + boots would give more iron than they cost
+for metal in iron gold copper; do
+	recipe=blast/${metal}_ingot_from_blasting_${metal}_materials
+	matcha_recipe "$recipe"
+	jq --tab --arg raw "minecraft:raw_$metal" '
+		if any(.ingredient[]; . == $raw) then .ingredient = $raw | .result.count = 2
+		else error("matcha: no \($raw) in its blast recipe") end' "$work/recipe" > "$pack/data/server/recipe/blast/raw_$metal.json"
+	jq --tab --arg raw "minecraft:raw_$metal" '.ingredient -= [$raw, "minecraft:chainmail_helmet", "minecraft:chainmail_boots"]' \
+		"$work/recipe" > "$pack/data/matcha/recipe/$recipe.json"
+done
+# no ingredient here that matchas furnace recipes also use, first path would win.
+# not here: food + netherrack (matcha has them), emerald + redstone_ore (silver + fossil in matcha), ancient debris
+mkdir -p "$pack/data/server/recipe/furnace"
+furnace_recipe() { # result xp ingredients as json
+	jq --tab -n --arg result "$1" --argjson xp "$2" --argjson ingredient "$3" '{type: "minecraft:smelting", category: "blocks",
+		cookingtime: 200, experience: $xp, ingredient: $ingredient, result: {id: "minecraft:\($result)"}, show_notification: false}' \
+		> "$pack/data/server/recipe/furnace/$1.json"
+}
+# prismarine_shard + crystals = raw silver + silver, vindicator_spawn_egg = raw diamond
+# lapis_ore = quartz deposit, nether_quartz + deepslate_redstone_ore = sulfur ones, thats what they drop too
+while read -r result xp ingredients; do
+	furnace_recipe "$result" "$xp" "$(echo "$ingredients" | jq -R 'split(" ") | map("minecraft:" + .)')"
+done << 'EOF'
+iron_ingot 0.7 raw_iron iron_ore deepslate_iron_ore
+gold_ingot 1 raw_gold gold_ore deepslate_gold_ore nether_gold_ore
+copper_ingot 0.7 raw_copper copper_ore deepslate_copper_ore
+prismarine_crystals 1 prismarine_shard
+diamond 1 vindicator_spawn_egg diamond_ore deepslate_diamond_ore
+coal 0.1 coal_ore deepslate_coal_ore
+lapis_lazuli 0.2 deepslate_lapis_ore
+quartz 0.2 lapis_ore
+gunpowder 0.2 nether_quartz_ore deepslate_redstone_ore
+glass 0.1 sand red_sand
+stone 0.1 cobblestone
+smooth_stone 0.1 stone
+deepslate 0.1 cobbled_deepslate
+smooth_basalt 0.1 basalt
+smooth_quartz 0.1 quartz_block
+smooth_sandstone 0.1 sandstone
+smooth_red_sandstone 0.1 red_sandstone
+cracked_stone_bricks 0.1 stone_bricks
+cracked_deepslate_bricks 0.1 deepslate_bricks
+cracked_deepslate_tiles 0.1 deepslate_tiles
+cracked_nether_bricks 0.1 nether_bricks
+cracked_polished_blackstone_bricks 0.1 polished_blackstone_bricks
+brick 0.3 clay_ball
+terracotta 0.35 clay
+EOF
+for color in white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black; do
+	furnace_recipe "${color}_glazed_terracotta" 0.1 "\"minecraft:${color}_terracotta\""
+done
+# old gear, blast furnace gives a whole ingot
+for metal in iron gold copper; do
+	furnace_recipe "${metal}_nugget" 0.1 "$(jq .ingredient "$pack/data/matcha/recipe/blast/${metal}_ingot_from_blasting_${metal}_materials.json")"
+done
+# same drop again, silk touch still goes first. not nether gold: smelting its nuggets gives less anyway
+mkdir -p "$pack/data/minecraft/loot_table/blocks"
+layers matcha-flavoured | while IFS= read -r layer; do
+	[ ! -d "$layer/data/minecraft/loot_table/blocks" ] ||
+		(cd "$layer" && grep -rl 'matcha:adamant_tool' data/minecraft/loot_table/blocks)
+done | sort -u | grep -v '/nether_gold_ore\.json$' > "$work/smelting"
+while IFS= read -r path; do
+	jq --tab --arg path "$path" '
+		(.pools[0].entries[0].children | map(.condition | tostring | contains("matcha:adamant_tool")) | index(true)) as $smelted
+		| if $smelted == null then error("matcha \($path): adamant drop isnt where it was") else . end
+		| .pools[0].entries[0].children[$smelted].name as $name
+		| if ["iron_ingot", "gold_ingot", "copper_ingot", "prismarine_crystals", "iron_block", "gold_block",
+		    "copper_block", "glass", "charcoal"] | index($name | ltrimstr("minecraft:")) then
+		    .pools += [.pools[0] | .entries[0].children |= (.[:$smelted] | map({type: "minecraft:empty", condition})) + [.[$smelted]]]
+		  else empty end' "$(effective matcha-flavoured "$path")" > "$work/doubled"
+	[ ! -s "$work/doubled" ] || cp "$work/doubled" "$pack/$path"
+done < "$work/smelting"
+
+# regeneration 3 heals 1 heart per 24 ticks
+mkdir -p "$pack/data/server/advancement/new_meal"
+layers matcha-flavoured | while IFS= read -r layer; do
+	[ ! -d "$layer/data/matcha/recipe" ] || find "$layer/data/matcha/recipe" -name '*.json'
+done | while IFS= read -r file; do
+	jq -r '.result.components? // {} | select(any(."minecraft:consumable".on_consume_effects[]?.effects[]?;
+		.id == "minecraft:regeneration" and .amplifier == 2 and .show_icon == false and .duration >= 96))
+		| ."minecraft:item_model"' "$file"
+done | sort -u > "$work/meals"
+[ "$(wc -l < "$work/meals")" -ge 20 ] || {
+	echo "mc-server-pack: less than 20 meals in matcha, last cooking achievement needs 20" >&2
+	exit 1
+}
+while IFS= read -r meal; do
+	jq --tab -n --arg meal "$meal" '{
+		criteria: {eaten: {trigger: "minecraft:consume_item", conditions: {item: {components: {"minecraft:item_model": $meal}}}}},
+		rewards: {function: "server:new_meal"}}' > "$pack/data/server/advancement/new_meal/${meal#*:}.json"
+done < "$work/meals"
+jq --tab -R -n '[inputs] | {
+	criteria: (map({key: ., value: {trigger: "minecraft:consume_item",
+		conditions: {item: {components: {"minecraft:item_model": .}}}}}) | from_entries),
+	requirements: [.],
+	rewards: {function: "server:meal_eaten"}}' "$work/meals" > "$pack/data/server/advancement/meal_eaten.json"
+
 mkdir -p "$pack/data/minecraft/dimension_type"
 for dimension in overworld the_nether; do
 	# has to be x16. ⚠ lowering it later deletes blocks above. nether keeps logical_height ∴ no portals/chorus onto the roof
@@ -264,6 +396,38 @@ for dimension in overworld the_nether; do
 		"$(effective matcha-flavoured "data/minecraft/dimension_type/$dimension.json")" \
 		> "$pack/data/minecraft/dimension_type/$dimension.json"
 done
+
+# path + file, last pack wins, own one after all others
+all_packs() { # recipe|advancement
+	{
+		find "$work/packs" -mindepth 1 -maxdepth 1 ! -name vane-resourcepack | LC_ALL=C sort | while read -r unzipped; do layers "${unzipped##*/}"; done
+		echo "$pack"
+	} | while read -r layer; do
+		[ ! -d "$layer/data" ] || (cd "$layer" && find data -name '*.json') |
+			sed -n "s|^data/[^/]*/$1/.*|& $layer/&|p"
+	done | awk '{ file[$1] = $2 } END { for (path in file) print path, file[path] }'
+}
+all_packs advancement | cut -d' ' -f2 | tr '\n' '\0' |
+	xargs -0 jq -r '.rewards.recipes[]?' > "$work/unlocked"
+# minecraft: ones have their advancement in vanilla. debug: needs a command block. smithing, stonecutter + campfire have no book
+all_packs recipe | grep -vE '^data/(minecraft|debug)/' | while read -r path file; do
+	name=${path#data/}
+	id=${name%%/*}:${name#*/recipe/}
+	id=${id%.json}
+	! grep -qxF -- "$id" "$work/unlocked" || continue
+	unlock=$pack/data/server/advancement/recipe_unlocks/${name%%/*}/${name#*/recipe/}
+	mkdir -p "${unlock%/*}"
+	jq --tab --arg id "$id" '
+		select(.type | test("^(minecraft:)?(crafting_(shaped|shapeless|transmute|dye|imbue)|smelting|blasting|smoking)$"))
+		| [.key[]?, .ingredients[]?, .ingredient, .input, .material, .target, .dye, .source | values] | unique
+		| if . == [] then error("\($id): no ingredients") else . end
+		| {criteria: (to_entries | map({key: "ingredient_\(.key + 1)", value: {trigger: "minecraft:inventory_changed",
+			conditions: {items: [{items: .value}]}}}) | from_entries),
+		  requirements: [to_entries | map("ingredient_\(.key + 1)")],
+		  rewards: {recipes: [$id]}}' "$file" > "$unlock"
+	[ -s "$unlock" ] || rm "$unlock"
+done
+find "$pack/data/server/advancement/recipe_unlocks" -type d -empty -delete
 
 # packs after "server" win from it ∴ its version does nothing
 (cd "$pack" && find data -type f | grep -v '^data/[^/]*/tags/') > "$work/own"

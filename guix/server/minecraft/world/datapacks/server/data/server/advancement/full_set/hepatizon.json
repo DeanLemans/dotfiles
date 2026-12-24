@@ -1,0 +1,88 @@
+{
+	"parent": "matcha:tutorial/obtain_bronze_tool",
+	"display": {
+		"icon": {
+			"id": "minecraft:copper_chestplate",
+			"components": {
+				"minecraft:item_model": "matcha:hepatizon_chestplate"
+			}
+		},
+		"title": "full hepatizon set",
+		"description": "haste while you wear all 4, its elytra counts as chestplate",
+		"frame": "goal"
+	},
+	"criteria": {
+		"worn": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_chestplate"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"elytra": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_elytra"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "matcha:hepatizon_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"requirements": [
+		[
+			"worn",
+			"elytra"
+		]
+	]
+}

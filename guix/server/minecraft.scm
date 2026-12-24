@@ -64,6 +64,7 @@
                 (list path
                       (if (member path '("purpur-server/plugins/Veinminer.jar"
                                          "purpur-server/plugins/vane-enchantments.jar"
+                                         "velocity/plugins/HyperZoneLogin.jar"
                                          "world/datapacks/mob-heads.zip"
                                          "world/datapacks/universal-cutter.zip"))
                           (patched-jar path download)

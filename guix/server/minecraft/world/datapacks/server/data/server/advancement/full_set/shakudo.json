@@ -1,0 +1,88 @@
+{
+	"parent": "matcha:tutorial/obtain_palatinate_tool",
+	"display": {
+		"icon": {
+			"id": "minecraft:copper_chestplate",
+			"components": {
+				"minecraft:item_model": "matcha:shakudo_chestplate"
+			}
+		},
+		"title": "full shakudo set",
+		"description": "2 extra hearts while you wear all 4, its elytra counts as chestplate",
+		"frame": "goal"
+	},
+	"criteria": {
+		"worn": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_chestplate"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"elytra": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_elytra"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "matcha:shakudo_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"requirements": [
+		[
+			"worn",
+			"elytra"
+		]
+	]
+}

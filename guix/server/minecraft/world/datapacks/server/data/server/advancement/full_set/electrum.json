@@ -1,0 +1,49 @@
+{
+	"parent": "matcha:tutorial/obtain_electrum_tool",
+	"display": {
+		"icon": {
+			"id": "minecraft:diamond_chestplate",
+			"components": {
+				"minecraft:item_model": "matcha:electrum_chestplate"
+			}
+		},
+		"title": "full electrum set",
+		"description": "fire resistance while you wear all 4",
+		"frame": "goal"
+	},
+	"criteria": {
+		"worn": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "matcha:electrum_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "matcha:electrum_chestplate"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "matcha:electrum_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "matcha:electrum_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

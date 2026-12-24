@@ -20,7 +20,8 @@ oneTimeSetUp() {
 			return 1
 		}
 	done
-	patched=$(grep -oE '"(purpur-server/plugins|world/datapacks)/[^"]*\.(jar|zip)"' "$server/minecraft.scm" | tr -d '"')
+	patched=$(grep -oE '"(purpur-server/plugins|velocity/plugins|world/datapacks)/[^"]*\.(jar|zip)"' "$server/minecraft.scm" |
+		tr -d '"' | grep -v '/pack-fallback\.jar$')
 	packs=$SHUNIT_TMPDIR/packs
 	mkdir "$packs"
 	grep -v '^#' "$manifest" > "$SHUNIT_TMPDIR/lines"
@@ -47,6 +48,7 @@ testDatapacksLoad() {
 	own=$server/minecraft/world/datapacks/server
 	cp -r "$own" "$packs"
 	java "$server/patch-jar.java" "$cache/world/datapacks/mob-heads.zip" "$packs/mob-heads.zip" || fail "patch-jar.java doesnt fit mob-heads.zip"
+	java "$server/patch-jar.java" "$cache/world/datapacks/universal-cutter.zip" "$packs/universal-cutter.zip" || fail "patch-jar.java doesnt fit universal-cutter.zip"
 	assertEquals "collection checks every tick" 0 "$(bsdtar -xOf "$packs/mob-heads.zip" '*data/mob_heads/advancement/collection/*' | grep -c '"minecraft:tick"')"
 	# vane adds its enchantments in code ∴ stand-ins, else tags w/ them dont load
 	vane=$packs/vane/data/vane_enchantments/enchantment
@@ -63,6 +65,7 @@ testDatapacksLoad() {
 		fail "game cant load the datapacks"
 	assertContains "$(tail -n 1 "$SHUNIT_TMPDIR/log")" "loaded $(($(find "$packs" -mindepth 1 -maxdepth 1 | wc -l) + 1)) packs"
 	assertEquals "recipes that make items out of nothing" "" "$(grep -o 'dupe: .*' "$SHUNIT_TMPDIR/log")"
+	assertEquals "recipes nothing puts in the recipe book" "" "$(grep -o 'locked: .*' "$SHUNIT_TMPDIR/log")"
 	# known + harmless: matchas .txt notes, piglin heads condition of mob-heads-powers
 	problems=$(grep -E '/(WARN|ERROR|FATAL)\]' "$SHUNIT_TMPDIR/log" |
 		grep -vE 'Invalid path in datapack: [^ ]*\.txt, ignoring|validation problem in \{minecraft:gameplay/piglin_bartering@')

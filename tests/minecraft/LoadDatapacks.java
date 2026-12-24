@@ -1,6 +1,8 @@
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.Commands;
@@ -12,6 +14,7 @@ import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -35,6 +38,7 @@ class LoadDatapacks {
 			(resources, server, registries, cookie) -> {
 				server.updateComponentsAndStaticRegistryTags();
 				findDupes(server);
+				findLocked(server);
 				return cookie;
 			}, Runnable::run, Runnable::run).get();
 		System.out.println("loaded " + repository.getSelectedIds().size() + " packs");
@@ -66,5 +70,18 @@ class LoadDatapacks {
 		prices.forEach((item, price) -> {
 			if (price <= 1e-6) System.out.println("dupe: " + item + " w/ " + cheapest.get(item).id().identifier());
 		});
+	}
+
+	// recipe book only shows what an advancement gave
+	private static void findLocked(ReloadableServerResources server) {
+		var unlocked = server.getAdvancements().getAllAdvancements().stream()
+			.flatMap(advancement -> advancement.value().rewards().recipes().stream()).collect(Collectors.toSet());
+		var noBook = Set.of(RecipeBookCategories.STONECUTTER, RecipeBookCategories.SMITHING, RecipeBookCategories.CAMPFIRE);
+		for (var holder : server.getRecipeManager().getRecipes()) {
+			var recipe = holder.value();
+			// debug: needs a command block
+			if (recipe.isSpecial() || noBook.contains(recipe.recipeBookCategory()) || holder.id().identifier().getNamespace().equals("debug")) continue;
+			if (!unlocked.contains(holder.id())) System.out.println("locked: " + holder.id().identifier());
+		}
 	}
 }

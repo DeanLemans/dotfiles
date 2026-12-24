@@ -26,6 +26,28 @@ oneTimeSetUp() {
 	printf '# load\r\nfunction matcha:start\r\ntellraw @a "now loaded"\r\n' > "$matcha/data/matcha/function/setup/load.mcfunction"
 	printf 'function matcha:update\ntellraw @a "player updated"\n' > "$matcha/data/matcha/function/setup/update_this_player.mcfunction"
 	file "$matcha" data/matcha/function/setup/scoreboard/player_setup.mcfunction 'execute store result score @s Hearts run attribute @s minecraft:max_health get'
+	for recipe in kiln/charcoal kiln/glass_from_smoking_sand kiln/glass_from_smoking_quartz kiln/brick_from_smoking_clay_ball \
+		blast/silver_from_blasting_raw_silver blast/iron_block_from_blasting_raw_iron_block \
+		blast/gold_block_from_blasting_raw_gold_block blast/copper_block_from_blasting_raw_copper_block; do
+		file "$matcha" "data/matcha/recipe/$recipe.json" '{"type": "minecraft:smoking", "cookingtime": 200, "ingredient": "minecraft:x", "result": {"id": "minecraft:y"}}'
+	done
+	for metal in iron gold copper; do
+		file "$matcha" "data/matcha/recipe/blast/${metal}_ingot_from_blasting_${metal}_materials.json" \
+			"{\"type\": \"minecraft:blasting\", \"cookingtime\": 200, \"ingredient\": [\"minecraft:${metal}_sword\", \"minecraft:raw_$metal\"], \"result\": {\"id\": \"minecraft:${metal}_ingot\"}}"
+	done
+	silk='{"type": "minecraft:item", "name": "minecraft:ore", "condition": {"enchantments": "minecraft:silk_touch"}}'
+	for drop in gold_ingot stone; do
+		file "$matcha" "data/minecraft/loot_table/blocks/$drop.json" "{\"pools\": [{\"rolls\": 1, \"entries\": [{\"type\": \"minecraft:alternatives\", \"children\": [
+			$silk, {\"type\": \"minecraft:item\", \"name\": \"minecraft:$drop\", \"condition\": {\"enchantments\": \"matcha:adamant_tool\"}},
+			{\"type\": \"minecraft:item\", \"name\": \"minecraft:raw\"}]}]}]}"
+	done
+	cp "$matcha/data/minecraft/loot_table/blocks/gold_ingot.json" "$matcha/data/minecraft/loot_table/blocks/nether_gold_ore.json"
+	for number in $(seq 20); do
+		file "$matcha" "data/matcha/recipe/food/meal$number.json" "$(food "meal$number" 96)"
+	done
+	file "$matcha" data/matcha/recipe/food/snack.json "$(food snack 72)"
+	file "$matcha" data/matcha/recipe/cut.json '{"type": "minecraft:stonecutting", "ingredient": "minecraft:x"}'
+	file "$matcha" data/matcha/advancement/recipe_unlocks/x.json '{"rewards": {"recipes": ["matcha:food/snack", "matcha:misspelled"]}}'
 	matcha_mcmeta='{"pack": {"min_format": [121, 0], "max_format": [121, 0]}}'
 
 	# overlay-107 applies on format 121 + wins over data/, overlay-129 doesnt
@@ -63,6 +85,11 @@ oneTimeSetUp() {
 		"vane_enchantments.EnchantmentTakeOff.Description": "boost", "vane_enchantments.EnchantmentWings.Name": "Wings"}'
 }
 
+food() { # name regeneration ticks
+	echo "{\"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"minecraft:x\", [\"minecraft:y\", \"minecraft:z\"]], \"result\": {\"components\": {\"minecraft:item_model\": \"matcha:$1\", \"minecraft:consumable\": {\"on_consume_effects\": [{\"effects\": [
+		{\"id\": \"minecraft:regeneration\", \"amplifier\": 2, \"duration\": $2, \"show_icon\": false}]}]}}}}"
+}
+
 pool() { # namespace: a lib pool w/ its loot table
 	echo "{\"rolls\": 1, \"entries\": [{\"type\": \"minecraft:loot_table\", \"value\": \"$1:entities/zombie\"}]}"
 }
@@ -76,11 +103,20 @@ line() { # name path: manifest line of its zip
 	echo "$(sha512sum "$SHUNIT_TMPDIR/$1.zip" | cut -d' ' -f1) $2 file://$SHUNIT_TMPDIR/$1.zip"
 }
 
+# for tests that only read it ∵ making takes a second
+shared_pack() {
+	[ -e "$SHUNIT_TMPDIR/shared" ] || { make_pack && touch "$SHUNIT_TMPDIR/shared"; }
+}
+
 # pack has stale files from older run
 make_pack() {
+	rm -f "$SHUNIT_TMPDIR/shared"
 	rm -rf "$repo"
 	file "$tables" old/stale.json '{}'
 	file "$pack" data/matcha/enchantment/stale.json '{}'
+	file "$pack" data/server/recipe/furnace/stale.json '{}'
+	file "$pack" data/server/recipe/vanilla/bread.json '{"type": "minecraft:crafting_shaped", "key": {"W": "minecraft:wheat", "#": "#x:tag"}}'
+	file "$pack" data/server/advancement/recipe_unlocks/server/stale.json '{"rewards": {"recipes": ["server:vanilla/bread"]}}'
 	file "$pack" data/server/tags/enchantment/overpowered.json "{\"values\": [\"matcha:big\", \"${overpowered:-vane_enchantments:wings}\"]}"
 	file "$pack" data/server/tags/enchantment/strong.json '{"values": ["matcha:angry"]}'
 	printf '%s\n' "$matcha_mcmeta" > "$matcha/pack.mcmeta"
@@ -107,7 +143,7 @@ pools_of() { # table: the item or loot table of every pool
 }
 
 testMergeKeepsBoth() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	# matchas pools + lib ones of overlay that applies, w/o vanilla copy
 	assertEquals '["minecraft:rabbit_hide","mob_heads:entities/zombie"]' "$(pools_of entities/zombie)"
 	assertEquals minecraft:entity "$(jq -r .type "$tables/entities/zombie.json")"
@@ -119,10 +155,56 @@ testMergeKeepsBoth() {
 }
 
 testEnchantingTable() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	# no minecraft:*, tags, lava_walker/enchantments of overlays that dont apply
 	assertEquals '{"replace":true,"values":["#minecraft:non_treasure","matcha:angry","matcha:big","matcha:fine","matcha:low","other:zap","vane_enchantments:take_off","vane_enchantments:wings"]}' \
 		"$(jq -c . "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json")"
+}
+
+testBlastFurnaceAndKiln() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	recipes=$pack/data/matcha/recipe
+	assertEquals "2, 2x as fast" '[2,100]' "$(jq -c '[.result.count, .cookingtime]' "$recipes/kiln/charcoal.json")"
+	assertEquals 100 "$(jq .cookingtime "$pack/data/server/recipe/blast/raw_gold.json")"
+	assertEquals '["minecraft:raw_gold",2]' "$(jq -c '[.ingredient, .result.count]' "$pack/data/server/recipe/blast/raw_gold.json")"
+	assertEquals "gear stays 1" '[["minecraft:gold_sword"],null]' \
+		"$(jq -c '[.ingredient, .result.count]' "$recipes/blast/gold_ingot_from_blasting_gold_materials.json")"
+	assertEquals "adamant drops it again, silk touch doesnt" \
+		'[["minecraft:ore","minecraft:gold_ingot","minecraft:raw"],[null,"minecraft:gold_ingot"]]' \
+		"$(jq -c '[.pools[].entries[0].children | map(.name)]' "$tables/blocks/gold_ingot.json")"
+	assertFalse "stone doubled" "[ -e '$tables/blocks/stone.json' ]"
+	assertFalse "nether gold doubled" "[ -e '$tables/blocks/nether_gold_ore.json' ]"
+}
+
+testFurnaceLikeVanilla() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	furnace=$pack/data/server/recipe/furnace
+	assertEquals '[["minecraft:raw_iron","minecraft:iron_ore","minecraft:deepslate_iron_ore"],{"id":"minecraft:iron_ingot"},200]' \
+		"$(jq -c '[.ingredient, .result, .cookingtime]' "$furnace/iron_ingot.json")"
+	assertEquals '["minecraft:iron_sword"]' "$(jq -c .ingredient "$furnace/iron_nugget.json")"
+	assertEquals 16 "$(find "$furnace" -name '*_glazed_terracotta.json' | wc -l)"
+	assertFalse "stale recipe stays" "[ -e '$furnace/stale.json' ]"
+	assertTrue "recipe made by hand deleted" "[ -e '$pack/data/server/recipe/vanilla/bread.json' ]"
+}
+
+testRecipeUnlocks() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	unlocks=$pack/data/server/advancement/recipe_unlocks
+	assertEquals '[["minecraft:x",["minecraft:y","minecraft:z"]],[["ingredient_1","ingredient_2"]],["matcha:food/meal1"]]' \
+		"$(jq -c '[[.criteria[].conditions.items[].items], .requirements, .rewards.recipes]' "$unlocks/matcha/food/meal1.json")"
+	assertEquals '["#x:tag","minecraft:wheat"]' "$(jq -c '[.criteria[].conditions.items[].items]' "$unlocks/server/vanilla/bread.json")"
+	assertTrue "made recipe without unlock" "[ -e '$unlocks/server/furnace/iron_ingot.json' ]"
+	assertFalse "matcha unlocks it already" "[ -e '$unlocks/matcha/food/snack.json' ]"
+	assertFalse "stonecutter has no book" "[ -e '$unlocks/matcha/cut.json' ]"
+	assertFalse "stale unlock stays" "[ -e '$unlocks/server/stale.json' ]"
+}
+
+testMeals() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	advancements=$pack/data/server/advancement
+	assertEquals 20 "$(find "$advancements/new_meal" -name '*.json' | wc -l)"
+	assertFalse "snack is a meal" "[ -e '$advancements/new_meal/snack.json' ]"
+	assertEquals '[20,20]' "$(jq -c '[(.criteria | length), (.requirements[0] | length)]' "$advancements/meal_eaten.json")"
 }
 
 costs_of() { # enchantment: min max weight anvil
@@ -130,7 +212,7 @@ costs_of() { # enchantment: min max weight anvil
 }
 
 testTableCosts() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals overpowered '[30,5,70,1,8]' "$(costs_of big)"
 	assertEquals strong '[20,5,70,1,4]' "$(costs_of angry)"
 	assertEquals "no costs of its own" '[10,5,70,2,2]' "$(costs_of low)"
@@ -144,7 +226,7 @@ testTableCosts() {
 }
 
 testOverpoweredWorn() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals "$(printf 'function server:overpowered_worn/count {enchantment:"%s"}\n' matcha:big vane_enchantments:wings)" \
 		"$(cat "$pack/data/server/function/overpowered_worn/count_all.mcfunction")"
 	assertContains "$(cat "$pack/data/matcha/function/setup/scoreboard/player_setup.mcfunction")" "execute unless score @s Hearts matches 1.. store result score @s Hearts run"
@@ -152,13 +234,13 @@ testOverpoweredWorn() {
 
 testLaterPackWinsFails() {
 	mkdir -p "$SHUNIT_TMPDIR/late"
-	file "$SHUNIT_TMPDIR/late" data/late/recipe/x.json '{}'
+	file "$SHUNIT_TMPDIR/late" data/late/recipe/x.json '{"type": "minecraft:stonecutting"}'
 	cp "$other/pack.mcmeta" "$SHUNIT_TMPDIR/late"
 	bsdtar -a -cf "$SHUNIT_TMPDIR/late.zip" -C "$SHUNIT_TMPDIR/late" .
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	line late world/datapacks/zz-late.zip >> "$repo/minecraft-files.txt"
 	assertTrue "nothing of it overridden" "sh guix/server/mc-server-pack.sh '$repo/minecraft-files.txt'"
-	file "$pack" data/late/recipe/x.json '{}'
+	file "$pack" data/late/recipe/x.json '{"type": "minecraft:stonecutting"}'
 	assertContains "$(sh guix/server/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/late/recipe/x.json: zz-late"
 }
 
@@ -170,27 +252,27 @@ testUnknownTaggedFails() {
 }
 
 testMobHeadsPowersMerged() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals '[1,"ice","moss"]' "$(jq -c '[.anvil_cost] + [.effects["minecraft:location_changed"][].effect]' "$pack/data/minecraft/enchantment/frost_walker.json")"
 	assertEquals '["minecraft:barter","minecraft:inverted:minecraft:gold_nugget","minecraft:entity_properties:minecraft:music_disc_13"]' \
 		"$(jq -c '[.type] + [.pools[] | .condition.type + ":" + .entries[0].name]' "$tables/gameplay/piglin_bartering.json")"
 }
 
 testBuildHeight() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	heights='[.height, .logical_height]'
 	assertEquals '[432,432]' "$(jq -c "$heights" "$pack/data/minecraft/dimension_type/overworld.json")"
 	assertEquals "nether roof stays" '[304,128]' "$(jq -c "$heights" "$pack/data/minecraft/dimension_type/the_nether.json")"
 }
 
 testHeadOffKeepsHearts() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals "execute if score @s Hearts matches 1.. run function matcha:mechanics/heart_container/set_max_hp" "$(cat "$pack/data/mob_heads_powers/function/unequip.mcfunction")"
 	assertFalse "equip copied" "[ -e '$pack/data/mob_heads_powers/function/equip.mcfunction' ]"
 }
 
 testStrongHeadsWeaker() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	equip=$pack/data/mob_heads_powers/function/app/equip
 	assertEquals "$(printf 'effect give @s resistance infinite 1 true\neffect give @s slowness infinite 2 true')" "$(cat "$equip/turtle.mcfunction")"
 	assertEquals 'effect give @s regeneration infinite 0 true' "$(cat "$equip/frog.mcfunction")"
@@ -205,7 +287,7 @@ testSameFileFails() {
 }
 
 testSetupWithoutTellraw() {
-	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals "$(printf '# load\nfunction matcha:start')" "$(cat "$pack/data/matcha/function/setup/load.mcfunction")"
 	assertEquals "function matcha:update" "$(cat "$pack/data/matcha/function/setup/update_this_player.mcfunction")"
 }

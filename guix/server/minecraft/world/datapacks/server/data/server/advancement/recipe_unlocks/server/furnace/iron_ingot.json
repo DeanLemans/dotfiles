@@ -1,0 +1,28 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:raw_iron",
+							"minecraft:iron_ore",
+							"minecraft:deepslate_iron_ore"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:furnace/iron_ingot"
+		]
+	}
+}

@@ -1,22 +1,31 @@
 {
 	"type": "minecraft:multi_action",
 	"title": "server help",
+	"external_title": "DEANS FUCKING COOL HELP STUFF FOR THIS SERVER!!!",
 	"body": [
 		{
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "used to vanilla?", "color": "gold" },
-				"\nhearts only come back from food, sleeping + potions, hunger bar is gone\n",
-				"no furnace from cobblestone, it goes like this:\n",
-				{ "text": "campfire ", "color": "aqua" },
-				"cooks food. 2 sticks above 2 logs. light it: 2 flint, or 2 sticks + grass\n",
-				{ "text": "mud kiln ", "color": "aqua" },
-				"copper, stone, glass, charcoal\n",
-				{ "text": "blast furnace ", "color": "aqua" },
-				"iron, gold, diamond ore\n",
-				"dying costs 1 heart, stops at 8 hearts. you keep your items in the overworld, in the nether + end they are in a grave\n",
-				"you can sleep during the day too, more people in bed = faster\n",
+				"",
+				{ "text": "[ john pork ]", "color": "aqua", "underlined": true, "click_event": { "action": "show_dialog", "dialog": "welcome:pork" } },
+				"     ",
+				{ "text": "[ next page ]", "color": "aqua", "underlined": true, "click_event": { "action": "show_dialog", "dialog": "welcome:more" } }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " play it like vanilla ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\nhunger bar is gone. hearts come back on their own: 1 heart per 1.5 minutes. food, sleeping + potions are faster\n",
+				{ "text": "furnace (oven) ", "color": "aqua" },
+				"8 cobblestone, smelts like you know it\n",
+				{ "text": "easy food ", "color": "aqua" },
+				"bread, cookies, mushroom / rabbit / suspicious stew + pumpkin pie, same recipes. heals less than matcha food\ncombine 2 damaged tools in a grindstone, crafting table cant\nturtle helmet: baby turtles drop it when they grow up. wind charges: from breezes\ndying costs 1 heart, stops at 8 hearts. you keep your items in the overworld, in the nether + end they are in a grave\nyou can sleep during the day too, more people in bed = faster\n",
 				{ "text": "missing a recipe? pick up what its made of, then its in recipe book", "color": "gray" }
 			]
 		},
@@ -24,8 +33,46 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "not in vanilla", "color": "gold" },
-				"\nsneak + mine: up to 10 ores or logs at once\nbreak crops with a hoe: replants them\nsneak + right click most animals: ride them\nright click grown crops with an empty hand: harvest + replant\nright click stairs, slabs or carpet with an empty hand: sit\npress a button next to chests: sorts them\nshears on an item frame: invisible\ndirt paths make you faster\n",
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " want more? matcha ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "campfire ", "color": "aqua" },
+				"cooks food. 2 sticks above 2 logs. light it: 2 flint, or 2 sticks + grass\n",
+				{ "text": "mud kiln ", "color": "aqua" },
+				"stone, glass, bricks, charcoal. 2x as fast as a furnace, 2 glass, bricks or charcoal each time\n",
+				{ "text": "blast furnace ", "color": "aqua" },
+				"ores + old gear. 2x as fast, 2 ingots per raw iron, gold, copper or silver\n",
+				{ "text": "big meals ", "color": "aqua" },
+				"4 hearts or more, extra yellow hearts for 5 minutes + heals players next to you. new ones give rewards, 20 different = crystal heart\n",
+				{ "text": "full armor sets ", "color": "aqua" },
+				"steel: resistance, electrum: fire resistance, hepatizon: haste, adamant: strength, shakudo: 2 extra hearts"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " not in vanilla ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "sneak + mine:", "color": "aqua" },
+				" up to 10 ores or logs at once\n",
+				{ "text": "break crops with a hoe:", "color": "aqua" },
+				" replants them\n",
+				{ "text": "sneak + right click most animals:", "color": "aqua" },
+				" ride them\n",
+				{ "text": "right click grown crops with an empty hand:", "color": "aqua" },
+				" harvest + replant\n",
+				{ "text": "right click stairs, slabs or carpet with an empty hand:", "color": "aqua" },
+				" sit\n",
+				{ "text": "press a button next to chests:", "color": "aqua" },
+				" sorts them\n",
+				{ "text": "shears on an item frame:", "color": "aqua" },
+				" invisible\ndirt paths make you faster\n",
 				{ "text": "mob heads ", "color": "aqua" },
 				"have powers when you wear them, mobs drop them sometimes: ",
 				{ "text": "list", "color": "aqua", "underlined": true, "click_event": { "action": "open_url", "url": "https://modrinth.com/datapack/mob-heads-powers" } }
@@ -35,7 +82,10 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "cool stuff to craft", "color": "gold" },
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " cool stuff to craft ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				"\n",
 				{ "text": "trowel ", "color": "aqua" },
 				"places random blocks from your hotbar\n",
@@ -51,15 +101,19 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "enchanting", "color": "gold" },
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " enchanting ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				"\nneeds bookshelves, better enchantments only show up at higher levels\n",
 				{ "text": "[strong] ", "color": "gold" },
 				"-5 levels, weakness for 5 minutes\n",
 				{ "text": "[overpowered] ", "color": "red" },
-				"-1 heart, -10 levels, weakness + slowness for 10 minutes\n",
-				"table only shows 1 enchantment, hidden ones that come with cost same\n",
-				"tip: enchant books, smaller chance that it costs smth + you choose what it goes on\n",
-				"armor: max 2 [overpowered] worn, each extra = -1 heart until you take it off\n",
+				"-1 heart, -10 levels, weakness + slowness for 10 minutes\ntable only shows 1 enchantment, hidden ones that come with cost same\n",
+				{ "text": "tip:", "color": "aqua" },
+				" enchant books, smaller chance that it costs smth + you choose what it goes on\n",
+				{ "text": "armor:", "color": "aqua" },
+				" max 2 [overpowered] worn, each extra = -1 heart until you take it off\n",
 				{ "text": "crystal hearts give hearts back", "color": "gray" }
 			]
 		},
@@ -67,7 +121,10 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "call pets with a goat horn", "color": "gold" },
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " call pets with a goat horn ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				"\ncat, dog, horse, parrot, nautilus, ghast\n1. tame + give it a name tag\n2. hold the goat horn, look at the pet + sneak. use the horn = it comes to you\n",
 				{ "text": "reset the horn: look straight up + sneak 2 seconds", "color": "gray" }
 			]
@@ -76,7 +133,10 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "give a pet away", "color": "gold" },
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " give a pet away ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				"\nwrite the players name in a book and quill, hold it, look at pet + sneak. they need be online"
 			]
 		},
@@ -84,7 +144,10 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
-				{ "text": "type in chat", "color": "gold" },
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " type in chat ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				"\n",
 				{ "text": "/finditem <item>", "color": "aqua" },
 				" item in chests nearby. or shift + right click the item in inventory\n",
@@ -94,7 +157,15 @@
 				" server status, last backup, this menu"
 			]
 		},
-		{ "type": "minecraft:plain_message", "contents": { "text": "or click one:", "color": "gold" } }
+		{
+			"type": "minecraft:plain_message",
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " or click one ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true }
+			]
+		}
 	],
 	"columns": 3,
 	"actions": [
@@ -107,6 +178,6 @@
 		{ "label": "/backpack", "tooltip": "extra 3 rows", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack" } },
 		{ "label": "/heads", "tooltip": "32000 heads for decoration, cost 1 bone each", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
 		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } },
-		{ "label": "more stuff", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:more" } }
+		{ "label": "next page", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:more" } }
 	]
 }

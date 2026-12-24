@@ -1,0 +1,29 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:raw_gold",
+							"minecraft:gold_ore",
+							"minecraft:deepslate_gold_ore",
+							"minecraft:nether_gold_ore"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:furnace/gold_ingot"
+		]
+	}
+}

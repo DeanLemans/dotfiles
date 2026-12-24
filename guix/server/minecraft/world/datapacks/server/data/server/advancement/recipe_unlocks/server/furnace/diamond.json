@@ -1,0 +1,28 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:vindicator_spawn_egg",
+							"minecraft:diamond_ore",
+							"minecraft:deepslate_diamond_ore"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"server:furnace/diamond"
+		]
+	}
+}

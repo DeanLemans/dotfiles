@@ -33,3 +33,8 @@ scoreboard objectives add left_game minecraft.custom:minecraft.leave_game
 
 scoreboard objectives add overpowered_worn dummy
 function server:overpowered_worn/check
+
+scoreboard objectives add different_meals dummy
+function server:metal_armor/check
+
+function server:slow_healing/check

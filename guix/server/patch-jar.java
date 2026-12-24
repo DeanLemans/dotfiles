@@ -30,6 +30,12 @@ class PatchJar {
 	static final ClassDesc VALUED = ClassDesc.of("io.papermc.paper.datacomponent.DataComponentType$Valued");
 	static final ClassDesc COST = ClassDesc.of("io.papermc.paper.registry.data.EnchantmentRegistryEntry$EnchantmentCost");
 
+	static final ClassDesc CONNECTION = ClassDesc.of("com.velocitypowered.proxy.connection.MinecraftConnection");
+	static final ClassDesc ENCODER = ClassDesc.of("com.velocitypowered.proxy.protocol.netty.MinecraftEncoder");
+	static final ClassDesc STATE = ClassDesc.of("com.velocitypowered.proxy.protocol.StateRegistry");
+	static final ClassDesc CHANNEL = ClassDesc.of("io.netty.channel.Channel");
+	static final ClassDesc PIPELINE = ClassDesc.of("io.netty.channel.ChannelPipeline");
+
 	// max damage of the item, not of its material: matcha tools have their own
 	static final Patch VEINMINER = new Patch("de/miraculixx/veinminer/VeinMinerEvent", "remainingDurability",
 		List.of("getType", "getMaxDurability"), (code, owner, method) -> switch (owner + "." + method) {
@@ -55,6 +61,24 @@ class PatchJar {
 				case "minimumCost" -> cost(code, 20, 3);
 				case "maximumCost" -> cost(code, 70, 0);
 				default -> {}
+			}
+			return false;
+		});
+
+	// what velocity does itself after StartUpdate: chat waits until the client switched, else "unknown packet id" kicks it after /login
+	static final Patch LOGIN = new Patch("icu/h2l/login/vServer/outpre/handler/bridge/OutPreClientBridgeSessionHandlerLogic",
+		"releaseToVelocity$lambda$0", List.of("write", "flush"), (code, owner, method) -> {
+			if (method.equals("flush")) {
+				code.dup()
+					.invokevirtual(CONNECTION, "getChannel", MethodTypeDesc.of(CHANNEL))
+					.invokeinterface(CHANNEL, "pipeline", MethodTypeDesc.of(PIPELINE))
+					.loadConstant(ENCODER)
+					.invokeinterface(PIPELINE, "get", MethodTypeDesc.of(ClassDesc.of("io.netty.channel.ChannelHandler"), ConstantDescs.CD_Class))
+					.checkcast(ENCODER)
+					.getstatic(STATE, "CONFIG", STATE)
+					.invokevirtual(ENCODER, "setState", MethodTypeDesc.of(ConstantDescs.CD_void, STATE))
+					.dup()
+					.invokevirtual(CONNECTION, "addPlayPacketQueueOutboundHandler", MethodTypeDesc.of(ConstantDescs.CD_void));
 			}
 			return false;
 		});
@@ -87,7 +111,7 @@ class PatchJar {
 		try (var in = new ZipFile(args[0]); var out = new ZipOutputStream(Files.newOutputStream(Path.of(args[1])))) {
 			for (var entry : in.stream().toList()) {
 				var bytes = in.getInputStream(entry).readAllBytes();
-				for (var patch : List.of(VEINMINER, VANE)) {
+				for (var patch : List.of(VEINMINER, VANE, LOGIN)) {
 					if (!entry.getName().equals(patch.className() + ".class")) continue;
 					bytes = patched(bytes, patch);
 					patched++;

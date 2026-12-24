@@ -1,0 +1,22 @@
+{
+	"parent": "matcha:tutorial/cook_food",
+	"display": {
+		"icon": {
+			"id": "minecraft:poisonous_potato",
+			"components": {
+				"minecraft:item_model": "matcha:mushroom_soup"
+			}
+		},
+		"title": "not a picky eater",
+		"description": "eat 5 different meals that heal 4 hearts or more: 100 xp",
+		"frame": "task"
+	},
+	"criteria": {
+		"eaten": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"rewards": {
+		"experience": 100
+	}
+}

@@ -1,0 +1,58 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"group": "suspicious_stew",
+	"ingredients": [
+		"minecraft:bowl",
+		"#minecraft:mushrooms",
+		"#minecraft:mushrooms",
+		[
+			"minecraft:closed_eyeblossom"
+		]
+	],
+	"result": {
+		"id": "minecraft:suspicious_stew",
+		"components": {
+			"minecraft:lore": [
+				{
+					"text": "\ue030\ue032",
+					"color": "red",
+					"italic": false
+				}
+			],
+			"!minecraft:food": {},
+			"minecraft:consumable": {
+				"consume_seconds": 1.6,
+				"sound": "minecraft:entity.generic.drink",
+				"has_consume_particles": true,
+				"on_consume_effects": [
+					{
+						"type": "minecraft:apply_effects",
+						"effects": [
+							{
+								"id": "minecraft:regeneration",
+								"amplifier": 2,
+								"duration": 36,
+								"show_particles": false,
+								"show_icon": false
+							}
+						]
+					}
+				]
+			},
+			"minecraft:use_remainder": {
+				"id": "minecraft:bowl"
+			},
+			"minecraft:suspicious_stew_effects": [
+				{
+					"id": "minecraft:nausea",
+					"duration": 140
+				}
+			],
+			"minecraft:custom_data": {
+				"version": 1
+			}
+		}
+	},
+	"show_notification": false
+}

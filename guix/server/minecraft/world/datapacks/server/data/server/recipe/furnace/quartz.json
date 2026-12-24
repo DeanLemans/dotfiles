@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:smelting",
+	"category": "blocks",
+	"cookingtime": 200,
+	"experience": 0.2,
+	"ingredient": [
+		"minecraft:lapis_ore"
+	],
+	"result": {
+		"id": "minecraft:quartz"
+	},
+	"show_notification": false
+}

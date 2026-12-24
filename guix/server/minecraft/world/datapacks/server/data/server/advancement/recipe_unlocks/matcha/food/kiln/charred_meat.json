@@ -1,0 +1,30 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:rabbit",
+							"minecraft:chicken",
+							"minecraft:beef",
+							"minecraft:porkchop",
+							"minecraft:mutton"
+						]
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"matcha:food/kiln/charred_meat"
+		]
+	}
+}

@@ -1,0 +1,92 @@
+{
+	"parent": "matcha:tutorial/obtain_adamant_tool",
+	"display": {
+		"icon": {
+			"id": "minecraft:netherite_chestplate",
+			"components": {
+				"minecraft:item_model": "minecraft:netherite_chestplate"
+			}
+		},
+		"title": "full adamant set",
+		"description": "strength while you wear all 4, reinforced elytra counts as chestplate",
+		"frame": "goal"
+	},
+	"criteria": {
+		"worn": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_helmet"
+								}
+							},
+							"chest": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_chestplate"
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"elytra": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:equipment": {
+							"head": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_helmet"
+								}
+							},
+							"chest": {
+								"predicates": {
+									"minecraft:custom_data": {
+										"PublicBukkitValues": {
+											"vane:custom_item_identifier": "vane_trifles:reinforced_elytra"
+										}
+									}
+								}
+							},
+							"legs": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_leggings"
+								}
+							},
+							"feet": {
+								"components": {
+									"minecraft:item_model": "minecraft:netherite_boots"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"requirements": [
+		[
+			"worn",
+			"elytra"
+		]
+	]
+}
