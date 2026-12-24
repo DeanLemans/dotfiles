@@ -1,15 +1,22 @@
 #!/bin/sh
-# quick checks before commit/reconfigure. needs shellcheck shfmt shunit2 jq yq bsdtar wak qjs
+# quick checks before commit/reconfigure. needs chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs
 # `guix/check.sh minecraft` also tests w/ real game + jars, after changing datapacks/plugins (needs java 25+, first time ~180 MB)
 # `guix/check.sh server` also evaluates config on server (dry run, few minutes)
 set -eu
 set -o pipefail
 cd "$(dirname "$0")/.."
-for tool in shellcheck shfmt shunit2 jq yq bsdtar wak qjs; do
+for tool in chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs; do
 	command -v "$tool" > /dev/null || {
 		echo "check: no $tool installed" >&2
 		exit 1
 	}
+done
+# tests run next to the lint, only output of failed ones gets shown
+results=$(mktemp -d)
+trap 'rm -rf "$results"' EXIT
+[ "${1:-}" = minecraft ] && game_test=tests/minecraft/game_test.sh || game_test=
+for file in tests/*_test.sh $game_test; do
+	{ sh "$file" > "$results/${file##*/}" 2>&1 && rm "$results/${file##*/}"; } &
 done
 failed=0
 for file in guix/channels.scm guix/server/*.scm; do
@@ -50,15 +57,15 @@ for file in $files; do
 	script "$file" | shellcheck -s sh ${allow:+-e "$allow"} - || fail shellcheck "$file"
 	script "$file" | shfmt -p -ci -sr --filename "$file" -d || fail shfmt "$file"
 done
-for file in tests/*_test.sh; do
-	sh "$file" || fail test "$file"
+wait
+for result in "$results"/*; do
+	[ -e "$result" ] || continue
+	cat "$result" >&2
+	fail test "${result##*/}"
 done
 [ "$failed" -eq 0 ] || exit 1
-case ${1:-} in
-	minecraft) exec sh tests/minecraft/game_test.sh ;;
-	server) ;;
-	*) exit 0 ;;
-esac
+echo "check ok"
+[ "${1:-}" = server ] || exit 0
 
 shared() { sed -n "s/^$1 *= *\"\{0,1\}\([^\"# ]*\).*/\1/p" home/.chezmoidata.toml; }
 # working tree incl uncommitted + new files. login shell there is fish ∴ sh -c

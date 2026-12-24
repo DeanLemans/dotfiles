@@ -69,7 +69,7 @@ guix system, all of it in `guix/server/`. only my own machines, no paid vps / co
 - `home.scm`: user packages
 - `binaries.scm`: shit guix doesnt have, update by hand
 - `channels.scm`: pinned guix + nonguix + sops-guix. `guix/update-channels.sh` makes a new pin, read the diff before reconfigure
-- `guix/check.sh`: checks every scm + sh file and runs the tests, also runs before a commit that touches them. `guix/check.sh server` does a dry run on the server too, takes minutes but finds errors the quick one cant
+- `guix/check.sh`: checks every scm + sh file and runs the tests, also runs before a commit that touches them. `guix/check.sh minecraft` loads the datapacks in the real game code, for when i change those. `guix/check.sh server` does a dry run on the server too, takes minutes but finds errors the quick one cant
 
 ### changing smth
 
@@ -103,6 +103,8 @@ for configs the repo only has what i changed from the default. on every start mc
 jars, plugins + datapacks are listed in `guix/server/minecraft-files.txt` with url + hash, the jars arent in the repo. jars + datapack zips not on the list get removed from the server. to update, run `sh guix/server/mc-files.sh update` on the main pc, read the diff, commit.
 
 everything lives in `/srv/minecraft`, its own subvolume, so a backup is one snapshot. saving is off while it gets made. world, logs, bans + hyperzonelogin db are not in the repo.
+
+backups get made every night but stay on the servers own disk. `server-backup-fetch` on the main pc gets the newest one (~7 GB, encrypted) into `~/backups/server` and keeps the last 2.
 
 ### how join works man
 

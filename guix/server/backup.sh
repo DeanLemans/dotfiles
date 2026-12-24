@@ -1,6 +1,6 @@
 #!/bin/sh
 # root, daily: btrbk snapshots > btrfs send > zstd > age (post-quantum) into /var/backups. private key only on main pc
-# fetch: scp -r <user>@<server>:/var/backups/ .
+# fetch: server-backup-fetch on main pc
 # restore: age -d -i ~/.config/age/backup.key f.age | zstd -d | btrfs receive <dir>
 set -eu
 btrbk_conf=$1

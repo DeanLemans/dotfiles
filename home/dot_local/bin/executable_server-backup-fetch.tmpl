@@ -1,0 +1,33 @@
+#!/bin/sh
+# newest server backup > this pc ∵ server keeps them on same disk as the data. ~7 GB, stays encrypted
+# restore: see guix/server/backup.sh
+set -eu
+server='{{ .serverUser }}@[{{ .serverAddress }}]'
+out=${1:-$HOME/backups/server}
+mkdir -p "$out"
+
+files=$(rsync --list-only "$server:/var/backups/" | awk '{ print $NF }')
+set --
+for kind in home world system; do
+	newest=$(printf '%s\n' "$files" | grep "^$kind-.*\.age$" | sort | tail -n 1)
+	[ -n "$newest" ] || {
+		echo "server-backup-fetch: no $kind backup on the server" >&2
+		exit 1
+	}
+	set -- "$@" "$newest"
+done
+
+# stopped halfway = goes on from there next time. own folder ∴ half file never counts as backup
+for file in "$@"; do
+	rsync --partial-dir=.partial --info=progress2 --human-readable "$server:/var/backups/$file" "$out/"
+done
+
+# only after all 3 worked: keeps last 2 of each
+rm -rf "$out/.partial"
+for kind in home world system; do
+	printf '%s\n' "$out/$kind"-*.age | sort -r | tail -n +3 | while IFS= read -r old; do
+		rm -f "$old"
+		echo "removed $old"
+	done
+done
+echo "in $out: $*"

@@ -54,6 +54,7 @@
 {{ if ne $machine "main" }}
 # only on main
 .local/bin/mc-forward
+.local/bin/server-backup-fetch
 .floorp
 .floorp/**
 .chezmoiscripts/install-floorp-policies.sh
