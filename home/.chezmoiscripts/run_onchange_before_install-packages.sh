@@ -29,7 +29,6 @@ godot:game engine
 equibop:discord client
 betterbird-bin:mail
 flatpak:for obs + pixelorama
-python-pipx:for promnesia
 inotify-tools:instant link-agents-watch
 ripgrep:grep replacement, agents use it
 fd:find replacement, agents use it
@@ -38,11 +37,24 @@ go-yq:edit yaml + toml
 shellcheck:shell script lint
 shfmt:shell script format
 difftastic:diffs in lazygit
-uv:python packages
+git-delta:diffs in chezmoi + lazygit
+uv:python packages, promnesia
 ast-grep:search code by structure
+yggdrasil:reach server
+tor:reach server when yggdrasil is down
+openbsd-netcat:ssh over tor
+socat:mc-forward, minecraft over yggdrasil
+rsync:server-backup-fetch
+age:open server backups
+sops:edit guix/secrets
+guile:guix/check.sh
+shunit2:guix/check.sh
+quickjs-ng:guix/check.sh
+lowdown:site build
 floorp-bin:browser"
 aur="albert:launcher
-chezmoi_modify_manager:kde configs, apply fails without it"
+chezmoi_modify_manager:kde configs, apply fails without it
+wak-git:site build + guix/check.sh"
 flatpaks="com.obsproject.Studio:obs
 com.orama_interactive.Pixelorama:pixelorama"
 
@@ -91,8 +103,7 @@ if command -v flatpak > /dev/null 2>&1; then
 	fi
 fi
 
-if ! command -v promnesia > /dev/null 2>&1 && command -v pipx > /dev/null 2>&1 &&
-	ask_yes_no "install promnesia (browser history, pipx)?"; then
-	pipx install promnesia
-	pipx inject promnesia browserexport sqlite_backup
+if ! command -v promnesia > /dev/null 2>&1 && command -v uv > /dev/null 2>&1 &&
+	ask_yes_no "install promnesia (browser history, uv)?"; then
+	uv tool install promnesia --with browserexport --with sqlite_backup
 fi
