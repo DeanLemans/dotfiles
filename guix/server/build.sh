@@ -65,6 +65,8 @@ else
 fi
 
 for service in $changed; do
+	# off (ram), restart would start it
+	[ "$service" != nostr ] || herd status nostr | grep -q 'It is running' || continue
 	herd restart "$service" || failed="$failed restart-$service"
 done
 

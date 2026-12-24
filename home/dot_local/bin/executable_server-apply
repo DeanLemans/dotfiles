@@ -7,7 +7,7 @@ status=/var/log/server-apply.status
 marker=${XDG_STATE_HOME:-$HOME/.local/state}/server-apply-requested
 
 git -C "$repo" pull --ff-only
-chezmoi apply "$HOME/.local/bin"
+chezmoi apply "$HOME/.local/bin" "$HOME/.config/fish/conf.d"
 
 mkdir -p "${marker%/*}"
 touch "$marker"

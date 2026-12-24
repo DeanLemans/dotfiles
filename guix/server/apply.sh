@@ -41,8 +41,12 @@ git -C "$repo" reset --hard "$head" || fail "git"
 commit=$(git -C "$repo" rev-parse --short HEAD)
 echo "commit $commit"
 
-guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm" ||
+guix time-machine -C "$repo/guix/channels.scm" -- system reconfigure "$repo/guix/server/config.scm" || {
+	# guix only says where log of failed build is
+	build_log=$(tac /var/log/server-apply.log | sed "/^== /q" | sed -n "s/^View build log at '\(.*\)'\.$/\1/p" | tail -n 1)
+	[ -z "$build_log" ] || gzip -dc "$build_log" | tail -n 20
 	fail "reconfigure, the old system keeps running"
+}
 
 failed=
 while read -r service; do

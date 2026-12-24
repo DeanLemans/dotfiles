@@ -19,6 +19,10 @@ check filesystem rootfs with path /
 check program smart with path "@SMARTCTL@ -H @SMART_DEVICE@"
     group system
     if status != 0 then alert
+# counts since ever, after fixing: btrfs device stats -z /
+check program disk-errors with path "@BTRFS@ device stats --check /"
+    group system
+    if status != 0 then alert
 
 # touched by backup.sh when it worked, missing = none yet
 check file backup with path /var/backups/last-success
@@ -59,7 +63,7 @@ check program nftables with path "@NFT@ list ruleset"
     group system
     if status != 0 then alert
 
-# site ports get added below by config.scm (protocols.scm)
+# site ports get added below by config.scm (protocols.scm). every 2 min ∵ each check = log lines in the service + shepherd
 check host ssh with address 127.0.0.1
     group system
     if failed port 22 then alert
@@ -76,9 +80,9 @@ check host 9p with address 127.0.0.1
     if failed port 564 then alert
 @PROTOCOL_CHECKS@
 # what players use, from name to velocity. needs modem to loop traffic back to own public ip
-check host dynv6 with address de-deanste-dean-mc.v6.rocks
+check host dynv6 with address @PUBLIC_NAME@
     group minecraft
     if failed port @PUBLIC_PORT@ then alert
-check host duckdns with address de-deanste-dean-mc.duckdns.org
+check host duckdns with address @PUBLIC_NAME_BACKUP@
     group minecraft
     if failed port @PUBLIC_PORT@ then alert

@@ -1,17 +1,21 @@
 #!/bin/sh
 # server-status [networks|protocols|minecraft|system]
+# server-status problems = only whats broken, fish shows it on login
 # server-status herd = shepherd services, server-status log <name> = follow log (both root)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
 monit_page() {
 	curl -fsS -m 5 "http://127.0.0.1:2812$1"
 }
+# box lines cut ∴ fits screen. no [┌├└]: w/o locale (status page) that matches bytes = every row
+cut_box_lines() {
+	sed '/┌/d; /├/d; /└/d'
+}
 case ${1:-} in
 	'')
 		# only on screen: status page is public, fastfetch shows local ip ETC
 		[ ! -t 1 ] || fastfetch
-		# box lines cut ∴ fits screen
 		if summary=$(monit_page /_summary); then
-			printf '%s\n' "$summary" | sed '/[┌├└]/d'
+			printf '%s\n' "$summary" | cut_box_lines
 		else
 			echo "monit not answering, as root: herd status monit" >&2
 		fi
@@ -30,7 +34,20 @@ case ${1:-} in
 		echo
 		cat /etc/server-addresses
 		;;
+	problems)
+		if summary=$(monit_page /_summary); then
+			# awk ∵ grep calls │ binary w/o locale
+			printf '%s\n' "$summary" | awk '/│/ && !/(OK|Not monitored|Waiting|Initializing|Service Name) /'
+		else
+			echo "monit not answering, as root: herd status monit"
+		fi
+		for job in apply build; do
+			case $(cat "/var/log/server-$job.status" 2> /dev/null) in
+				failed*) echo "last $job: $(cat "/var/log/server-$job.status")" ;;
+			esac
+		done
+		;;
 	herd) exec /run/privileged/bin/su -c 'herd status' ;;
 	log) exec /run/privileged/bin/su -c "tail -n 50 -f /var/log/${2:?usage: server-status log <name>}.log" ;;
-	*) monit_page "/_summary?group=$1" | sed '/[┌├└]/d' ;;
+	*) monit_page "/_summary?group=$1" | cut_box_lines ;;
 esac

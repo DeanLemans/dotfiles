@@ -1,5 +1,5 @@
 #!/bin/sh
-# root, once at boot: waits for minecraft (max 6 min) + 1 monit cycle > server-status on tty1
+# root, once at boot: waits for minecraft (max 6 min) + slowest monit check (2 min) > server-status on tty1
 # as user ∵ root must not run script user can write to
 user=$1
 port=$2
@@ -9,7 +9,7 @@ while ! ss -tln | grep -q ":$port " && [ "$i" -lt 72 ]; do
 	sleep 5
 	i=$((i + 1))
 done
-sleep 40
+sleep 130
 
 {
 	echo

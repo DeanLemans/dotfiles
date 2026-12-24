@@ -99,10 +99,13 @@
    "monitrc" (local-file "monitrc")
    (list (cons "@SMART_DEVICE@" %smart-device)
          (cons "@SMARTCTL@" (file-append (specification->package "smartmontools") "/sbin/smartctl"))
+         (cons "@BTRFS@" (file-append (specification->package "btrfs-progs") "/bin/btrfs"))
          (cons "@NFT@" (file-append (specification->package "nftables") "/sbin/nft"))
          (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
          (cons "@PURPUR_PORT@" (shared "purpurPort"))
          (cons "@PUBLIC_PORT@" (shared "publicPort"))
+         (cons "@PUBLIC_NAME@" (shared "publicName"))
+         (cons "@PUBLIC_NAME_BACKUP@" (shared "publicNameBackup"))
          (cons "@NNCP_PORT@" (number->string (protocol-port 'nncp)))
          (cons "@PROTOCOL_CHECKS@"
                (apply string-append
@@ -112,8 +115,8 @@
                            (cond ((string? monit)
                                   (format #f "check process ~a matching \"~a\"\n    group protocols\n" name monit))
                                  (monit
-                                  (format #f "check host ~a with address 127.0.0.1\n    group ~a\n    if failed port ~a then alert\n"
-                                          name (if (eq? monit 'networks) 'networks 'protocols) port))
+                                  (format #f "check host ~a with address 127.0.0.1\n    every \"*/2 * * * *\"\n    group protocols\n    if failed port ~a then alert\n"
+                                          name port))
                                  (else #f))))
                        %protocols))))))
 
@@ -165,7 +168,11 @@
                         (list (shepherd-timer '(guix-gc) "0 12 1 * *"
                                               #~(#$(file-append (specification->package "guix") "/bin/guix")
                                                  "gc" "--delete-generations=1m")
-                                              #:requirement '(user-processes guix-daemon))))))
+                                              #:requirement '(user-processes guix-daemon))))
+        ;; reads everything once a month ∴ rotten blocks show up in monit (disk-errors) before backups are full of them
+        (service btrfs-scrub-service-type
+                 (btrfs-scrub-configuration
+                  (schedule "0 6 1-7 * 0")))))
 
 ;; private key in /etc/yggdrasil-private.conf, never in repo
 ;; no relay yet ∴ public NL peers, tls only
@@ -215,7 +222,7 @@
                                             #:log-file "/var/log/monit-daemon.log"))))
                                (stop #~(make-kill-destructor)))))))
 
-;; reconfigure leaves running services on old config ∴ server-apply restarts these. nftables + sops-secrets are one-shot, nncp is started by hand
+;; reconfigure leaves running services on old config ∴ server-apply restarts these. nftables + sops-secrets are one-shot
 (define %services-restart-list
   (list (simple-service 'restart-list etc-service-type
                         `(("restart-services"
@@ -223,7 +230,7 @@
                                         (string-join
                                          (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd")
                                                  (filter-map (lambda (entry)
-                                                               (and (not (eq? (car entry) 'nncp))
+                                                               (and (cadddr entry)
                                                                     (symbol->string (car entry))))
                                                              %protocols))
                                          "\n" 'suffix)))))))
@@ -299,7 +306,8 @@
   (list (simple-service 'dns-update shepherd-root-service-type
                         (list (shepherd-timer '(dns-update) "*/5 * * * *"
                                               #~(#$(script "dns-update" (local-file "dns-update.sh")
-                                                           "coreutils" "curl" "grep"))
+                                                           "coreutils" "curl" "grep")
+                                                 #$(shared "publicName") #$(shared "publicNameBackup"))
                                               #:requirement '(networking user-processes sops-secrets))))))
 
 ;; always #t ∵ failed fastfetch must not block console login
@@ -358,8 +366,9 @@
    (timezone "Europe/Amsterdam")
    (locale "en_US.utf8")
 
-   ;; purpur needs 1 fast core. rest is hardening
+   ;; purpur needs 1 fast core. damon_stat = memory stats nobody reads, 9% of a core. rest is hardening
    (kernel-arguments (cons* "cpufreq.default_governor=performance"
+                            "damon_stat.enabled=N"
                             "init_on_alloc=1"
                             "slab_nomerge"
                             "page_alloc.shuffle=1"
