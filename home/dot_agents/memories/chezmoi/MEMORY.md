@@ -1,4 +1,5 @@
 - [dotfiles-repo](dotfiles-repo.md): chezmoi dotfiles facts: public repo, per-machine data, sudo install scripts (never apply unasked), commit only when asked
-- [no-builds-or-dry-runs](no-builds-or-dry-runs.md): no server builds or guix dry runs unless Dean asks, local syntax check only
+- [link-agents](link-agents.md): how ~/.agents gets hooked into claude, codex, opencode, gemini: link-agents, the watcher, the hook
+- [no-builds-or-dry-runs](no-builds-or-dry-runs.md): no server builds or guix dry runs unless Dean asks, local syntax check only; browser screenshots are ok
 - [site-build-direction](site-build-direction.md): future site goals (mf2, aria, json-ld, mermaid, bases, graph, embeds), suckless, not asked work yet
-- [no-screenshots](no-screenshots.md): no browser screenshots of the site, Dean tests the looks
+- [ssh-key-and-networks](ssh-key-and-networks.md): 1 ssh key everywhere, main + server on different networks, onion service, how to move files

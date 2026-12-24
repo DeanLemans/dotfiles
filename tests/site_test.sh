@@ -643,6 +643,9 @@ testBaseViews() {
     image: note.cover')" '<li><a href="/a.html"><img class="cover" loading="lazy" src="/d/pic.png" alt="A" style="aspect-ratio:1/1;object-fit:cover"></a><p><a href="/a.html">A</a></p><p><small>stage</small> x</p></li>
 <li><p><a href="/b.html">B</a></p></li>'
 	assertEquals /d/pic.png "$(cat "$SHUNIT_TMPDIR/pictures")"
+	# --size = font size of settings.js
+	assertContains "$(view 'cards
+    cardSize: 200')" '<ul class="cards" style="--card-size:200px">'
 	assertContains "$(view 'kanban
     groupBy:
       property: stage

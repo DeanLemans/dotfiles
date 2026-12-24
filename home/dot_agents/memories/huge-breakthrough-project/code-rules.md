@@ -15,7 +15,7 @@ Key points:
 - `##` doc comments for public API (contract, units, Godot tags @warning/@experimental, [member x] links), `#` inline for why. Compact per [[comment-style]], but the contract stays.
 - function names explicit + descriptive (add() -> add_inventory_item()), keep Godot-defined names
 - use godot built-ins + addon features before own logic; read the godot docs, not own knowledge
-- editor is 4.8 but CI exports with 4.7.2 ([[ci-godot-version-mismatch]]) ∴ flag 4.8-only APIs/scene formats instead of bumping CI
+- editor + CI are both on 4.8 ([[ci-godot-version-mismatch]])
 
 Warnings: never `@warning_ignore`, never clutter to silence one (dummy `var _x = call()`, wrappers, push_error on every `connect()`). Only small fixes w/ clear benefit (explicit types, real `await`, useful error checks). Discarded returns (`connect`, `move_and_slide`, `erase`, tweens) stay as they are.
 

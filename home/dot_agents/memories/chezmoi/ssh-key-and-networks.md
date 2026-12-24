@@ -10,4 +10,4 @@ metadata:
 - Dont assume setup details Dean didnt say (network, hardware, what is installed). Check or ask.
 
 **Why:** I assumed a shared lan + then pushed a new key, Dean got very angry both times ("WHEN THE FUCK DID I SAY ITS ON THE SAME NETWORK", "NO NEW FUCKING KEY") (2026-11-27).
-**How to apply:** moving files between his machines -> over the onion service (`ssh server` from main) or croc / magic-wormhole. Related: [[no-github-cli]], [[user-setup]].
+**How to apply:** moving files between his machines -> over the onion service (`ssh server` from main) or croc / magic-wormhole. Related: [[git-workflow]], [[user-setup]].

@@ -22,7 +22,7 @@ For anything written in Deans name (docs, READMEs, commit messages, dialogue, no
 - "this and that" fluff, faux-profound lines, over-explaining the point
 - planted typos or fake casualness (same-length same-rhythm bullets also read generated)
 
-**Scope:** this is how to write when writing is wanted. In Deans vault the default is to not write at all (deanlemans-github-io memories). Commit format is in [[commit-message-style]].
+**Scope:** this is how to write when writing is wanted. In Deans vault the default is to not write at all (deanlemans-github-io memories). Commit format is in [[git-workflow]].
 
 **Why:** "KEEP MY FUCKING TONE", "no ai isms and ai bullshit", repeated across all projects.
 **How to apply:** reread the text against both lists before handing it over; project tone rules (dialogue, docs) are in project memories.

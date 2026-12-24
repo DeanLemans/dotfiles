@@ -390,7 +390,7 @@ function card(page, v,    out, c, value, cover) {
 	return "<li>" out "</li>"
 }
 function show_cards(v, found,    i) {
-	print "<ul class=\"cards\"" (option[v, "cardSize"] == "" ? "" : " style=\"--size:" option[v, "cardSize"] "px\"") ">"
+	print "<ul class=\"cards\"" (option[v, "cardSize"] == "" ? "" : " style=\"--card-size:" option[v, "cardSize"] "px\"") ">"
 	for (i = 1; i <= found; i++) print card(order[i], v)
 	print "</ul>"
 }

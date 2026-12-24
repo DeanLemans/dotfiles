@@ -254,7 +254,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify
 .view-name{text-align:center;font-weight:600;margin-bottom:.5rem}
 .no-markers{list-style:none;padding-left:0}
 .cards{
-	display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--size,12rem),100%),1fr));gap:.8rem;list-style:none;margin:0;padding:0;
+	display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--card-size,12rem),100%),1fr));gap:.8rem;list-style:none;margin:0;padding:0;
 	>li{margin:0;padding:.6rem;background:var(--accent-bg);border:1px solid var(--line);border-radius:var(--standard-border-radius);overflow-wrap:anywhere}
 	p{margin:0}
 	small{color:var(--text-light)}

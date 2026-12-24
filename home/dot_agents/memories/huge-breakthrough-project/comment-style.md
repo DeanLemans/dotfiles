@@ -14,4 +14,4 @@ metadata:
 - In code use `not` instead of `!`.
 
 **Why:** Dean asked for terse symbols 2026-11-20 + 2026-11-25. 2026-12-02 comments had drifted from why to what ∵ test forced `##` on every public member, test narrowed + restating docs dropped.
-**How to apply:** match it in every comment I write. Deleting or rewriting existing comments only in a comment pass Dean asked for ([[only-change-what-was-asked]]). TDD in nexus is source of truth ([[code-rules]]), dont write rules into it unless asked ([[design-doc-rules]]).
+**How to apply:** match it in every comment I write. Deleting or rewriting existing comments only in a comment pass Dean asked for ([[only-do-what-was-asked]]). TDD in nexus is source of truth ([[code-rules]]), dont write rules into it unless asked ([[design-doc-rules]]).

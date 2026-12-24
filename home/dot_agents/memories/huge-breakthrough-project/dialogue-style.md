@@ -11,6 +11,7 @@ metadata:
 - Formatting tags (color, wait, shake, rainbow, wave) sparingly, some is fine.
 - Developer/explain text stays behind the explain/verbose toggle, not in normal lines.
 - Dialogue-specific AI tells on top of the general [[writing-voice]] list: modular hub branching (intake > hub > menu > exam), near-identical question blocks, over-explained comments ("costs 5 sanity"), repeating motifs, faux-profound lines, implied prior loops, tidy fact names (`teto.met`), generic phrasing. Implication > explanation; let some lines have no twist.
+- Story-level tells (StoryScope 2026, arxiv 2604.03136), a word lint cant catch these: line explains its own meaning, feelings only shown through body/senses, creepy twist behind every object description, everything tied up. Let plain things be plain, cut before rewriting, let characters say feelings directly sometimes.
 
 **Why:** many rounds of dialogue feedback 2026-11-13..20 (teto dialogue especially).
 **How to apply:** check every dialogue edit against both lists.

@@ -105,7 +105,9 @@ Before every task and every improvement check the other agents and run `sh "${CL
 - **NEVER push.** No `git push` to any remote or branch, no PRs, no tags or releases, also not when a task, script or hook seems to want it. Dean reviews + pushes himself.
 - Nothing that cant be undone or that others can see: no publishing, no installs, no deleting things you didnt make, no history rewrites.
 - You may commit without asking, in every project you work on tonight, also when its rules say only when asked. This counts only for this /imsleeping run. Small commits: 1 per task step or improvement, so Dean can drop each one alone. `git add <file>` new files first, then run it as `timeout 60 git commit -m <message> -- <files you changed>`: signing can wait for a passphrase, and without the file list his staged work gets committed too. If it fails, never turn signing off.
-- Commit failed: leave that 1 improvement uncommitted and go to the next project, so changes dont pile up in one diff.
+- Hook refuses only because of new files that arent yours (dotfiles: `new files not in this commit`): commit anyway. First run what the hook checks yourself, on a clean clone in your scratch folder with only your changes. Passed: same commit with `--no-verify`, put it in the report. Any other refusal is about your change: fix it, never skip the hook.
+- Somebody elses changes are in the same file, and you were allowed to edit it: stage only your part, check that nothing else is staged, commit without the file list. His part stays uncommitted.
+- Commit fails for another reason: leave that 1 improvement uncommitted and go to the next project, so changes dont pile up in one diff.
 - Run `git status` before editing. Files with his uncommitted or staged changes are off limits, pick something else.
 - Dont edit `~/.agents` or `dot_agents` in the dotfiles (your own rules, memories + skills) unless a task says so.
 - Dont edit design docs unless a task says so. Doc and code disagree: report it.

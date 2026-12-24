@@ -5,7 +5,8 @@
 	const input = list.querySelector("input");
 	const found = list.querySelector("output");
 	const folders = [...list.querySelectorAll("details")];
-	const wasOpen = folders.map((folder) => folder.open);
+	// before search opened all
+	let wasOpen = null;
 	const notes = [...list.querySelectorAll("li:not(:has(details))")].map((item) => {
 		let title = item.textContent;
 		for (let folder = item.closest("details"); folder; folder = folder.parentElement.closest("details"))
@@ -47,7 +48,10 @@
 
 	const search = () => {
 		const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-		if (words.length) load();
+		if (words.length) {
+			load();
+			wasOpen ??= folders.map((folder) => folder.open);
+		}
 		const fulltext = isFulltext();
 		let count = 0;
 		for (const note of notes) {
@@ -62,8 +66,9 @@
 		folders.forEach((folder, i) => {
 			// li around folder, saved notes have none
 			(folder.closest("li") ?? folder).hidden = !folder.querySelector("li:not([hidden]) > a");
-			folder.open = words.length > 0 || wasOpen[i];
+			if (wasOpen) folder.open = words.length > 0 || wasOpen[i];
 		});
+		if (!words.length) wasOpen = null;
 		found.textContent = words.length ? count + " found" + (fulltext ? status : "") : "";
 	};
 

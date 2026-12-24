@@ -1,4 +1,4 @@
-- [no-running-godot](no-running-godot.md): never run the godot binary (headless, editor, --check-only, scripts) in this project, not even GUT tests
+- [no-running-godot](no-running-godot.md): godot 4.8 may run, only on a copy + --offline, never in Deans checkout
 - [git-in-this-repo](git-in-this-repo.md): here commits are OK without asking (small, single-purpose); message style w/ ∴ why-line like e5a814f; GPG signed
 - [code-rules](code-rules.md): the TDD in nexus is the source of truth for coding/doc/naming rules; key points + how they fit together
 - [comment-style](comment-style.md): comment only when name/types/tags dont give contract; `#` lowercase no dot, `##` capital + dot; symbols
@@ -6,7 +6,10 @@
 - [dialogue-style](dialogue-style.md): rules for .dialogue files (Dialogue Manager 4.2): own tone per entity, psychological horror, dialogue-specific AI tells
 - [showcase-scene](showcase-scene.md): showcase.tscn demos every functionality; placeholder.tscn is the extra test scene; say when a new feature isnt showcased
 - [design-doc-rules](design-doc-rules.md): rules for GDD/FDD/TDD in nexus: one fact one place, stages vs zones, open questions, FDD for non-programmers, 2D is prototype
-- [project-facts](project-facts.md): misc facts: tests in scripts/test (GUT, Dean runs them), mermaid links point to github, sintutiers org
-- [ci-godot-version-mismatch](ci-godot-version-mismatch.md): editor is Godot 4.8 (rc1 since ~2026-11-27) but CI exports with 4.7.2 on purpose; 4.8 inlines PackedScene refs as sub_resources that 4.7 cant parse
-- [modding-direction](modding-direction.md): game stays .gd; core mods (.gd) + general mods (later .sgd); mods add + replace/disable core; web = playtest only for now
+- [project-facts](project-facts.md): misc facts: tests in scripts/test (GUT), mermaid links point to github, sintutiers org
+- [ci-godot-version-mismatch](ci-godot-version-mismatch.md): CI + editor on 4.8 since 2026-12-14; what breaks when CI lags
+- [modding-direction](modding-direction.md): modding decisions + why; how it works = TDD + scripts/mods
 - [build-alternatives-as-toggles](build-alternatives-as-toggles.md): look/feel variants > build all, switch via export, default = my pick
+- [levels-are-blockouts](levels-are-blockouts.md): levels = plain rotated boxes + labels, no environment decoration unless asked; particles ok
+- [tutorial-is-the-hand](tutorial-is-the-hand.md): tutorial = 1 idea (lost hand), other mechanics go to later levels; from playtest dec 2026
+- [dialogue-nexus-sync](dialogue-nexus-sync.md): dialogue text <-> nexus character notes, keep line ids, read `voice` + `wants` there before writing

@@ -1,7 +1,7 @@
-- [main-checkout-v5](main-checkout-v5.md): never touch the Delta worktree (not even reads); all work + commits in ~/repositories/deanlemans.github.io on v5, no side branch
-- [hands-off-folders](hands-off-folders.md): never touch or even search content/.trash; exclude content/Plugin data from every script; Obsidian is open during edits
 - [vault-edits-no-own-writing](vault-edits-no-own-writing.md): in Deans vault never write own prose; only move, merge, dedupe and link existing text; the few allowed exceptions are listed
-- [vault-scope](vault-scope.md): vault work = content/ only; ignore .obsidian + quartz/publish when reviewing notes; read vault rules/colophon/lifecycle first
+- [vault-scope](vault-scope.md): vault work = content/ only; ignore .obsidian + quartz/publish (incl. publish flags, privacy, licensing, broken links) when reviewing notes; read vault rules/colophon/lifecycle first; never touch or search content/.trash, exclude content/Plugin data from every script; commits go on v5, only when asked
 - [evergreen-notes](evergreen-notes.md): atomic/zettel/permanent notes = Matuschak evergreen notes; claim titles; current growing-note frontmatter + evidence format
 - [linking](linking.md): link text is the pretty title, path relative + snake_case; in-sentence zettel links carry the full title as prose w/ short glue
 - [tabs-for-list-indent](tabs-for-list-indent.md): in vault markdown, indent sub-bullets/nested lists with tabs, never spaces (YAML frontmatter stays spaces)
+- [dont-recheck-deans-moves](dont-recheck-deans-moves.md): when Dean moves/renames a note, dont check or report on it; Obsidian rewrites links
+- [plain-heading-names](plain-heading-names.md): new headings = plain words in the notes language, never phrases from Deans todos (no "helicopterview")
