@@ -2,7 +2,7 @@
 # server only logs broken reference ∴ checked here
 packs=guix/server/minecraft/world/datapacks
 # other packs + vanilla
-others='matcha minecraft mob_heads_powers'
+others='leash_fences matcha minecraft mob_heads_powers'
 
 # kind = function (.mcfunction)/advancement (.json)
 defined() { # pack kind extension
@@ -56,6 +56,12 @@ testDialogsExist() {
 		} > "$SHUNIT_TMPDIR/references"
 		assertEquals "dialogs missing in $pack" "" "$(missing "$pack" dialog .json < "$SHUNIT_TMPDIR/references")"
 	done
+}
+
+# own recipes have no unlock advancement ∴ given on join, else not in the recipe book
+testOwnRecipesGiven() {
+	assertEquals "$(defined "$packs/server" recipe .json | grep '^welcome:' | sort)" \
+		"$(sed -n 's/^recipe give @s \(welcome:\)/\1/p' "$packs/server/data/welcome/function/commands.mcfunction" | sort)"
 }
 
 . shunit2

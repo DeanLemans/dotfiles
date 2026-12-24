@@ -1,8 +1,11 @@
 #!/bin/sh
-# main pc, by mc-files.sh update: server pack parts made from other packs, loads last ∴ wins
+# main pc, by mc-files.sh update: server pack parts made from other packs. packs load by name ∴ it wins from all before "server"
+# ⚠ world w/ this pack already in it: packs added later load after it, whatever name. then in console, nobody online:
+#   datapack disable "file/server", datapack enable "file/server" last, restart
 # - loot tables matcha + 5555ff-lib both replace: matchas + lib pools w/o vanilla copy
 # - frost_walker + piglin_bartering: matchas + head parts of mob-heads-powers
 # - mob-heads-powers: head off = matchas Hearts, not always 10 hearts
+# - heads w/ endless effects: max regeneration 1 + resistance 2, hearts only come back from food, sleep + potions
 # - in_enchanting_table: non_treasure + enchantments of datapacks + vane
 # - table costs: overpowered + strong of tags/enchantment/ in the server pack, rest only when their pack didnt set any
 #   (min_cost base <= 1). vanes are in code ∴ patch-jar.java
@@ -130,6 +133,18 @@ if [ -d "$work/packs/mob-heads-powers" ]; then
 		sed 's|^attribute @s max_health base set 20$|execute if score @s Hearts matches 1.. run function matcha:mechanics/heart_container/set_max_hp|' \
 			"$work/packs/mob-heads-powers/$path" > "$pack/$path"
 	done < "$work/heads"
+
+	# "infinite 1" = level 2
+	(cd "$work/packs/mob-heads-powers" && grep -rlE 'effect give @s (regeneration infinite [1-9]|resistance infinite [2-9])' \
+		data/mob_heads_powers/function/app/equip) > "$work/heads" || {
+		echo "mc-server-pack: no strong regeneration/resistance in mob-heads-powers anymore" >&2
+		exit 1
+	}
+	while IFS= read -r path; do
+		mkdir -p "$pack/${path%/*}"
+		sed 's/@s regeneration infinite [0-9]*/@s regeneration infinite 0/; s/@s resistance infinite [0-9]*/@s resistance infinite 1/' \
+			"$work/packs/mob-heads-powers/$path" > "$pack/$path"
+	done < "$work/heads"
 fi
 
 # only last loaded counts. ok = merged above/5555ff-lib placeholder its jodek pack fills
@@ -249,6 +264,15 @@ for dimension in overworld the_nether; do
 		"$(effective matcha-flavoured "data/minecraft/dimension_type/$dimension.json")" \
 		> "$pack/data/minecraft/dimension_type/$dimension.json"
 done
+
+# packs after "server" win from it ∴ its version does nothing
+(cd "$pack" && find data -type f | grep -v '^data/[^/]*/tags/') > "$work/own"
+LC_ALL=C awk 'NR == FNR { own[$1]; next } $1 > "server" && $2 in own { print $2 ": " $1 }' "$work/own" "$work/files" > "$work/late"
+[ ! -s "$work/late" ] || {
+	echo "mc-server-pack: these packs load after the server pack, its file does nothing:" >&2
+	cat "$work/late" >&2
+	exit 1
+}
 
 {
 	echo "# made by guix/server/mc-server-pack.sh from these zips (sha512 path)"

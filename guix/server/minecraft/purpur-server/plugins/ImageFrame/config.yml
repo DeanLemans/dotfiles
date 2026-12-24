@@ -1,3 +1,6 @@
 Settings:
   MaxSize: 16
   MaxImageFileSize: 10485760
+# web server on 8517, firewall blocks it anyway
+UploadService:
+  Enabled: false

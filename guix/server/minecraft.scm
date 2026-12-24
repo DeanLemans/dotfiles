@@ -63,7 +63,8 @@
                ((path download)
                 (list path
                       (if (member path '("purpur-server/plugins/Veinminer.jar"
-                                         "purpur-server/plugins/vane-enchantments.jar"))
+                                         "purpur-server/plugins/vane-enchantments.jar"
+                                         "world/datapacks/mob-heads.zip"))
                           (patched-jar path download)
                           download))))
              %downloads)))
@@ -136,7 +137,7 @@
                            #:encoding "UTF-8"))))
                    (find-files #$output))))))
 
-;; mc sources it too. test box has 7.7G ∴ 4.5G
+;; mc sources it too. test box has 7.7G ∴ 4G
 ;; MC_DATA_DIR = all a backup needs, 1 subvolume ∴ 1 snapshot
 (define %shepherd (specification->package "shepherd"))
 (define %socket "/home/minecraft/.local/run/shepherd/socket")
@@ -165,7 +166,7 @@
   (scheme-file
    "minecraft-shepherd.scm"
    #~(begin
-       (use-modules (shepherd service))
+       (use-modules (shepherd service) (shepherd service log-rotation))
        (define (server name requirement grace-period)
          (service (list name)
                   #:requirement requirement
@@ -183,15 +184,17 @@
         (list (server 'purpur '() 180)
               (server 'velocity '(purpur) 30)
               (service '(mc-watch)
-                       #:documentation "Answers !status + !backup in minecraft chat."
+                       #:documentation "Answers !status, !backup + !help in minecraft chat."
                        #:start (make-forkexec-constructor
                                 (list #$%sh "/etc/minecraft/mc-watch.sh")
                                 #:directory "/home/minecraft"
                                 #:log-file "/home/minecraft/.local/state/mc-watch.log")
                        #:stop (make-kill-destructor)
                        #:respawn? #t
-                       #:respawn-delay 5)))
-       (start-in-the-background '(purpur velocity mc-watch)))))
+                       #:respawn-delay 5)
+              ;; weekly, console logs above grow forever
+              (log-rotation-service)))
+       (start-in-the-background '(purpur velocity mc-watch log-rotation)))))
 
 ;; new subvolume belongs to root. shepherd wants socket folder 700
 ;; 750 ∵ login db + secrets are in there, my user reads through group

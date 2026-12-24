@@ -11,6 +11,7 @@
 		" #"
 	],
 	"result": {
-		"id": "minecraft:stone_axe"
+		"id": "minecraft:stone_axe",
+		"components": { "minecraft:max_damage": 275 }
 	}
 }

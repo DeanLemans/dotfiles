@@ -7,11 +7,12 @@ oneTimeSetUp() {
 	# url = last argument, requests go in calls. no response = failed request
 	cat > "$bin/curl" << EOF
 #!/bin/sh
-for url; do :; done
+out=/dev/stdout
+for url; do [ "\$last" != -o ] || out=\$url; last=\$url; done
 echo "\$url" >> "$SHUNIT_TMPDIR/calls"
 file=$responses/\$(printf '%s' "\$url" | tr -c 'A-Za-z0-9' _)
 [ -f "\$file" ] || exit 22
-cat "\$file"
+cat "\$file" > "\$out"
 EOF
 	chmod +x "$bin/curl"
 
@@ -115,6 +116,16 @@ testUpdate() {
 		-e "s|^$hash_thing\(.*\)/1/thing-1.0.zip$|$hash_thing_new\1/2/thing-2.0.zip|" \
 		"$SHUNIT_TMPDIR/manifest")
 	assertEquals "$expected" "$(cat "$SHUNIT_TMPDIR/manifest.copy")"
+}
+
+# else hash of an empty file goes in the list
+testFailedDownloadStays() {
+	response=$responses/$(printf '%s' https://api.purpurmc.org/v2/purpur/26.3/2700/download | tr -c 'A-Za-z0-9' _)
+	mv "$response" "$SHUNIT_TMPDIR/gone"
+	output=$(files update 2>&1)
+	mv "$SHUNIT_TMPDIR/gone" "$response"
+	assertContains "$output" "failed, stays"
+	assertContains "$(cat "$SHUNIT_TMPDIR/manifest.copy")" "$hash_purpur purpur-server/purpur.jar"
 }
 
 . shunit2

@@ -1,4 +1,4 @@
-// changes plugin jars where neither config nor datapack can: java patch-jar.java <in.jar> <out.jar>
+// changes plugin jars + mob-heads.zip where neither config nor datapack can: java patch-jar.java <in> <out>
 // fails when a new version doesnt have the exact code anymore
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassTransform;
@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 class PatchJar {
 	// true = replaced the call, false = call stays
@@ -90,12 +92,19 @@ class PatchJar {
 					bytes = patched(bytes, patch);
 					patched++;
 				}
+				// ~3700 criteria per player every tick = 20% of the tick time. location = same check, once per second
+				if (entry.getName().contains("data/mob_heads/advancement/collection/")) {
+					var text = new String(bytes, UTF_8);
+					var slower = text.replace("\"minecraft:tick\"", "\"minecraft:location\"");
+					bytes = slower.getBytes(UTF_8);
+					if (entry.getName().equals("data/mob_heads/advancement/collection/root.json") && !slower.equals(text)) patched++;
+				}
 				var copy = new ZipEntry(entry.getName());
 				copy.setTimeLocal(entry.getTimeLocal());
 				out.putNextEntry(copy);
 				out.write(bytes);
 			}
 		}
-		if (patched != 1) throw new IllegalStateException(args[0] + ": patched " + patched + " classes, not 1");
+		if (patched != 1) throw new IllegalStateException(args[0] + ": patched " + patched + " files, not 1");
 	}
 }

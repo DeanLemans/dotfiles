@@ -11,6 +11,7 @@
 		" #"
 	],
 	"result": {
-		"id": "minecraft:stone_hoe"
+		"id": "minecraft:stone_hoe",
+		"components": { "minecraft:max_damage": 275 }
 	}
 }

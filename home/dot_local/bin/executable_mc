@@ -64,7 +64,7 @@ print_row() { # name version state
 		NOT* | stopped | failing) color=$red ;;
 		*) color=$yellow ;;
 	esac
-	printf '  %-40s%-26s%s%s%s\n' "$1" "$2" "$color" "$3" "$plain"
+	printf '  %-44s%-26s%s%s%s\n' "$1" "$2" "$color" "$3" "$plain"
 }
 
 print_link() {
@@ -131,18 +131,27 @@ print_status() {
 	failed=$(printf '%s\n' "$checked" | grep -c '	NOT CHECKED' || :)
 	unknown=$(printf '%s\n' "$checked" | grep -c '	check by hand' || :)
 	echo
-	echo "updates: $newer NEWER, $failed NOT CHECKED, $unknown to check by hand (on main pc: mc-files.sh update)"
+	echo "updates: $newer NEWER, $failed NOT CHECKED, $unknown to check by hand (on main pc: sh guix/server/mc-files.sh update)"
+}
+
+# stop kicks everyone
+warn_players() { # what happens
+	[ "$(server_state purpur)" = running ] && [ "$(players_online)" -gt 0 ] || return 0
+	echo "players online, telling them + waiting 10 seconds"
+	# hung console cant block the stop
+	send purpur "say server $1 in 10 seconds" || return 0
+	sleep 10
 }
 
 print_usage() {
 	cat << USAGE
 usage: mc <command>
   start               start velocity + purpur (purpur first)
-  stop                stop velocity + purpur (saves the world)
+  stop                stop velocity + purpur (saves the world), warns players 10 sec before
   restart             stop + start, loads the files of the last apply
   status              whats running, plugins, datapacks + if they are up to date
   state <server>      running, starting, stopping, failing or stopped
-  cmd <server> <command...>   run a console command, e.g. mc cmd purpur list
+  cmd <server> <command...>   run a console command + show what the log says, e.g. mc cmd purpur list
   console <server>    its log + type commands (ctrl+c leaves, the server keeps running)
   log <server>        follow its log file
   <server> = purpur or velocity
@@ -154,10 +163,12 @@ case ${1:-} in
 		start_servers
 		;;
 	stop)
+		warn_players stops
 		# stops velocity first
 		herd stop purpur
 		;;
 	restart)
+		warn_players restarts
 		herd stop purpur
 		start_servers
 		;;
@@ -175,6 +186,11 @@ case ${1:-} in
 		}
 		server=$2
 		shift 2
+		# answer only lands in log, scripts dont need it
+		if [ -t 1 ]; then
+			tail -n 0 -f "$(server_dir "$server")/logs/latest.log" &
+			trap 'sleep 1; kill $!' EXIT
+		fi
 		send "$server" "$*"
 		;;
 	console)

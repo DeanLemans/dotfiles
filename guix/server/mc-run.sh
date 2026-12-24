@@ -21,6 +21,8 @@ fi
 # <>: also open for writing ∴ java never gets EOF. stdout > shepherd log ∵ latest.log rotates on every respawn
 case $server in
 	purpur)
+		# keepalive: 30 s kicks slow pcs that freeze on the resource pack. same as read-timeout in velocity.toml
+		# ⚠ 30 s w/o any packet still kicks, fixed number in the server
 		exec java -Xms"$PURPUR_RAM" -Xmx"$PURPUR_RAM" \
 			-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC \
 			-XX:+AlwaysPreTouch -XX:+UseTransparentHugePages -XX:+UseCompactObjectHeaders \
@@ -30,6 +32,7 @@ case $server in
 			-XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 \
 			-XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 \
 			'-Xlog:gc*:file=gc.log:time,uptime:filecount=5,filesize=10M' \
+			-Dpaper.playerconnection.keepalive=60 \
 			-jar purpur.jar --nogui --world-container "$MC_DATA_DIR" 0<> .console
 		;;
 	velocity)

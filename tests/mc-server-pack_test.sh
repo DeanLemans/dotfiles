@@ -53,6 +53,9 @@ oneTimeSetUp() {
 		{\"condition\": $tagged, \"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \"minecraft:music_disc_13\"}]}]}"
 	file "$heads" data/mob_heads_powers/function/unequip.mcfunction 'attribute @s max_health base set 20'
 	file "$heads" data/mob_heads_powers/function/equip.mcfunction 'attribute @s max_health base set 40'
+	file "$heads" data/mob_heads_powers/function/app/equip/turtle.mcfunction "$(printf 'effect give @s resistance infinite 3 true\neffect give @s slowness infinite 2 true')"
+	file "$heads" data/mob_heads_powers/function/app/equip/frog.mcfunction 'effect give @s regeneration infinite 1 true'
+	file "$heads" data/mob_heads_powers/function/app/equip/squid.mcfunction 'effect give @s night_vision infinite 0 true'
 	file "$heads" data/mob_heads_powers/enchantment/lava_walker.json '{"max_cost": {"base": 25}}'
 	file "$heads" pack.mcmeta '{"pack": {"min_format": [121, 0], "max_format": [999, 0]}}'
 
@@ -147,6 +150,18 @@ testOverpoweredWorn() {
 	assertContains "$(cat "$pack/data/matcha/function/setup/scoreboard/player_setup.mcfunction")" "execute unless score @s Hearts matches 1.. store result score @s Hearts run"
 }
 
+testLaterPackWinsFails() {
+	mkdir -p "$SHUNIT_TMPDIR/late"
+	file "$SHUNIT_TMPDIR/late" data/late/recipe/x.json '{}'
+	cp "$other/pack.mcmeta" "$SHUNIT_TMPDIR/late"
+	bsdtar -a -cf "$SHUNIT_TMPDIR/late.zip" -C "$SHUNIT_TMPDIR/late" .
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	line late world/datapacks/zz-late.zip >> "$repo/minecraft-files.txt"
+	assertTrue "nothing of it overridden" "sh guix/server/mc-server-pack.sh '$repo/minecraft-files.txt'"
+	file "$pack" data/late/recipe/x.json '{}'
+	assertContains "$(sh guix/server/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/late/recipe/x.json: zz-late"
+}
+
 testUnknownTaggedFails() {
 	overpowered=matcha:gone
 	assertFalse "made w/ a tag of a missing enchantment" make_pack
@@ -172,6 +187,14 @@ testHeadOffKeepsHearts() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	assertEquals "execute if score @s Hearts matches 1.. run function matcha:mechanics/heart_container/set_max_hp" "$(cat "$pack/data/mob_heads_powers/function/unequip.mcfunction")"
 	assertFalse "equip copied" "[ -e '$pack/data/mob_heads_powers/function/equip.mcfunction' ]"
+}
+
+testStrongHeadsWeaker() {
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	equip=$pack/data/mob_heads_powers/function/app/equip
+	assertEquals "$(printf 'effect give @s resistance infinite 1 true\neffect give @s slowness infinite 2 true')" "$(cat "$equip/turtle.mcfunction")"
+	assertEquals 'effect give @s regeneration infinite 0 true' "$(cat "$equip/frog.mcfunction")"
+	assertFalse "rest copied" "[ -e '$equip/squid.mcfunction' ]"
 }
 
 testSameFileFails() {

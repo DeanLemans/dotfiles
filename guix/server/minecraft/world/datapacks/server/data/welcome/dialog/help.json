@@ -6,6 +6,51 @@
 			"type": "minecraft:plain_message",
 			"width": 400,
 			"contents": [
+				{ "text": "used to vanilla?", "color": "gold" },
+				"\nhearts only come back from food, sleeping + potions, the hunger bar does nothing\n",
+				"no furnace from cobblestone, it goes like this:\n",
+				{ "text": "campfire ", "color": "aqua" },
+				"cooks food. 2 sticks above 2 logs. light it: 2 flint, or 2 sticks + grass\n",
+				{ "text": "mud kiln ", "color": "aqua" },
+				"copper, stone, glass, charcoal\n",
+				{ "text": "blast furnace ", "color": "aqua" },
+				"iron, gold, diamond ore\n",
+				"dying costs 1 heart, stops at 8 hearts. you keep your items in the overworld, in the nether + end they are in a grave\n",
+				"you can sleep during the day too, more people in bed = faster\n",
+				{ "text": "missing a recipe? pick up what its made of, then its in the recipe book", "color": "gray" }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "not in vanilla", "color": "gold" },
+				"\nsneak + mine: up to 10 ores or logs at once\nbreak crops with a hoe: replants them\nsneak + right click most animals: ride them\nright click grown crops with an empty hand: harvest + replant\nright click stairs, slabs or carpet with an empty hand: sit\npress a button next to chests: sorts them\nshears on an item frame: invisible\ndirt paths make you faster\n",
+				{ "text": "mob heads ", "color": "aqua" },
+				"have powers when you wear them, mobs drop them sometimes: ",
+				{ "text": "list", "color": "aqua", "underlined": true, "click_event": { "action": "open_url", "url": "https://modrinth.com/datapack/mob-heads-powers" } }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				{ "text": "cool stuff to craft, in the recipe book", "color": "gold" },
+				"\n",
+				{ "text": "trowel ", "color": "aqua" },
+				"places random blocks from your hotbar\n",
+				{ "text": "file ", "color": "aqua" },
+				"changes the shape of walls, fences, stairs ETC\n",
+				{ "text": "empty xp bottle ", "color": "aqua" },
+				"saves your levels, 30% gets lost\n",
+				{ "text": "scrolls ", "color": "aqua" },
+				"teleport to your bed, spawn, a lodestone or where you died"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
 				{ "text": "enchanting", "color": "gold" },
 				"\nneeds bookshelves, better enchantments only show up at higher levels\n",
 				{ "text": "[strong] ", "color": "gold" },
@@ -42,11 +87,11 @@
 				{ "text": "type in chat", "color": "gold" },
 				"\n",
 				{ "text": "/finditem <item>", "color": "aqua" },
-				" item in chests nearby\n",
+				" item in chests nearby. or shift + right click the item in your inventory\n",
 				{ "text": "/marry <player>", "color": "aqua" },
-				" needs a priest\n",
-				{ "text": "!status !backup", "color": "aqua" },
-				" server status, last backup"
+				" needs a priest. then you can use /marry tp, home, gift + backpack\n",
+				{ "text": "!status !backup !help", "color": "aqua" },
+				" server status, last backup, this menu"
 			]
 		},
 		{ "type": "minecraft:plain_message", "contents": { "text": "or click one:", "color": "gold" } }
@@ -60,7 +105,7 @@
 		{ "label": "/bellyflop", "width": 100, "action": { "type": "minecraft:run_command", "command": "bellyflop" } },
 		{ "label": "/graves list", "tooltip": "where stuff is after dying (end + nether)", "width": 100, "action": { "type": "minecraft:run_command", "command": "graves list" } },
 		{ "label": "/backpack", "tooltip": "extra 3 rows", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack" } },
-		{ "label": "/heads", "tooltip": "head library", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
+		{ "label": "/heads", "tooltip": "32000 heads for decoration, 1 bone each", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
 		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } }
 	]
 }

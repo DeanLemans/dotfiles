@@ -3,9 +3,9 @@
 # check = prints path<tab>version<tab>state<tab>link. update = rewrites url + hash (main pc)
 set -euf # -f: loader lists like ["datapack"] arent globs
 mode=${1:-}
-manifest=${2:-}
+manifest=${2:-${0%/*}/minecraft-files.txt}
 case $mode in check | update) ;; *)
-	echo "usage: mc-files.sh check|update <minecraft-files.txt>" >&2
+	echo "usage: mc-files.sh check|update [minecraft-files.txt]" >&2
 	exit 1
 	;;
 esac
@@ -174,10 +174,11 @@ while read -r hash path url; do
 	fi
 	[ -n "$new_url" ] || continue
 	if [ -z "$new_hash" ]; then
-		new_hash=$(get -L "$new_url" | sha512sum | cut -d' ' -f1) || {
+		get -m 300 -L -o "$work/download" "$new_url" || {
 			echo "$path: download of $new_url failed, stays" >&2
 			continue
 		}
+		new_hash=$(sha512sum < "$work/download" | cut -d' ' -f1)
 	fi
 	# url is last field ∴ columns stay
 	awk -v hash="$hash" -v url="$url" -v new_hash="$new_hash" -v new_url="$new_url" '

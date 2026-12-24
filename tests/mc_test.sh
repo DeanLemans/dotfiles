@@ -51,19 +51,32 @@ testMidnight() {
 	rm "$logs"/*.gz
 }
 
-mc() { # command: what it asks herd
+mc() { # command, state of servers: what it asks herd
 	mkdir -p "$SHUNIT_TMPDIR/bin"
+	printf '#!/bin/sh\necho sleep "$@"\n' > "$SHUNIT_TMPDIR/bin/sleep"
 	printf '#!/bin/sh\necho minecraft\n' > "$SHUNIT_TMPDIR/bin/id"
-	printf '#!/bin/sh\nshift 2\necho "$@"\n' > "$SHUNIT_TMPDIR/bin/herd"
-	chmod +x "$SHUNIT_TMPDIR/bin/id" "$SHUNIT_TMPDIR/bin/herd"
+	printf '#!/bin/sh\nshift 2\n[ "$1" != status ] || { echo "%s"; exit; }\necho "$@"\n' "${2:-}" > "$SHUNIT_TMPDIR/bin/herd"
+	chmod +x "$SHUNIT_TMPDIR"/bin/*
 	sed '/^\. \/etc\/minecraft\/env$/d' home/dot_local/bin/executable_mc > "$SHUNIT_TMPDIR/mc"
-	HOME=$SHUNIT_TMPDIR MC_SHEPHERD_SOCKET=socket PATH=$SHUNIT_TMPDIR/bin:$PATH sh "$SHUNIT_TMPDIR/mc" "$1"
+	HOME=$SHUNIT_TMPDIR PURPUR_DIR=$PURPUR_DIR MC_SHEPHERD_SOCKET=socket PATH=$SHUNIT_TMPDIR/bin:$PATH sh "$SHUNIT_TMPDIR/mc" "$1"
 }
 
 testStartLoadsNewWatch() {
 	assertEquals "$(printf 'start velocity\nrestart mc-watch')" "$(mc start)"
 	assertEquals "$(printf 'stop purpur\nstart velocity\nrestart mc-watch')" "$(mc restart)"
 	assertEquals "stop purpur" "$(mc stop)"
+}
+
+testPlayersAreWarned() {
+	: > "$PURPUR_DIR/.console"
+	online "$server Done" > /dev/null
+	assertEquals "nobody online" "stop purpur" "$(mc stop "It is running")"
+	assertEquals "" "$(cat "$PURPUR_DIR/.console")"
+	online "$server Dean[/10.0.0.3:1] logged in with entity id 1 at (0, 0, 0)" > /dev/null
+	assertContains "$(mc stop "It is running" | paste -s -)" "sleep 10	stop purpur"
+	assertEquals "say server stops in 10 seconds" "$(cat "$PURPUR_DIR/.console")"
+	assertContains "$(mc restart "It is running" | paste -s -)" "sleep 10	stop purpur	start velocity"
+	assertEquals "say server restarts in 10 seconds" "$(cat "$PURPUR_DIR/.console")"
 }
 
 . shunit2

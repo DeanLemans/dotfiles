@@ -5,6 +5,16 @@ execute in minecraft:overworld run gamerule keep_inventory true
 execute in minecraft:the_nether run gamerule keep_inventory false
 execute in minecraft:the_end run gamerule keep_inventory false
 
+# same as matcha has in the overworld: no healing from food, explosions keep all drops, pearls stay after death
+execute in minecraft:the_nether run gamerule natural_health_regeneration false
+execute in minecraft:the_nether run gamerule block_explosion_drop_decay false
+execute in minecraft:the_nether run gamerule mob_explosion_drop_decay false
+execute in minecraft:the_nether run gamerule ender_pearls_vanish_on_death false
+execute in minecraft:the_end run gamerule natural_health_regeneration false
+execute in minecraft:the_end run gamerule block_explosion_drop_decay false
+execute in minecraft:the_end run gamerule mob_explosion_drop_decay false
+execute in minecraft:the_end run gamerule ender_pearls_vanish_on_death false
+
 # difficulty is per dimension too, paper only uses the one in server.properties for new worlds
 execute in minecraft:overworld run difficulty easy
 execute in minecraft:the_nether run difficulty easy

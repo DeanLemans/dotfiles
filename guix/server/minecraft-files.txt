@@ -1,5 +1,5 @@
 # sha512 path url   (path from /srv/minecraft)
-# update: sh guix/server/mc-files.sh update guix/server/minecraft-files.txt. new minecraft version = purpur line by hand
+# update: sh guix/server/mc-files.sh update. new minecraft version = purpur line by hand
 # enable/disable datapack = move its path between world/datapacks + datapacks-available
 # servers
 # servers
@@ -39,7 +39,7 @@ c980dc8880548ceb50c5b60466b26d7a0647d56d5c2a208c49ab67b315a772dffb86de9adbe97eae
 # datapacks, enabled
 ce6d1aaa49e0ca8447d65c7481418b50b0d39eb88019f6151c717116ad8e63edffca61fdbdd03a72999c2940518760fce7a7bec087299f09fa2a431f5d1e5b46 world/datapacks/amethyst-beacon-base.zip                                  https://cdn.modrinth.com/data/EP4tesbZ/versions/D69L3Ypd/beacon_base_amethyst_v3.14.zip
 24ed1ac22ed415623b0449cd03cc6a40c6c25978906f25343b5a1b615369d0b91d4fa05f4033939ca8caf7b1d2b4fefd819693320573bcc36c35e840bb30045a world/datapacks/axe-effective-skulls.zip                                  https://cdn.modrinth.com/data/S7cHoMDR/versions/UmiMZ9Fs/effective_tools_axe_skulls_v3.12.zip
-3f5b6c58e33fb6b3cf2d8b8ca95f39c9f64a1bafd4fef957a31b46795d5db1d79e7a54928879f737a707899c3ba80ae2a62df35913ab7af48231b1b580b8c0e1 world/datapacks/blasting-smelts-glass.zip                                 https://cdn.modrinth.com/data/yQr7wOEY/versions/xkJL8UNO/crafting_smelting_blasting_smelts_glass_v4.12.zip
+3f5b6c58e33fb6b3cf2d8b8ca95f39c9f64a1bafd4fef957a31b46795d5db1d79e7a54928879f737a707899c3ba80ae2a62df35913ab7af48231b1b580b8c0e1 datapacks-available/blasting-smelts-glass.zip                                 https://cdn.modrinth.com/data/yQr7wOEY/versions/xkJL8UNO/crafting_smelting_blasting_smelts_glass_v4.12.zip
 72f62e666eaf354d197d05a1370d25ac77ff0fdec500d73c1b7041c4c7c38a7b98f1cf04d157de649b9917fee7e455ac689bf3e3208141278821e8f52b52e113 world/datapacks/breed-axolotl-with-tropical-fish-item.zip                 https://cdn.modrinth.com/data/ZLRxxRmh/versions/BC3OHwM1/mobs_behavior_axolotl_breed_with_tropical_fish_item_v4.12.zip
 ef7a5286ef7f82bdbca664240eba087527e169b3f7847e7a8a00f94846f107fd9bed96587194c3f2d550be49e4a2ba150018490d4a6e669aa4011e76d61b45c6 world/datapacks/chiseled-bookshelves-add-enchantment-power.zip                https://cdn.modrinth.com/data/504BLPX7/versions/Qq5vMWzE/world_behavior_chiseled_bookshelves_add_enchantment_power_v3.12.zip
 afb70a2705c68f6ff183e2188fe90ec4bacb20fa2257f230ca68fcd73f7b7ce15c96eb6bb515199aa246e761fca37060a0891c4d179e92e05e85f9ccb9c96d55 world/datapacks/hoe-effective-cactus.zip                                  https://cdn.modrinth.com/data/Xqq7IBeE/versions/mbv2YMaH/effective_tools_hoe_cactus_v3.12.zip

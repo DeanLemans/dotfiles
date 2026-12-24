@@ -89,18 +89,18 @@ root stuff goes through `su -` (idk man, still need to configure it so i dont us
 
 velocity proxy in front of a purpur server, configs in `guix/server/minecraft/`. runs as its own user so a bad plugin cant touch my main acc.
 
-control it with `mc status|log|console|cmd|start|stop|restart`, it switches to the right user itself. in game theres `!status` and `!backup`, only whoever asked sees the answer.
+control it with `mc status|log|console|cmd|start|stop|restart`, it switches to the right user itself. in game theres `!status`, `!backup` and `!help`, only whoever asked sees the answer.
 
 - if it crashes or someone does `/stop`, shepherd starts it again after 5 sec. `mc stop` keeps it off
 - restart-script in spigot.yml is empty on purpose, otherwise `/restart` starts a 2nd purpur without console
 - if the list of minecraft services changed: `herd restart minecraft` as root (kicks everyone) or reboot
-- java 25 from guix. velocity gets 512M ram, purpur 4.5G (set in minecraft.scm)
+- java 25 from guix. velocity gets 512M ram, purpur 4G (set in minecraft.scm)
 
 the modem forwards tcp 25565 (velocity), tcp + udp 19132 (bedrock) and tcp 8079 (status page). never forward purpur.
 
 for configs the repo only has what i changed from the default. on every start mc-run.sh + mc-deploy.sh merge that into the servers own files (yml, json, properties), so remove a key here and the server puts its default back. toml, conf, txt + datapacks cant be merged like that and get copied whole.
 
-jars, plugins + datapacks are listed in `guix/server/minecraft-files.txt` with url + hash, the jars arent in the repo. jars + datapack zips not on the list get removed from the server. to update, run `sh guix/server/mc-files.sh update guix/server/minecraft-files.txt` on the main pc, read the diff, commit.
+jars, plugins + datapacks are listed in `guix/server/minecraft-files.txt` with url + hash, the jars arent in the repo. jars + datapack zips not on the list get removed from the server. to update, run `sh guix/server/mc-files.sh update` on the main pc, read the diff, commit.
 
 everything lives in `/srv/minecraft`, its own subvolume, so a backup is one snapshot. saving is off while it gets made. world, logs, bans + hyperzonelogin db are not in the repo.
 
