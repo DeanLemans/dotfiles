@@ -3,9 +3,20 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "\"$HOME/.local/bin/link-delta-memory\" >/dev/null 2>&1; nohup \"$HOME/.local/bin/link-delta-memory-watch\" >/dev/null 2>&1 & exit 0" }
+          {
+            "type": "command",
+            "command": "\"$HOME/.local/bin/link-agents\" >/dev/null 2>&1; nohup \"$HOME/.local/bin/link-agents-watch\" >/dev/null 2>&1 & exit 0"
+          }
         ]
       }
     ]
-  }
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "autoCompactWindow": 200000,
+  "disableClaudeAiConnectors": true,
+  "syncClaudeAiSkills": false
 }

@@ -59,9 +59,9 @@
                        '(("dist/pele.global.js" "lib/pele/") ("LICENSE" "lib/pele/"))
                        "https://pele.run" license:expat))
  (cons 'lazygit
-       (release-binary "lazygit" "0.67.0"
-                       (github "jesseduffield/lazygit" "v0.67.0" "lazygit_0.67.0_linux_x86_64.tar.gz")
-                       (nix-base32-string->bytevector "11rzk91arl1lzqzihqrnlpy62hbs4501mnz62bs6gl6crrcb0iq3")
+       (release-binary "lazygit" "0.68.0"
+                       (github "jesseduffield/lazygit" "v0.68.0" "lazygit_0.68.0_linux_x86_64.tar.gz")
+                       (nix-base32-string->bytevector "192qgk6naa0axffhjf0afibjx11qkl036zwxsqfabxckw6qv5n56")
                        '(("lazygit" "bin/")) "https://github.com/jesseduffield/lazygit" license:expat))
  (cons 'duf
        (release-binary "duf" "0.9.1"

@@ -40,6 +40,30 @@ testCalloutMarks() {
 	assertEquals "> **Hot**" "$(echo '> [!danger]+ Hot' | prepare gmi | head -n 1)"
 }
 
+testTasksQuery() {
+	note='a
+
+```tasks
+not done
+```
+
+> [!todo]- list
+> ```tasks
+> not done
+> ```
+
+```sh
+tasks
+```'
+	for ext in html gmi; do
+		out=$(echo "$note" | prepare "$ext")
+		assertNotContains "$ext" "$out" "not done"
+		assertContains "$ext: other code stays" "$out" '```sh
+tasks
+```'
+	done
+}
+
 testLanguages() {
 	note='---
 publish: true
@@ -630,6 +654,22 @@ testBaseViews() {
 </section>
 <section>
 <h3>None <small>1</small></h3>'
+	assertEquals "None x" "$(view 'kanban
+    groupBy:
+      property: stage
+    groupOrder:
+      - null
+      - nobody
+      - "x"' | sed -n 's/^<h3>\([^ ]*\) .*/\1/p' | paste -s -d ' ' -)"
+	assertEquals "x" "$(view 'kanban
+    groupBy:
+      property: stage
+    groupOrder:
+      - x' | sed -n 's/^<h3>\([^ ]*\) .*/\1/p')"
+	assertNotContains "$(view 'kanban
+    groupBy:
+      property: stage
+    groupOrder: []')" "<h3>"
 	assertContains "$(view board)" "board needs groupBy"
 	assertContains "$(view map)" "unknown view"
 }
@@ -768,7 +808,7 @@ RECORD
 	done
 	images='png|jpe?g|webp|gif|svg|avif'
 	assertEquals "image types, once in lib.awk + once in lib.jq" "$site/lib.awk
-$site/lib.jq" "$(grep -rlF "$images" $site)"
+$site/lib.jq" "$(grep -rlF "$images" $site | sort)"
 }
 
 # rules grep can check

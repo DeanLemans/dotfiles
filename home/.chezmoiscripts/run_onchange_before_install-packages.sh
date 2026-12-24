@@ -31,6 +31,15 @@ betterbird-bin:mail
 flatpak:for obs + pixelorama
 python-pipx:for promnesia
 inotify-tools:instant link-agents-watch
+ripgrep:grep replacement, agents use it
+fd:find replacement, agents use it
+jq:edit json
+go-yq:edit yaml + toml
+shellcheck:shell script lint
+shfmt:shell script format
+difftastic:diffs in lazygit
+uv:python packages
+ast-grep:search code by structure
 floorp-bin:browser"
 aur="albert:launcher
 chezmoi_modify_manager:kde configs, apply fails without it"

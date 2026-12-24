@@ -309,14 +309,16 @@ in_comment {
 			gsub(substr(fence, 1, 1), "", bare)
 			if (bare == "") fence = ""
 		}
-		print
+		if (!is_query) print
 		next
 	}
 	# ```x``` on 1 line = inline code
 	if (match(bare, /^(```+|~~~+)/) && !(bare ~ /^`/ && substr(bare, RLENGTH + 1) ~ /`/)) {
 		fence = substr(bare, 1, RLENGTH)
 		quoted_fence = ($0 ~ /^[ \t]*>/)
-		print
+		# only obsidian can answer it
+		is_query = (substr(bare, RLENGTH + 1) ~ /^[ \t]*tasks[ \t]*$/)
+		if (!is_query) print
 		next
 	}
 }

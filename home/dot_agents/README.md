@@ -7,6 +7,7 @@
 - delta runs every session in its own clone, and claude keys memory by path, so every session started with empty memory. link-agents-watch links the new worktree the moment delta makes it, before the session starts. the claude hook alone was too late
 - agents write new memories straight into ~/.agents, so chezmoi re-add to keep them (new files chezmoi add ~/.agents)
 - dont edit ~/.agents/AGENTS.md, it gets regenerated
+- settings.json is claudes. autoCompactWindow 200000 bc long threads eat most of the limit (every step reads the whole thread again). claude.ai connectors + skills are off, never used them + they cost 5k tokens every step
 
 ---
 

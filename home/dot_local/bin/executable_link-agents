@@ -32,8 +32,8 @@ make_symlink() {
 
 # stdin > file, untouched when same
 write_if_changed() {
-	cat > "$1.tmp"
-	if cmp -s "$1.tmp" "$1"; then rm -f "$1.tmp"; else mv "$1.tmp" "$1"; fi
+	cat > "$1.$$.tmp"
+	if cmp -s "$1.$$.tmp" "$1"; then rm -f "$1.$$.tmp"; else mv "$1.$$.tmp" "$1"; fi
 }
 
 f=$a/CLAUDE.md

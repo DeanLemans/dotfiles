@@ -25,7 +25,7 @@ function print_page_record(record,    i) {
 }
 
 function is_url(address) { return address ~ /^[a-z][a-z0-9+.-]*:/ }
-# what quark has a type for
+# what nginx has a type for (mime.types + site.scm)
 function is_media(path) { return tolower(path) ~ /\.(pdf|mp4|webm|ogv|mp3|ogg|flac)$/ }
 # lib.jq has the same
 function is_image(path) { return tolower(path) ~ /\.(png|jpe?g|webp|gif|svg|avif)$/ }

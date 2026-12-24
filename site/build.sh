@@ -512,7 +512,7 @@ in_parallel make_pages
 mkdir "$stage/http/id"
 run_awk redirects -v dir="$stage/http" -v base="$base_url" "$all" "$work/properties"
 
-# quark sends it for every missing page (quark-404.patch). 404.md in vault replaces it
+# nginx sends it for every missing page. 404.md in vault replaces it
 if [ -z "$(page_field 404 page)" ]; then
 	page=404 title="Page not found" lang=en
 	new_page
@@ -537,7 +537,7 @@ slim() { sed 's|/\*.*\*/||; /\/\*/,/\*\//d; s/^[[:space:]]*//; /^\/\//d; /^$/d';
 for file in canvas.js graph.js; do
 	slim < "$here/theme/$file" > "$stage/http/$file"
 done
-# what every page needs in 1 file ∵ quark makes new connection /file, slow over tor
+# what every page needs in 1 file ∵ every extra request is slow over tor
 {
 	slim < "$here/theme/settings.js"
 	echo 'addEventListener("DOMContentLoaded", () => {'
@@ -610,7 +610,7 @@ done
 
 [ -n "$simple" ] || lychee --offline --include-fragments --no-progress --root-dir "$stage/http" "$stage/http"
 
-# quark sends these to browsers that take them (quark-gzip.patch). -n ∴ same page = same file
+# nginx sends these to browsers that take them. -n ∴ same page = same file
 [ -n "$simple" ] || find "$stage/http" -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' -o -name '*.json' -o -name '*.xml' \) \
 	-exec gzip -9nk {} +
 

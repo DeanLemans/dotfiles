@@ -7,7 +7,6 @@
 (define daemon (load "daemon.scm"))
 (define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
-(define %quark (load "quark.scm"))
 (define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
 
 ;; made once
@@ -74,19 +73,48 @@ server \"*\" {
 }
 " (protocol-port 'gemini) address (protocol-port 'gemini))))
 
+  ;; relative paths (pid, temp files) are in -p
+  (define nginx.conf
+    (mixed-text-file "nginx.conf" "daemon off;
+user nobody nogroup;
+pid nginx.pid;
+events {}
+http {
+	include " (file-append (specification->package "nginx") "/share/nginx/conf/mime.types") ";
+	# not in mime.types
+	types {
+		video/ogg ogv;
+		audio/flac flac;
+	}
+	default_type application/octet-stream;
+	charset utf-8;
+	access_log /dev/stdout;
+	sendfile on;
+	# file.gz from site/build.sh
+	gzip_static on;
+	gzip_vary on;
+	# w/o host in redirects ∵ site has many addresses
+	absolute_redirect off;
+	server {
+		listen [::]:" (port-string 'http) " ipv6only=off;
+		root /srv/site/http;
+		error_page 404 /404.html;
+	}
+}
+"))
+
   (list
    (simple-service 'site-dirs activation-service-type
                    #~(begin
                        (use-modules (guix build utils))
-                       (for-each mkdir-p '("/srv/site/http" "/srv/site/gemini" "/srv/site/gopher"))))
+                       (for-each mkdir-p '("/srv/site/http" "/srv/site/gemini" "/srv/site/gopher" "/var/lib/nginx"))))
    (simple-service
     'site-servers shepherd-root-service-type
     (list
-     (daemon '(http quark) "http (quark), no tls."
-             (list (file-append %quark "/bin/quark")
-                   "-p" (port-string 'http) "-h" "::" "-u" "nobody" "-g" "nogroup"
-                   "-d" "/srv/site/http")
-             #:log "quark")
+     (daemon '(http nginx) "http (nginx), no tls."
+             (list (file-append (specification->package "nginx") "/sbin/nginx")
+                   "-e" "stderr" "-p" "/var/lib/nginx" "-c" nginx.conf)
+             #:log "nginx")
      (daemon '(gopher geomyidae) "gopher (geomyidae)."
              (list (file-append (specification->package "geomyidae") "/bin/geomyidae")
                    "-d" "-e" "-b" "/srv/site/gopher"

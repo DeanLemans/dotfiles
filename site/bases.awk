@@ -424,6 +424,12 @@ function show_board(v, found,    i, j, value, groups, name, size, members, tmp) 
 			name[j] = name[j - 1]
 			name[j - 1] = tmp
 		}
+	if ((v, "groups") in option) {
+		# only the listed ones, in that order
+		groups = 0
+		for (i = 1; i <= option[v, "groups"]; i++)
+			if (group_order[v, i] in size) name[++groups] = group_order[v, i]
+	}
 	print "<div class=\"board\" tabindex=\"0\" role=\"group\" aria-label=\"" esc(view_name[v]) "\">"
 	for (i = 1; i <= groups; i++)
 		print "<section>\n<h3>" (name[i] == "" ? "None" : esc(name[i])) " <small>" size[name[i]] "</small></h3>\n<ul class=\"cards\">\n" members[name[i]] "</ul>\n</section>"
@@ -508,7 +514,8 @@ FILENAME == ARGV[1] {
 		else if (section == "filters" && setting(line) != "") add_filter(views, 4, setting(line))
 		else if (section ~ /^(image|imageFit|imageAspectRatio|cardSize|markers|separator|indentProperties)$/ && view_type[views] != "table") option[views, section] = setting(line)
 		else if (section == "boardProperty") option[views, "group"] = setting(line)
-		else if (section == "groupBy" && view_type[views] != "board") fail("only boards can group")
+		else if (section ~ /^group(By|Order)$/ && view_type[views] != "board") fail("only boards can group")
+		else if (section == "groupOrder") option[views, "groups"] = 0
 		else if (section !~ /^(filters|order|sort|groupBy|columnSize|rowHeight)$/) fail("unknown view setting " line)
 	} else if (section == "filters") add_filter(views, indent, line)
 	else if (section == "order" && line ~ /^- /) columns[views, ++ncolumns[views]] = unquote(substr(line, 3))
@@ -516,7 +523,11 @@ FILENAME == ARGV[1] {
 		if (sort_by[views] != "") fail("only one sort property")
 		sort_by[views] = setting(line)
 	} else if (section == "sort" && line ~ /^direction: /) descending[views] = (line == "direction: DESC")
-	else if (section == "groupBy" && line ~ /^property: /) option[views, "group"] = setting(line)
+	else if (section == "groupOrder" && line ~ /^- /) {
+		sub(/^- +/, "", line)
+		# null = notes w/o the property
+		group_order[views, ++option[views, "groups"]] = line == "null" ? "" : unquote(line)
+	} else if (section == "groupBy" && line ~ /^property: /) option[views, "group"] = setting(line)
 	else if (section == "groupBy" && line ~ /^direction: /) option[views, "group_down"] = (line == "direction: DESC")
 	else if (section != "columnSize") fail("unknown line " line)
 	next

@@ -6,11 +6,18 @@
 .agents/AGENTS.md
 .agents/backups
 .agents/cache
+.agents/debug
+.agents/file-history
+.agents/plans
 .agents/plugins
 .agents/projects
+.agents/rm-guard
 .agents/session-env
 .agents/sessions
 .agents/shell-snapshots
+.agents/skills/.trash
+.agents/skills/synced
+.agents/state
 .agents/telemetry
 
 {{- $server := eq (get . "machine" | default "main") "server" }}
