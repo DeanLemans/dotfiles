@@ -16,8 +16,8 @@
 
 (define %home-packages
   (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) %nomadnet %nncp
-         ;; for site-update (graphviz + vips too)
-         (assq-ref %binaries 'lychee) (assq-ref %binaries 'force-graph) %wak
+         ;; for site-update (quickjs + vips too)
+         (assq-ref %binaries 'lychee) (assq-ref %binaries 'force-graph) (assq-ref %binaries 'pele) %wak
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"
@@ -25,7 +25,7 @@
            "kitty:terminfo" "ncurses"
            ;; fish login loads /etc/profile + ~/.profile w/ it
            "fish-foreign-env"
-           "fastfetch" "gnunet" "lowdown" "graphviz" "vips"
+           "fastfetch" "gnunet" "lowdown" "quickjs" "vips"
            ;; text on share images of site
            "font-dejavu" "kubo"))))
 

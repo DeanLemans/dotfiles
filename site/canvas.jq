@@ -47,7 +47,7 @@ include "lib";
 		elif $side == "bottom" then {x: (.x + .width / 2), y: (.y + .height), dx: 0, dy: 1}
 		elif $side == "left" then {x: .x, y: (.y + .height / 2), dx: -1, dy: 0}
 		else {x: (.x + .width), y: (.y + .height / 2), dx: 1, dy: 0} end;
-	"<div class=\"canvas\" tabindex=\"0\" role=\"group\" aria-label=\"canvas\">",
+	"<div class=\"canvas\" tabindex=\"0\" role=\"group\" aria-label=\"cool canvas\">",
 	"<div class=\"canvas-board\" style=\"width:\($width)px;height:\($height)px;zoom:\([1200 / $width, 0.5] | max | [., 1] | min)\">",
 	($nodes[] | select(.type == "group")
 	 | "<div class=\"group\(color_class)\" style=\"\(box)\"><span class=\"group-label\">\(.label // "" | @html)</span></div>"),

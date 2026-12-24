@@ -6,10 +6,10 @@ include "lib";
 	feed_url: "\($base)/feed.json",
 	favicon: "\($base)/icon.png",
 	authors: [{name: $author, url: "\($base)/index.html", avatar: "\($base)\($photo)"}],
-	items: [newest_notes($pages; $base; $items)[]
-		| {id: .url, url, title,
-			# has to have text
-			content_text: (if .description != "" then .description else .title end),
-			date_published: "\(.created)T00:00:00Z"}
+	items: [newest_notes($pages; $base; $items; $notes_html; $email)[]
+		| {id, url, title, date_published: "\(.created)T00:00:00Z"}
+			+ (if .description != "" then {summary: .description} else {} end)
+			# has to have one of them
+			+ (if .html != "" then {content_html: .html} else {content_text: .title} end)
 			+ (if .modified != "" then {date_modified: "\(.modified)T00:00:00Z"} else {} end)
 			+ (if .tags != [] then {tags} else {} end)]}

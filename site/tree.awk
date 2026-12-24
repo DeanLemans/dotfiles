@@ -113,7 +113,7 @@ function breadcrumbs(    n, seg, line, last, node, i, text) {
 		text = esc((node in isdir) ? display(node) : seg[i])
 		line = line "<li>" ((node in indexpage) ? "<a href=\"/" indexpage[node] ".html\">" text "</a>" : text) "</li>"
 	}
-	if (line != "") print "<nav class=\"breadcrumbs\" aria-label=\"Breadcrumbs\"><ol>" line "</ol></nav>"
+	if (line != "") print "<nav class=\"breadcrumbs\" aria-label=\"cool breadcrumbs\"><ol>" line "</ol></nav>"
 }
 
 BEGIN {

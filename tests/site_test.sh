@@ -6,10 +6,6 @@ tab=$(printf '\t')
 export LC_NUMERIC=C
 
 oneTimeSetUp() {
-	mkdir "$SHUNIT_TMPDIR/bin"
-	# draws ∅, keeps what mermaid.awk asked for
-	printf '#!/bin/sh\necho "<svg></svg>"\n' > "$SHUNIT_TMPDIR/bin/dot"
-	chmod +x "$SHUNIT_TMPDIR/bin/dot"
 	pages=$SHUNIT_TMPDIR/pages
 	# fields: see frontmatter.awk
 	{
@@ -190,7 +186,7 @@ testFootnotes() {
 
 testZoom() {
 	zoomed=$(echo '<p><img src="/a.png" alt=""> <a href="/x"><img src="/b.png"></a></p>' | run_awk zoom)
-	assertContains "$zoomed" 'commandfor="zoom1" popovertarget="zoom1" command="show-modal" aria-label="Enlarge image"><img src="/a.png" alt=""></button> <a'
+	assertContains "$zoomed" 'commandfor="zoom1" popovertarget="zoom1" command="show-modal" aria-label="fatten img"><img src="/a.png" alt=""></button> <a'
 	assertContains "dialog after the text" "$zoomed" '</p>
 <dialog popover class="lightbox" id="zoom1"'
 	assertContains "in a link: as it was" "$zoomed" '<a href="/x"><img src="/b.png"></a>'
@@ -376,13 +372,13 @@ testSavedNotes() {
 </ul>
 </details>' "$(run_awk tree -v show=explorer -v current=raw/old/index "$SHUNIT_TMPDIR/only_saved")"
 	for file in index sitemap; do
-		assertNotContains "not in $file" "$(LC_ALL=C jq -nr -L $site --rawfile pages "$SHUNIT_TMPDIR/saved" --arg base http://x --arg sitename x \
-			--argjson items 25 -f $site/$file.xml.jq)" raw/x.html
+		assertNotContains "not in $file" "$(jq -nr -L $site --rawfile pages "$SHUNIT_TMPDIR/saved" --arg base http://x --arg sitename x --arg author D --arg email d@x \
+			--argjson items 25 --argjson notes_html '[]' -f $site/$file.xml.jq)" raw/x.html
 	done
 }
 
 testBreadcrumbs() {
-	assertEquals '<nav class="breadcrumbs" aria-label="Breadcrumbs"><ol><li><a href="/raw/index.html">Raw &amp; co</a></li><li>MOC</li></ol></nav>' \
+	assertEquals '<nav class="breadcrumbs" aria-label="cool breadcrumbs"><ol><li><a href="/raw/index.html">Raw &amp; co</a></li><li>MOC</li></ol></nav>' \
 		"$(run_awk tree -v show=breadcrumbs -v current=raw/moc/c "$pages")"
 	for current in index raw/index; do
 		assertEquals "" "$(run_awk tree -v show=breadcrumbs -v current=$current "$pages")"
@@ -390,21 +386,41 @@ testBreadcrumbs() {
 }
 
 testFeeds() {
-	rss=$(LC_ALL=C jq -nr -L $site --rawfile pages "$pages" --arg base http://x --arg sitename "D's" \
-		--argjson items 25 -f $site/index.xml.jq)
-	assertEquals "newest first" "<link>http://x/raw/a.html</link>" "$(printf '%s\n' "$rss" | grep '<link>' | sed -n 2p)"
-	assertContains "$rss" "<pubDate>Thu, 03 Dec 2026 00:00:00 +0000</pubDate>"
-	assertContains "$rss" "<title>Raw &amp; co</title>"
+	atom=$(jq -nr -L $site --rawfile pages "$pages" --arg base http://x --arg sitename "D's" --arg author D --arg email d@x \
+		--argjson items 25 --argjson notes_html '[]' -f $site/index.xml.jq)
+	assertEquals "newest first" "<id>http://x/raw/a.html</id>" "$(printf '%s\n' "$atom" | grep '<id>' | sed -n 2p)"
+	assertContains "of newest note" "$(printf '%s\n' "$atom" | sed '/<entry>/,$d')" "<updated>2026-12-03T00:00:00Z</updated>"
+	assertContains "$atom" "<title>Raw &amp; co</title>"
 	assertEquals 5 "$(jq -nr -L $site --rawfile pages "$pages" --arg base http://x -f $site/sitemap.xml.jq | grep -c '<loc>')"
 	printf 'a\tA\ta\t\t\tx,y & z,\t2026-12-01\n' > "$SHUNIT_TMPDIR/tagged_note"
 	feed() {
-		LC_ALL=C jq -nr -L $site --rawfile pages "$SHUNIT_TMPDIR/tagged_note" --arg base http://x --arg sitename S --argjson items 25 \
-			--arg author D --arg photo /d.webp -f "$site/$1.jq"
+		jq -nr -L $site --rawfile pages "$SHUNIT_TMPDIR/tagged_note" --arg base http://x --arg sitename S --argjson items 25 \
+			--arg author D --arg email d@x --arg photo /d.webp --argjson notes_html "${2:-[]}" -f "$site/$1.jq"
 	}
-	assertContains "$(feed index.xml)" "<category>x</category>
-<category>y &amp; z</category>"
-	assertEquals '[{"id":"http://x/a.html","url":"http://x/a.html","title":"A","content_text":"A","date_published":"2026-12-01T00:00:00Z","tags":["x","y & z"]}]' \
+	assertContains "$(feed index.xml)" "<updated>2026-12-01T00:00:00Z</updated>
+<category term=\"x\"/>
+<category term=\"y &amp; z\"/>"
+	assertEquals '[{"id":"http://x/a.html","url":"http://x/a.html","title":"A","date_published":"2026-12-01T00:00:00Z","content_text":"A","tags":["x","y & z"]}]' \
 		"$(feed feed.json | jq -c .items)"
+	printf 'a\tA\ta\t\t\t\t2026-12-01\t2026-12-02\t\t7x\n' > "$SHUNIT_TMPDIR/tagged_note"
+	assertContains "same id after rename" "$(feed index.xml)" '<id>http://x/id/7x.html</id>
+<link rel="alternate" type="text/html" href="http://x/a.html"/>
+<published>2026-12-01T00:00:00Z</published>
+<updated>2026-12-02T00:00:00Z</updated>'
+	assertEquals '["http://x/id/7x.html","http://x/a.html"]' "$(feed feed.json | jq -c '.items[0] | [.id, .url]')"
+	html='[{"a.html": "<a href=\"/b.html\">b</a> <a href=\"#c\">c</a> <img src=\"//y/z.png\"><script src=\"/canvas.js\" defer></script>\n"}]'
+	assertEquals '<a href="http://x/b.html">b</a> <a href="http://x/a.html#c">c</a> <img src="//y/z.png"><p><a href="mailto:d@x?subject=Re%3A%20A">reply by email</a></p>' \
+		"$(feed feed.json "$html" | jq -r '.items[0].content_html')"
+	assertContains "$(feed index.xml "$html")" '<content type="html">&lt;a href=&quot;http://x/b.html&quot;&gt;b&lt;/a&gt;'
+}
+
+testBlogroll() {
+	blogroll() { jq -nr --arg note "$1" --arg author D -f $site/blogroll.opml.jq; }
+	opml=$(blogroll '- [no feed](https://a.b/)
+- [A \| [b] & c](https://x.y/) ([feed](https://x.y/f?a&b))')
+	assertEquals '<outline type="rss" text="A | [b] &amp; c" title="A | [b] &amp; c" xmlUrl="https://x.y/f?a&amp;b" htmlUrl="https://x.y/"/>' \
+		"$(printf '%s\n' "$opml" | grep '<outline')"
+	assertEquals "" "$(blogroll '- [no feed](https://a.b/)')"
 }
 
 head_html() { # page
@@ -426,6 +442,8 @@ testHead() {
 	assertContains "$head" '<meta name="dcterms.language" content="nl">
 <meta name="dcterms.language" content="en">'
 	assertNotContains "day i saved it" "$head" dcterms.issued
+	assertEquals '[["E F","G"],null]' "$(json_ld raw/x '."@graph"[0] | [[.author[].name], .datePublished]')"
+	assertEquals '["D","2026-12-03"]' "$(json_ld raw/a '."@graph"[0] | [.author.name, .datePublished]')"
 	assertEquals '["p","q"]' "$(json_ld raw/x '."@graph"[0].keywords')"
 	assertEquals '[[1,"Raw & co"],[2,"C"]]' "$(json_ld raw/moc/c '[."@graph"[1].itemListElement[] | [.position, .name]]')"
 	assertEquals "index of folder isnt above itself" 1 "$(json_ld raw/index '."@graph" | length')"
@@ -444,38 +462,33 @@ testFolderFeed() {
 	assertContains "saved one isnt my post" "$html" '<li><a class="p-name u-url" href="/raw/x.html">X</a></li>'
 }
 
-mermaid() { # lines of diagram > dot input/error
-	printf '<pre><code class="language-mermaid">flowchart LR\n%s\n</code></pre>\n' "$1" |
-		PATH=$SHUNIT_TMPDIR/bin:$PATH run_awk mermaid -v dir="$SHUNIT_TMPDIR" -v page=p 2>&1 &&
-		cat "$SHUNIT_TMPDIR/mermaid.dot"
+mermaid() { # html
+	# draws ∅, shows what mermaid.js gave it. real one is too big for repo
+	cat > "$SHUNIT_TMPDIR/pele.js" << 'JS'
+var pele = {
+	parse(source) {
+		if (source.startsWith("nope")) throw new Error("cant read " + source.trim());
+		const edges = source.includes("->") ? [{ start: "a", end: "b", text: 'x "y"' }] : [];
+		return { source, edges, type: source.split(" ")[0], nodes: new Map([["a", { text: "A<br>1" }]]) };
+	},
+	render: (model, { idPrefix }) => ({ svg: `<svg id="${idPrefix}" role="graphics-document">${model.source.trim()}$&</svg>` }),
+};
+JS
+	printf '%s\n' "$1" | qjs --std $site/mermaid.js "$SHUNIT_TMPDIR/pele.js" p 2>&1
 }
 
 testMermaid() {
-	assertContains "$(mermaid 'a --&gt;|x| b')" '"a" -> "b" [label="x"]'
-	nested=$(mermaid 'subgraph cell[the cell]
-kern((kern))
-end')
-	assertContains "$nested" 'subgraph cluster_1 {
-label="the cell"
-"kern" [label="kern", shape=circle]
-}'
-	assertContains "$(mermaid 'a ==&gt; b')" "unknown arrow"
-	assertContains "$(mermaid 'subgraph a')" "subgraph w/o end"
-	other() { printf '<pre><code class="language-mermaid">%s\n</code></pre>\n' "$1" | PATH=$SHUNIT_TMPDIR/bin:$PATH run_awk mermaid -v dir="$SHUNIT_TMPDIR" -v page=p 2>&1 && cat "$SHUNIT_TMPDIR/mermaid.dot"; }
-	states=$(other 'stateDiagram-v2
-[*] --&gt; Still
-Still --&gt; [*] : stop it')
-	assertContains "$states" '"start_0" -> "Still"'
-	assertContains "$states" '"Still" -> "end_0" [label="stop it"]'
-	mindmap=$(other 'mindmap
-  root((middle))
-    One thing
-      deeper
-    two')
-	assertContains "$mindmap" '"m1" [label="middle", shape=circle]'
-	assertContains "$mindmap" '"m2" -> "m3"'
-	assertContains "$mindmap" '"m1" -> "m4"'
-	assertContains "$(other gantt)" "only flowcharts"
+	block() { printf '<pre><code class="language-mermaid">%s\n</code></pre>' "$1"; }
+	assertEquals '<p>é</p>
+<figure class="mermaid"><svg id="mermaid1" role="img" aria-label="flowchart: A 1 to b (x &#34;y&#34;);">flowchart LR
+a-->|x & y| b$&</svg></figure>
+<figure class="mermaid"><svg id="mermaid2" role="graphics-document">pie x$&</svg></figure>' "$(mermaid "<p>é</p>
+$(block 'flowchart LR
+a--&#62;|x &amp; y| b')
+$(block 'pie x')")"
+	assertEquals "other code stays, pele not loaded" '<pre><code class="language-sh">a</code></pre>' \
+		"$(echo '<pre><code class="language-sh">a</code></pre>' | qjs --std $site/mermaid.js /nope p)"
+	assertStops "mermaid in p: cant read nope" mermaid "$(block nope)"
 }
 
 testEmbedsPutIn() {
@@ -502,7 +515,7 @@ testSmallImages() {
 
 testTags() {
 	{
-		printf 'a\tA\ta\t\t\tnote-taking,X y,\t\t2026-12-01\t<b>\n'
+		printf 'a\tA\ta\t\t\tnote-taking,X y,\t2026-11-30\t2026-12-01\t<b>\n'
 		printf 'b\tB\tb\t\t\tx Y,\t\t\t\t\t\thttps://x.y\n'
 	} > "$SHUNIT_TMPDIR/tagged"
 	run_awk tags -v show=records "$SHUNIT_TMPDIR/tagged" > "$SHUNIT_TMPDIR/tags"
@@ -513,13 +526,16 @@ tags/x-y|X y|1" "$(wak -F'\t' '{ print $1 "|" $2 "|" $14 }' "$SHUNIT_TMPDIR/tags
 <li><a href="/tags/note-taking.html">note-taking</a> (1)</li>
 <li><a href="/tags/x-y.html">X y</a> (2)</li>
 </ul>' "$(run_awk tags -v show=index "$SHUNIT_TMPDIR/tags" "$SHUNIT_TMPDIR/tagged")"
-	assertEquals '<ul class="folder">
-<li><a class="p-name u-url" href="/a.html">A</a> <time class="dt-updated" datetime="2026-12-01">2026-12-01</time><p class="p-summary">&lt;b&gt;</p></li>
+	assertEquals "saved one isnt my post" '<div class="h-feed">
+<data class="p-name" value="X y"></data><data class="p-author" value="D"></data>
+<ul class="folder">
+<li class="h-entry"><data class="dt-published" value="2026-11-30"></data><a class="p-name u-url" href="/a.html">A</a> <time class="dt-updated" datetime="2026-12-01">2026-12-01</time><p class="p-summary">&lt;b&gt;</p></li>
 </ul>
+</div>
 <h2>Saved from others</h2>
 <ul class="folder">
 <li><a class="p-name u-url" href="/b.html">B</a></li>
-</ul>' "$(run_awk tags -v show=notes -v current=tags/x-y "$SHUNIT_TMPDIR/tagged")"
+</ul>' "$(run_awk tags -v show=notes -v current=tags/x-y -v name="X y" -v author=D "$SHUNIT_TMPDIR/tagged")"
 	assertEquals "tag w/o page gets no link" \
 		'<a class="p-category" rel="tag" href="/tags/x-y.html">X y</a> <span class="p-category">secret</span> ' \
 		"$(run_awk tags -v show=links -v tags="X y,secret," "$SHUNIT_TMPDIR/tags")"
@@ -550,13 +566,14 @@ testRedirects() {
 }
 
 testLatest() {
-	assertEquals '<nav class="latest" aria-labelledby="latest-title">
-<h2 id="latest-title">Latest notes</h2>
+	assertEquals '<nav class="latest h-feed" aria-labelledby="latest-title">
+<data class="p-author" value="D"></data>
+<h2 class="p-name" id="latest-title">Latest notes</h2>
 <ul>
-<li><a href="/raw/a.html">2 a</a> <time datetime="2026-12-03">2026-12-03</time></li>
-<li><a href="/raw/moc/c.html">C</a> <time datetime="2026-01-04">2026-01-04</time></li>
+<li class="h-entry"><a class="p-name u-url" href="/raw/a.html">2 a</a> <time class="dt-published" datetime="2026-12-03">2026-12-03</time></li>
+<li class="h-entry"><a class="p-name u-url" href="/raw/moc/c.html">C</a> <time class="dt-published" datetime="2026-01-04">2026-01-04</time></li>
 </ul>
-</nav>' "$(run_awk latest -v ext=html -v amount=2 "$pages")"
+</nav>' "$(run_awk latest -v ext=html -v author=D -v amount=2 "$pages")"
 	assertEquals '
 ## Latest notes
 
@@ -615,30 +632,6 @@ testBaseViews() {
 <h3>None <small>1</small></h3>'
 	assertContains "$(view board)" "board needs groupBy"
 	assertContains "$(view map)" "unknown view"
-}
-
-diagram() { # lines
-	printf '<pre><code class="language-mermaid">%s\n</code></pre>\n' "$1" | run_awk diagrams -v page=p 2>&1
-}
-
-testDiagrams() {
-	assertContains "$(diagram 'pie title Pets
-"Dogs" : 3
-"Cats" : 1')" 'aria-label="pie chart Pets: Dogs: 3 (75%); Cats: 1 (25%);"'
-	sequence=$(diagram 'sequenceDiagram
-participant A as Ann
-A-&gt;&gt;+B: hi &lt;b&gt;
-loop again
-B--&gt;&gt;A: yo
-end
-Note over A,B: done')
-	assertContains "$sequence" 'aria-label="sequence diagram: Ann to B: hi &lt;b&gt;; B to Ann: yo; note: done;"'
-	assertContains "$sequence" '>loop again</text>'
-	assertContains "$(diagram 'sequenceDiagram
-A-&gt;&gt;B: x
-loop y')" "block w/o end"
-	flow=$(printf '<pre><code class="language-mermaid">flowchart LR\na --&gt; b\n</code></pre>')
-	assertEquals "rest goes on as it was" "$flow" "$(echo "$flow" | run_awk diagrams)"
 }
 
 testCodeColors() {

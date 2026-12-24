@@ -22,7 +22,8 @@
 /* layout. phone: 1 column, explorer behind button. >50rem: explorer + graph left. >75rem: contents or linked notes right
    rem ∴ bigger browser font = earlier phone layout */
 /* gutter: page stays put between notes w/ + w/o scrollbar. text-size: iphones blow up text in landscape */
-html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* --size: slider in settings */
+html{font-size:calc(100%*var(--size,1));scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* simple.css gives buttons + selects a display, that beats hidden */
 [hidden]{display:none!important}
@@ -126,18 +127,22 @@ header nav{
 }
 /* reading mode: only note, everything a bit bigger. phone has nothing next to note */
 @media (width<=50rem){[data-setting=reading]{display:none}}
+html:not(.reading) .leave-focus{display:none}
 @media (width>50rem){
 	.reading{
-		--text-width:52rem;font-size:112.5%;
+		--text-width:52rem;font-size:calc(112.5%*var(--size,1));
 		.layout{display:block}
 		.left,.linked,header nav{display:none}
+		.layout>header{position:relative}
 		.layout>header>a{flex:1}
+		/* middle of header, however wide name + settings are */
+		.leave-focus{position:absolute;left:50%;translate:-50%}
 		main{max-width:var(--text-width);margin:auto}
 	}
 }
 
 /* text. short lines, whole column for wide things. :where = weakest ∴ popups keep own width */
-:where(article,.e-content,.embed)>:where(:not(.e-content,.embed,.scroll,.view,.canvas,.canvas-box,.mermaid,pre)){max-width:min(var(--text-width,45rem),100%)}
+:where(article,.e-content,.embed)>:where(:not(.e-content,.embed,.scroll,.view,.canvas,.canvas-box,.mermaid,pre)){max-width:min(var(--text-width,52rem),100%)}
 article{border:0;padding:0;margin:0}
 blockquote{margin-inline-start:0;color:var(--text);font-style:normal}
 /* --ratio (images.awk) ∴ box of high image isnt wider than image itself */
@@ -240,11 +245,9 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify
 
 .mermaid{
 	margin:1rem 0;overflow-x:auto;
-	svg{
-		text{fill:currentColor}
-		[stroke=black]{stroke:currentColor}
-		[fill=black]{fill:currentColor}
-	}
+	/* https://pele.run/theming */
+	--pele-bg:var(--bg);--pele-fg:var(--text);--pele-muted:var(--text-light);--pele-line:var(--text-light);
+	--pele-surface:var(--bg);--pele-surface-alt:var(--accent-bg);--pele-border:var(--blue);--pele-accent:var(--accent);
 }
 
 /* bases.awk */
@@ -265,9 +268,6 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify
 }
 
 .pdf{display:block;width:100%;height:80vh}
-/* diagrams.awk */
-.slice1{fill:var(--teal)}.slice2{fill:#e80}.slice3{fill:#7852ee}.slice4{fill:#3a3}.slice5{fill:#d33}.slice6{fill:#ca0}.slice7{fill:var(--blue)}.slice8{fill:#95c}
-.note{fill:var(--accent-bg)}
 
 /* canvas.js puts box around it */
 .canvas-box{
@@ -386,6 +386,8 @@ button:where(.zoom,.noteref,.lightbox *){margin:0;padding:0;border:0;border-radi
 	/* not when closed: display would open it */
 	&:popover-open{display:grid;gap:.5rem}
 	.setting{margin:0;font-size:1rem}
+	/* simple.css hides line of slider */
+	input{display:block;width:100%;margin:.3rem 0 0;appearance:auto;accent-color:var(--accent)}
 }
 .folder p{margin:0 0 .6rem;font-size:.95rem;color:var(--text-light)}
 
@@ -438,18 +440,21 @@ html:not(.motion){
 		background:var(--accent-bg);animation:drift 36s linear infinite;
 		mask:url(/circuit-tree.svg) 0 0/9rem 9rem,repeating-conic-gradient(#000 0 25%,transparent 0 50%) 0 0/18rem 18rem;mask-composite:intersect;
 	}
-	/* where browser can: 1 big tree instead, grows down while you scroll, current glows where it grows. page too short to scroll = whole tree
-	   gradient is 2x as high as screen, moving it up hides bottom of tree. glow moves along w/ it. lvh ∴ no jump when phone hides its address bar */
+	/* where browser can: 1 big tree instead, grows down while you scroll. page too short to scroll = whole tree
+	   ::after lies on bottom of tree + moves down. translate here too. lvh ∴ no jump when phone hides its address bar */
 	@supports (animation-timeline:scroll()){
 		.motion:not(.reading)::before{
-			--wire:color-mix(in srgb,var(--accent-bg) 60%,var(--bg));--glow:color-mix(in srgb,var(--blue) 10%,var(--bg));
-			inset:0 0 auto;height:100lvh;background:linear-gradient(var(--wire) 38%,var(--glow) 50%) 0 0/100% 200% no-repeat;animation:grow linear both;animation-timeline:scroll(root);
-			mask:url(/circuit-tree.svg) center/auto 95% no-repeat,linear-gradient(#000 50%,transparent 60%) 0 0/100% 200% no-repeat;mask-composite:intersect;
+			inset:0 0 auto;height:100lvh;background:color-mix(in srgb,var(--accent-bg) 60%,var(--bg));animation:none;
+			mask:url(/circuit-tree.svg) center/auto 95% no-repeat;
+		}
+		.motion:not(.reading)::after{
+			content:"";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;
+			background:linear-gradient(transparent,var(--bg) 20%);translate:0 100%;animation:grow linear both;animation-timeline:scroll(root);
 		}
 	}
 }
 @keyframes drift{to{translate:18rem 18rem}}
-@keyframes grow{from{background-position:0 70%;mask-position:center,0 70%}}
+@keyframes grow{from{translate:0 30%}}
 
 /* fingers */
 @media (pointer:coarse){

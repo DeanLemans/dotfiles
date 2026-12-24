@@ -33,13 +33,13 @@ $2 == "aliases" {
 END {
 	if (failed) exit 1
 	for (id in used) redirect(dir "/id/" id ".html", used[id])
+	# all at once ∵ shell for each is slow. only a-z 0-9 . _ - / in alias. id: mkdir needs at least 1
+	make_dirs = "xargs mkdir -p"
+	print "\"" dir "/id\"" | make_dirs
+	for (alias in to) if (!(alias in other)) print "\"" dir "/" alias "\"" | make_dirs
+	if (close(make_dirs) != 0) stop_build("cant make folders of aliases")
 	for (alias in to) {
-		if (alias in other) {
-			print "same alias, goes nowhere: " alias ": /" to[alias] " + /" other[alias] > "/dev/stderr"
-			continue
-		}
-		# only a-z 0-9 . _ - / in it
-		if (system("mkdir -p '" dir "/" alias "'") != 0) stop_build("cant make folder of alias " alias)
-		redirect(dir "/" alias "/index.html", to[alias])
+		if (alias in other) print "same alias, goes nowhere: " alias ": /" to[alias] " + /" other[alias] > "/dev/stderr"
+		else redirect(dir "/" alias "/index.html", to[alias])
 	}
 }

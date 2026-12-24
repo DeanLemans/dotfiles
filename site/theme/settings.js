@@ -9,10 +9,10 @@
 		const show = () => {
 			root.classList.toggle(name, isOn());
 			root.classList.toggle("no-" + name, !isOn());
-			const button = document.querySelector(`[data-setting="${name}"]`);
-			if (button) {
+			for (const button of document.querySelectorAll(`[data-setting="${name}"]`)) {
 				button.hidden = false;
-				button.textContent = label + ": " + (system && !choice ? "system" : isOn() ? on : off);
+				// short ones next to "My notes" + in header keep their text
+				if (!("short" in button.dataset)) button.textContent = label + ": " + (system && !choice ? "system" : isOn() ? on : off);
 			}
 			// graph.js + search.js listen
 			dispatchEvent(new Event(name));
@@ -29,19 +29,46 @@
 		system?.addEventListener?.("change", show);
 		addEventListener("DOMContentLoaded", () => {
 			show();
-			document.querySelector(`[data-setting="${name}"]`).addEventListener("click", () => {
+			const next = () => {
 				// system > opposite of it > same as it > system ∴ first click always changes smth
 				if (system && choice && isOn() === system.matches) choice = null;
 				else choice = isOn() ? "off" : "on";
 				show();
 				if (choice) localStorage.setItem(name, choice);
 				else localStorage.removeItem(name);
-			});
+			};
+			for (const button of document.querySelectorAll(`[data-setting="${name}"]`)) button.addEventListener("click", next);
 		});
 		// changed in other tab, or on page after this one + back button
 		addEventListener("storage", update);
 		addEventListener("pageshow", (event) => { if (event.persisted) update(); });
 	};
+
+	// everything is in rem ∴ grows w/ it. in % of font size of browser
+	const readSize = () => {
+		let size = null;
+		try {
+			size = localStorage.getItem("size");
+		} catch {}
+		root.style.setProperty("--size", (size ?? 100) / 100);
+		const slider = document.querySelector(".size input");
+		if (!slider) return;
+		slider.value = size ?? 100;
+		slider.previousElementSibling.textContent = slider.value + "%";
+	};
+	readSize();
+	addEventListener("storage", readSize);
+	addEventListener("pageshow", readSize);
+	addEventListener("DOMContentLoaded", () => {
+		readSize();
+		const slider = document.querySelector(".size input");
+		slider.addEventListener("input", () => { slider.previousElementSibling.textContent = slider.value + "%"; });
+		// page only changes when slider is let go ∵ slider grows too, would move away under mouse
+		slider.addEventListener("change", () => {
+			root.style.setProperty("--size", slider.value / 100);
+			localStorage.setItem("size", slider.value);
+		});
+	});
 
 	// browser bar on phones
 	addEventListener("dark", () => {

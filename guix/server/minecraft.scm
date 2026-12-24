@@ -34,7 +34,7 @@
 
 ;; jdk output = the one w/ javac + jar
 (define (jdk tool)
-  #~(string-append #$(gexp-input (specification->package "openjdk@25") "jdk") "/bin/" #$tool))
+  #~(string-append (ungexp (specification->package "openjdk@25") "jdk") "/bin/" #$tool))
 
 ;; no config/datapack for it, see patch-jar.java
 (define (patched-jar path download)

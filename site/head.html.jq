@@ -33,9 +33,10 @@ INDEX($all | page_records[]; .page) as $at
 			({"@type": "ProfilePage", url: $url, dateCreated: $note.created, dateModified: $note.modified, inLanguage: $languages,
 				mainEntity: ($me + {image: "\($base)\($photo)", description: $bio, sameAs: ($profiles | items(" "))})} | without_empty)
 		] else [
-			({"@type": "Article", headline: $note.title, url: $url, datePublished: $note.created, dateModified: $note.modified,
+			# saved one: no datePublished, like dcterms.issued
+			({"@type": "Article", headline: $note.title, url: $url, datePublished: (if $note.source == "" then $note.created else "" end), dateModified: $note.modified,
 				description: $note.description, keywords: $tags, inLanguage: $languages, isBasedOn: $note.source,
-				author: (if $note.source == "" then $me else "" end)} | without_empty),
+				author: (if $note.source == "" then $me else [$writer | items(", ")[] | {"@type": "Person", name: .}] end)} | without_empty),
 			(select($above != []) | {"@type": "BreadcrumbList", itemListElement: ($above + [$note] | to_entries
 				| map({"@type": "ListItem", position: (.key + 1), name: .value.title, item: "\($base)/\(.value.page).html"}))})
 		] end)}

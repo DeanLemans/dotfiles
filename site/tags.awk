@@ -1,7 +1,7 @@
 # tag pages: -v show=<records|index|notes|links>
 # records: <notes> > page record of every tag + of their index
 # index: <tag records> <notes> > all tags + how many notes
-# notes: -v current=<tag page> <notes> > notes w/ that tag, saved ones last
+# notes: -v current=<tag page> -v name=<its title> -v author=<name> <notes> > notes w/ that tag, saved ones last
 # links: -v tags=<a,b,> <tag records> > tags of 1 note
 function address(tag) { return "tags/" slug(tag) }
 function print_record(page, title) {
@@ -33,9 +33,11 @@ BEGIN {
 		if (!used[page]++ && show == "records") print_record(page, tag[i])
 	}
 	if (current in seen) {
-		item = note_item($page_column["page"], $page_column["title"], $page_column["modified"], $page_column["description"])
-		if ($page_column["source"] == "") own = own item
-		else saved = saved item
+		saved_one = $page_column["source"] != ""
+		# saved ones arent posts of mine ∴ not in h-feed
+		item = note_item($page_column["page"], $page_column["title"], $page_column["modified"], $page_column["description"], saved_one ? "" : $page_column["created"])
+		if (saved_one) saved = saved item
+		else own = own item
 	}
 }
 END {
@@ -46,7 +48,11 @@ END {
 		print_list(all)
 	}
 	if (show == "notes") {
-		print_list(own)
+		if (own != "") {
+			print "<div class=\"h-feed\">\n<data class=\"p-name\" value=\"" esc(name) "\"></data><data class=\"p-author\" value=\"" esc(author) "\"></data>"
+			print_list(own)
+			print "</div>"
+		}
 		if (saved != "") print "<h2>Saved from others</h2>"
 		print_list(saved)
 	}

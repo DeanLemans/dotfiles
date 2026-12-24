@@ -24,6 +24,6 @@ s|<iframe |<iframe loading="lazy" |g
 # title = name of its site
 s|\(<iframe[^>]*\) title=""|\1|g
 /<iframe[^>]* title=/!s|<iframe\([^>]* src="[a-z]*://\([^/"]*\)\)|<iframe title="\2"\1|g
-s|<div class="footnotes">|<div class="footnotes" role="doc-endnotes" aria-label="Footnotes">|
+s|<div class="footnotes">|<div class="footnotes" role="doc-endnotes" aria-label="cool footnotes">|
 s|rel="footnote"|role="doc-noteref"|g
-s|rev="footnote"|role="doc-backlink" aria-label="Back to the text"|g
+s|rev="footnote"|role="doc-backlink" aria-label="back to txt"|g

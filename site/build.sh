@@ -3,7 +3,7 @@
 # --simple = no link check + serves html on http://localhost:8000 (python3)
 # obsidian vault > out/http, out/gemini (also nex + spartan), out/gopher. only notes w/ `publish: true`
 # /note: frontmatter.awk > prepare.awk > lowdown > include.awk (embeds) > page_html > publish
-# needs gzip, lowdown, wak, jq, lychee, rsync, graphviz, vips, force-graph ($FORCE_GRAPH = path of its min.js)
+# needs gzip, lowdown, wak, jq, lychee, rsync, quickjs, vips, force-graph ($FORCE_GRAPH = path of its min.js), pele ($PELE = path of its global.js)
 set -eu
 set -o pipefail
 # 2.5, dutch system prints 2,5
@@ -15,19 +15,24 @@ author="Dean Lemans"
 # who i am for other programs: h-card on front page, json-ld, json feed
 bio="passionate about computers, plants, and open source"
 photo=/static_files/deanpfp.jpg.webp
+# same as in key.asc
+email=deanlemans@mailbox.org
 profiles="https://github.com/DeanLemans https://codeberg.org/DeanLemans"
 # feeds need 1 full address, site has many. onion ∵ tor is all visitor needs
 onion=$(sed -n 's/^onionAddress *= *"\([^"]*\)".*/\1/p' "$here/../home/.chezmoidata.toml")
 base_url=http://$onion
-rss_items=25
+feed_items=25
 # on front page
 latest_notes=5
+# note w/ my blogroll, page.html links to it too
+blogroll=02-digital_garden/personal_sites
 # pages made at same time
-jobs=4
+jobs=$(nproc)
 max_image_width=1600
-# webp of every image, named after what is in it ∴ only new ones are made
+# smaller images, named after what is in original ∴ only new ones are made
 image_cache=${XDG_CACHE_HOME:-$HOME/.cache}/site-images
 force_graph=${FORCE_GRAPH:-$HOME/.guix-home/profile/lib/force-graph/force-graph.min.js}
+pele=${PELE:-$HOME/.guix-home/profile/lib/pele/pele.global.js}
 # same ignorePatterns as quartz.config.yaml
 vault_files() { # more find expression
 	find "$content" -type f ! -path '*/.*' ! -path '*/private/*' ! -path '*/templates/*' \
@@ -70,7 +75,13 @@ run_awk() { # script [awk arguments]
 	wak -f "$here/lib.awk" -f "$here/$script.awk" "$@"
 }
 
-esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g'; }
+esc() {
+	case $1 in
+		*[\&\<\>\"]*) printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g' ;;
+		# most have none, sed for each is slow
+		*) printf '%s' "$1" ;;
+	esac
+}
 
 page_field() { # /page column
 	run_awk page-field -v page="${1#/}" -v column="$2" "$all"
@@ -84,6 +95,8 @@ read_page_record() {
 }
 
 tree() { # explorer|folder|breadcrumbs page [html|gmi]
+	# only index of folder lists it
+	case $1/$2 in folder/*/index) ;; folder/*) return ;; esac
 	run_awk tree -v show="$1" -v current="$2" -v ext="${3:-html}" -v author="$author" "$pages"
 }
 
@@ -183,13 +196,15 @@ render_canvas() ( # html|gmi /canvas unique
 
 # html > html, over whole page. order matters
 page_html() {
-	run_awk callouts |
-		run_awk diagrams -v page="$page" |
-		run_awk mermaid -v dir="$job" -v page="$page" |
-		run_awk code |
-		run_awk footnotes |
-		run_awk zoom
+	feed_html | add_popups
 }
+# feed readers have no popups
+feed_html() {
+	run_awk callouts |
+		qjs --std "$here/mermaid.js" "$pele" "$page" |
+		run_awk code
+}
+add_popups() { run_awk footnotes | run_awk zoom; }
 
 ### parts of a page. use fields of page that loop below is at
 
@@ -210,11 +225,11 @@ properties_html() {
 		*) property source "$(esc "$source")" ;;
 	esac
 	# copy.js shows buttons
-	[ -z "$id" ] || property id "$(printf '<code class="u-uid">%s</code> <button type="button" class="copy" data-copy="%s" hidden>copy UID</button>' "$(esc "$id")" "$(esc "$id")")"
+	[ -z "$id" ] || property id "$(printf '<code>%s</code> <button type="button" class="copy" data-copy="%s" hidden>copy UID</button>' "$(esc "$id")" "$(esc "$id")")"
 	permalink=/$page.html
 	[ -z "$id" ] || permalink=/id/$id.html
-	property link "<a href=\"$permalink\">permalink</a> <button type=\"button\" class=\"copy\" data-copy=\"$permalink\" hidden>copy permalink</button>"
-	printf '</dl>\n</details>\n<script src="/copy.js?v=%s" defer></script>\n' "$version"
+	property link "<a class=\"u-uid\" href=\"$permalink\">permalink</a> <button type=\"button\" class=\"copy\" data-copy=\"$permalink\" hidden>copy permalink</button>"
+	printf '</dl>\n</details>\n'
 }
 property() { [ -z "$2" ] || printf '<div><dt>%s</dt><dd>%s</dd></div>\n' "$1" "$2"; }
 
@@ -243,6 +258,7 @@ profile_html() {
 	for profile in $profiles; do
 		printf ' · <a class="u-url" rel="me" href="%s">%s</a>' "$profile" "${profile#https://}"
 	done
+	printf ' · <a class="u-email" rel="me" href="mailto:%s">%s</a>' "$email" "$email"
 	printf ' · <a class="u-key" href="/key.asc">PGP key</a></span>'
 }
 
@@ -278,8 +294,14 @@ graph_html() { # page
 ### kinds of pages: each writes $job/page.html (inside of <main>), $job/page.gmi + its $parts
 
 note_page() {
-	render_note html "/$page" "/$page" | page_html > "$job/body.html"
-	[ -n "$source" ] || run_awk text -v page="$page" "$job/body.html" >> "$job/texts"
+	render_note html "/$page" "/$page" | feed_html > "$job/feed.html"
+	add_popups < "$job/feed.html" > "$job/body.html"
+	if [ -z "$source" ]; then
+		run_awk text -v page="$page" "$job/body.html" >> "$job/texts"
+		feed=$work/feed/$page.html
+		mkdir -p "${feed%/*}"
+		mv "$job/feed.html" "$feed"
+	fi
 	toc=$(run_awk toc "$job/body.html")
 	tasks=$(run_awk tasks "$job/body.html")
 	current=$page linked_title="Linked notes"
@@ -292,7 +314,13 @@ note_page() {
 	breadcrumbs=$(tree breadcrumbs "$page")
 	folder=$(tree folder "$page")
 	latest=
-	[ "$page" != index ] || latest=$(run_awk latest -v ext=html -v amount="$latest_notes" "$work/notes")
+	[ "$page" != index ] || latest=$(run_awk latest -v ext=html -v author="$author" -v amount="$latest_notes" "$work/notes")
+	# lists of notes + saved ones have nothing of mine to reply to
+	reply=
+	[ -n "$source" ] || case $page in
+		index | */index | graph) ;;
+		*) reply=$(jq -nr -L "$here" --arg title "$title" --arg email "$email" 'include "lib"; {$title} | reply_address($email)') ;;
+	esac
 	share_image
 	cat > "$job/page.html" << HTML
 <article class="h-entry">
@@ -310,11 +338,12 @@ $([ -z "$toc" ] || printf '<nav class="toc-top" aria-label="Table of contents"><
 <div class="e-content">
 $(cat "$job/body.html")
 </div>
+$([ -z "$reply" ] || echo "<p><a href=\"$reply\">reply by email</a></p>")
 </article>
 $folder
 $latest
 $([ "$page" != graph ] || graph_html "")
-$([ "$page" != graph ] || echo '<p class="graph-keys">click graph first, then: <kbd>+</kbd> <kbd>-</kbd> zoom, <kbd>0</kbd> shows everything, arrow keys move</p>')
+$([ "$page" != graph ] || echo '<p class="graph-keys">click graph, then: <kbd>+</kbd> <kbd>-</kbd></p>')
 $([ -z "$linked" ] || printf '<nav class="%s" aria-labelledby="linked-title">\n<h2 id="linked-title">%s</h2>\n%s\n</nav>\n' "$linked_class" "$linked_title" "$linked")
 $([ -z "$toc" ] || printf '<nav class="toc-side side" aria-label="Table of contents">\n<h2>Table of contents</h2>\n%s\n</nav>\n' "$toc")
 HTML
@@ -332,6 +361,7 @@ HTML
 			*) printf 'From %s\n\n' "$source" ;;
 		esac
 		render_note gmi "/$page" "/$page"
+		[ -z "$reply" ] || printf '\n=> %s reply by email\n' "$reply"
 		tree folder "$page" gmi
 		[ "$page" != index ] || run_awk latest -v ext=gmi -v amount="$latest_notes" "$work/notes"
 	} > "$job/page.gmi"
@@ -353,12 +383,12 @@ folder_page() {
 tag_page() {
 	{
 		[ "$page" = tags/index ] ||
-			echo '<nav class="breadcrumbs" aria-label="Breadcrumbs"><ol><li><a href="/tags/index.html">Tags</a></li></ol></nav>'
+			echo '<nav class="breadcrumbs" aria-label="cool breadcrumbs"><ol><li><a href="/tags/index.html">Tags</a></li></ol></nav>'
 		printf '<h1>%s</h1>\n' "$(esc "$title")"
 		if [ "$page" = tags/index ]; then
 			run_awk tags -v show=index "$work/tags" "$work/notes"
 		else
-			run_awk tags -v show=notes -v current="$page" "$work/notes"
+			run_awk tags -v show=notes -v current="$page" -v name="$title" -v author="$author" "$work/notes"
 		fi
 	} > "$job/page.html"
 }
@@ -373,7 +403,18 @@ new_page() {
 	rm -rf "$parts" "$job/page.gmi"
 	mkdir "$parts"
 	# parts not every page has
-	for part in head robots graph; do : > "$parts/$part.html"; done
+	for part in head robots graph links; do : > "$parts/$part.html"; done
+	[ ! -s "$work/blogroll.opml" ] || echo '<link rel="blogroll" type="text/x-opml" title="Blogroll" href="/blogroll.opml">' > "$parts/links.html"
+	# off: webmention (replies from other sites), websub (feed readers update instantly), indieauth (log in w/ own domain)
+	# ∵ other servers have to open my site for all 3, they cant open .onion. to turn on:
+	# 1. normal domain w/ https, base_url above = https://<domain>
+	# 2. log in on https://indielogin.com w/ it: works w/ links of profile_html, github + codeberg need link back. pgpkey = w/ my key
+	# 3. log in on https://webmention.io, it collects + shows them
+	# 4. remove # here, in index.xml.jq + in home/dot_local/bin/executable_site-update
+	# cat >> "$parts/links.html" << HTML
+	# <link rel="webmention" href="https://webmention.io/<domain>/webmention">
+	# <link rel="pgpkey" href="/key.asc">
+	# HTML
 	cp "$here/theme/footer.html" "$parts/footer.html"
 	share=/share.png
 }
@@ -412,6 +453,9 @@ vault_files \( -name '*.base' -o -name '*.canvas' \) | run_awk documents -v root
 twice=$(cut -f 1 "$all" | sort | uniq -d)
 [ -z "$twice" ] || fail "two files w/ the same page address: $twice"
 sort_by_title -o "$pages" "$pages"
+blogroll_file=$(page_field "$blogroll" file)
+[ -n "$blogroll_file" ] || fail "no published note $blogroll, blogroll in build.sh"
+jq -nr --rawfile note "$blogroll_file" --arg author "$author" -f "$here/blogroll.opml.jq" > "$work/blogroll.opml"
 i=0
 while [ "$i" -lt "$jobs" ]; do
 	mkdir "$work/job.$i"
@@ -447,6 +491,7 @@ wak -F"$tab" 'FILENAME == ARGV[1] { listed["/" $1] = 1; next }
 ### 3. pages
 
 cut -f 1 "$all" | make_dirs
+mkdir "$work/feed"
 make_pages() {
 	touch "$job/assets" "$job/texts"
 	while read_page_record <&3; do
@@ -471,19 +516,13 @@ run_awk redirects -v dir="$stage/http" -v base="$base_url" "$all" "$work/propert
 if [ -z "$(page_field 404 page)" ]; then
 	page=404 title="Page not found" lang=en
 	new_page
-	echo '<p>nothing at this address. try the list of all notes or the <a href="/index.html">front page</a></p>' |
+	echo '<p>yeah idfk what happend, send a mail to me or sum shi?</p>' |
 		plain_page > "$job/page.html"
 	publish
 fi
 
 ### 4. everything that is not a page
 
-for file in index.xml feed.json sitemap.xml graph.json; do
-	# C ∵ rss wants english day + month names
-	LC_ALL=C jq -nr -L "$here" --rawfile pages "$pages" --rawfile edges "$work/edges" --arg base "$base_url" \
-		--arg sitename "$sitename" --argjson items "$rss_items" \
-		--arg author "$author" --arg photo "$photo" -f "$here/$file.jq" > "$stage/http/$file"
-done
 cat "$work"/job.*/texts > "$work/texts"
 jq -n -L "$here" --rawfile pages "$pages" --rawfile texts "$work/texts" -f "$here/search.json.jq" > "$stage/http/search.json"
 printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$base_url" > "$stage/http/robots.txt"
@@ -495,13 +534,21 @@ printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$base_url" > "$stag
 } > "$stage/http/site.css"
 # w/o comments + indentation
 slim() { sed 's|/\*.*\*/||; /\/\*/,/\*\//d; s/^[[:space:]]*//; /^\/\//d; /^$/d'; }
-for file in canvas.js copy.js graph.js random.js search.js settings.js; do
+for file in canvas.js graph.js; do
 	slim < "$here/theme/$file" > "$stage/http/$file"
 done
+# what every page needs in 1 file ∵ quark makes new connection /file, slow over tor
+{
+	slim < "$here/theme/settings.js"
+	echo 'addEventListener("DOMContentLoaded", () => {'
+	cat "$here/theme/random.js" "$here/theme/search.js" "$here/theme/copy.js" | slim
+	echo '});'
+} > "$stage/http/site.js"
 cp "$here/theme/icon.png" "$here/theme/circuit-tree.svg" "$here/theme/share.png" "$stage/http/"
 # same key signs commits
 cp "$here/../guix/server/signing-key.asc" "$stage/http/key.asc"
 cp "$force_graph" "$stage/http/force-graph.js"
+[ ! -s "$work/blogroll.opml" ] || cp "$work/blogroll.opml" "$stage/http/"
 
 # hard linked ∵ each server is chrooted in own tree
 vault_files | run_awk addresses -v root="$content/" > "$work/files"
@@ -514,27 +561,33 @@ sort -u "$work"/job.*/assets |
 		END { exit failed }' "$work/files" - > "$work/images"
 cut -f 1 "$work/images" | make_dirs
 wak -v jobs="$jobs" -v work="$work" '{ print > (work "/job." NR % jobs "/images") }' "$work/images"
-# browsers get webp, gemini + gopher original ∵ not every client knows webp
+copy_small_image() { # file type vips-options to
+	small=$image_cache/$(cksum < "$1" | tr ' ' -)-$max_image_width.$2
+	if [ ! -e "$small" ]; then
+		# also turns phone photos right side up. 16383 = highest webp. keep=none: no camera data
+		vips thumbnail "$1" "$job/small.$2[$3,keep=none]" "$max_image_width" --height 16383 --size down --output-profile srgb
+		mv "$job/small.$2" "$small"
+	fi
+	cp "$small" "$4"
+}
+# browsers get webp, gemini + gopher type of original ∵ not every client knows webp
 copy_images() {
 	touch "$job/images"
 	while IFS=$tab read -r key file <&3; do
-		cp "$file" "$stage/gemini$key"
-		ln -f "$stage/gemini$key" "$stage/gopher$key"
 		case $key in
-			*.png | *.jpg | *.jpeg | *.webp | *.avif) ;;
+			# 256 colors: 4x smaller
+			*.png) copy_small_image "$file" png palette,Q=90 "$stage/gemini$key" ;;
+			*.jpg | *.jpeg | *.webp | *.avif) copy_small_image "$file" "${key##*.}" Q=80 "$stage/gemini$key" ;;
 			# as it is, video + pdf too
 			*)
+				cp "$file" "$stage/gemini$key"
+				ln -f "$stage/gemini$key" "$stage/gopher$key"
 				ln -f "$stage/gemini$key" "$stage/http$key"
 				continue
 				;;
 		esac
-		small=$image_cache/$(cksum < "$file" | tr ' ' -)-$max_image_width.webp
-		if [ ! -e "$small" ]; then
-			# also turns phone photos right side up. 16383 = highest webp. keep=none: no camera data
-			vips thumbnail "$file" "$job/small.webp[Q=80,keep=none]" "$max_image_width" --height 16383 --size down --output-profile srgb
-			mv "$job/small.webp" "$small"
-		fi
-		cp "$small" "$stage/http${key%.webp}.webp"
+		ln -f "$stage/gemini$key" "$stage/gopher$key"
+		copy_small_image "$file" webp Q=80 "$stage/http${key%.webp}.webp"
 	done 3< "$job/images"
 }
 # each job makes 1 image at a time
@@ -543,7 +596,15 @@ in_parallel copy_images
 # not a normal link ∴ lychee doesnt check it
 [ -e "$stage/http$photo" ] || fail "no note uses $photo, my photo in build.sh"
 find "$stage/http" -name '*.webp' -exec vipsheader {} + > "$work/sizes"
-find "$stage/http" -name '*.html' -exec wak -f "$here/lib.awk" -f "$here/images.awk" -v root="$stage/http" "$work/sizes" {} +
+find "$stage/http" "$work/feed" -name '*.html' -exec wak -f "$here/lib.awk" -f "$here/images.awk" -v root="$stage/http" "$work/sizes" {} +
+
+# after images ∵ notes in feeds have them too. {"page.html": html of note}
+(cd "$work/feed" && find . -name '*.html' -exec jq -nR 'reduce inputs as $line (null; .[input_filename | ltrimstr("./")] += $line + "\n")' {} +) > "$work/notes_html"
+for file in index.xml feed.json sitemap.xml graph.json; do
+	jq -nr -L "$here" --rawfile pages "$pages" --rawfile edges "$work/edges" --arg base "$base_url" \
+		--arg sitename "$sitename" --argjson items "$feed_items" \
+		--arg author "$author" --arg email "$email" --arg photo "$photo" --slurpfile notes_html "$work/notes_html" -f "$here/$file.jq" > "$stage/http/$file"
+done
 
 ### 5. check + go live
 

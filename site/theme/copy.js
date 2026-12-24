@@ -9,7 +9,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 			event.clipboardData.setData("text/plain", text);
 			event.preventDefault();
 		}, { once: true });
-		button.textContent = document.execCommand("copy") ? "copied" : "copy failed";
+		button.textContent = document.execCommand("copy") ? "copied" : "copy is fucked";
 		setTimeout(() => { button.textContent = name; }, 2000);
 	});
 }

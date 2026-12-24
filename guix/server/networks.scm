@@ -43,7 +43,7 @@
 (define %lokinet-command
   (list (file-append glibc "/lib/ld-linux-x86-64.so.2")
         "--library-path"
-        #~(string-append #$(gexp-input gcc "lib") "/lib:" #$glibc "/lib")
+        #~(string-append #$gcc:lib "/lib:" #$glibc "/lib")
         (file-append lokinet "/bin/lokinet")
         %lokinet.ini))
 

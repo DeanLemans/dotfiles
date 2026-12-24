@@ -35,9 +35,9 @@ for (const canvas of document.querySelectorAll(".canvas:not(.canvas-box *)")) {
 		button.setAttribute("aria-label", name);
 		button.addEventListener("click", click);
 	};
-	addButton("−", "zoom out", () => setZoom(zoom / 1.3));
-	addButton("+", "zoom in", () => setZoom(zoom * 1.3));
-	addButton("fit", "show whole canvas", showAll);
+	addButton("−", "zoom -", () => setZoom(zoom / 1.3));
+	addButton("+", "zoom +", () => setZoom(zoom * 1.3));
+	addButton("fit", "fit into frame", showAll);
 	// iphones cant
 	if (box.requestFullscreen) addButton("full screen", "full screen", () => {
 		if (document.fullscreenElement) document.exitFullscreen();

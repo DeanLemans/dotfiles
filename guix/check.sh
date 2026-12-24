@@ -1,11 +1,11 @@
 #!/bin/sh
-# quick checks before commit/reconfigure. needs shellcheck shfmt shunit2 jq yq bsdtar wak
+# quick checks before commit/reconfigure. needs shellcheck shfmt shunit2 jq yq bsdtar wak qjs
 # `guix/check.sh minecraft` also tests w/ real game + jars, after changing datapacks/plugins (needs java 25+, first time ~180 MB)
 # `guix/check.sh server` also evaluates config on server (dry run, few minutes)
 set -eu
 set -o pipefail
 cd "$(dirname "$0")/.."
-for tool in shellcheck shfmt shunit2 jq yq bsdtar wak; do
+for tool in shellcheck shfmt shunit2 jq yq bsdtar wak qjs; do
 	command -v "$tool" > /dev/null || {
 		echo "check: no $tool installed" >&2
 		exit 1

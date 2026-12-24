@@ -8,6 +8,7 @@
 <title>@title@ | @sitename@</title>
 @head@
 @robots@
+@links@
 <meta property="og:title" content="@title@">
 <meta property="og:url" content="@url@">
 <meta property="og:site_name" content="@sitename@">
@@ -15,7 +16,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="@title@">
-<link rel="alternate" type="application/rss+xml" title="RSS" href="/index.xml">
+<link rel="alternate" type="application/atom+xml" title="Atom" href="/index.xml">
 <link rel="alternate" type="application/feed+json" title="JSON Feed" href="/feed.json">
 <link rel="blogroll" title="Cool Personal sites" href="/02-digital_garden/personal_sites.html">
 <link rel="canonical" href="@url@">
@@ -24,20 +25,20 @@
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/site.css?v=@version@">
-<script src="/settings.js?v=@version@"></script>
-<script src="/random.js?v=@version@" defer></script>
-<script src="/search.js?v=@version@" defer></script>
+<script src="/site.js?v=@version@"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="layout">
 <button type="button" class="menu" popovertarget="all-notes"><span aria-hidden="true">☰</span> All notes</button>
-<header><a href="/index.html" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 12 3l10 9M5 10v11h5v-6h4v6h5V10"/></svg>@sitename@</a> <button type="button" class="setting settings-button" popovertarget="site-settings">settings</button>
-<div popover class="popup settings" id="site-settings" role="group" aria-label="Settings">
+<header><a href="/index.html" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 12 3l10 9M5 10v11h5v-6h4v6h5V10"/></svg>@sitename@</a> <button type="button" class="setting leave-focus" data-setting="reading" data-short title="go back" hidden>leave focus</button>
+<button type="button" class="setting settings-button" popovertarget="site-settings">settings</button>
+<div popover class="popup settings" id="site-settings" role="group" aria-label="cool settings">
 <button type="button" class="setting" data-setting="motion" hidden></button>
-<button type="button" class="setting" data-setting="reading" title="only the note, without graph, lists and menu" hidden></button>
+<button type="button" class="setting" data-setting="reading" title="focus on content" hidden></button>
 <button type="button" class="setting" data-setting="dark" hidden></button>
-<button type="button" class="setting" data-setting="fulltext" title="on = search only in titles, off = also in text of notes. system = simple on weak devices + slow internet" hidden></button>
+<button type="button" class="setting" data-setting="fulltext" title="on = search only titles" hidden></button>
+<label class="size">size: <output>100%</output><input type="range" min="80" max="150" step="10" value="100"></label>
 </div>
 @menu@
 </header>
@@ -49,8 +50,9 @@
 <nav class="explorer" id="all-notes" popover aria-labelledby="explorer-title">
 <button type="button" class="menu" popovertarget="all-notes" popovertargetaction="hide">Close</button>
 <div class="top">
+<button type="button" class="setting" data-setting="reading" data-short title="focus on content" hidden>focus</button>
 <h2 id="explorer-title">My notes (@count@)</h2>
-<search><label><input type="search" placeholder="search" aria-label="Search notes" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></label><output></output></search>
+<search><label><input type="search" placeholder="search ts man" aria-label="skibidi search" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></label><output></output></search>
 </div>
 @explorer@
 </nav>

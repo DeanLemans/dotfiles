@@ -19,13 +19,13 @@
 		else if (tag ~ /^<\//) busy = 0
 		else if (!busy && match(tag, /src="[^"]*"/)) {
 			source = substr(tag, RSTART, RLENGTH)
-			name = (tag ~ / alt="[^"]+"/) ? "" : " aria-label=\"Enlarge image\""
+			name = (tag ~ / alt="[^"]+"/) ? "" : " aria-label=\"fatten img\""
 			count++
 			target = " commandfor=\"zoom" count "\" popovertarget=\"zoom" count "\""
 			tag = "<button type=\"button\" class=\"zoom\"" target " command=\"show-modal\"" name ">" tag "</button>"
 			# lazy: loads on open
-			dialogs = dialogs "<dialog popover class=\"lightbox\" id=\"zoom" count "\" aria-label=\"Enlarged image\"><button type=\"button\"" target \
-				" command=\"close\" popovertargetaction=\"hide\" aria-label=\"Close\"><img loading=\"lazy\" decoding=\"async\" " source " alt=\"\"></button></dialog>\n"
+			dialogs = dialogs "<dialog popover class=\"lightbox\" id=\"zoom" count "\" aria-label=\"drain img\"><button type=\"button\"" target \
+				" command=\"close\" popovertargetaction=\"hide\" aria-label=\"kill img\"><img loading=\"lazy\" decoding=\"async\" " source " alt=\"\"></button></dialog>\n"
 		}
 		out = out tag
 	}

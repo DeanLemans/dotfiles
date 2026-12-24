@@ -1,6 +1,6 @@
 # obsidian base > html/gemtext links: -v ext=html|gmi -v this=</page that shows it> [-v vault=<addresses of all files> -v assets=<images>] file.base pages.tsv links properties
 # views: table, list, cards, gallery (only image + name), board (= kanban)
-# filters + formulas = same language, read like mermaid.awk: https://help.obsidian.md/bases/syntax
+# filters + formulas = same language: https://help.obsidian.md/bases/syntax
 # what it doesnt know stops build ∴ table never shows wrong rows
 
 # value = letter of its type + text: s text  n number  b true/false  z nothing  f page of file

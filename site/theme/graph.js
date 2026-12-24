@@ -138,8 +138,8 @@ function addSearchAndLegend(box, nodes, { show, showAll, openPicked }) {
 	const search = box.appendChild(document.createElement("input"));
 	search.type = "search";
 	search.className = "graph-search";
-	search.placeholder = "find note";
-	search.setAttribute("aria-label", "find note in graph");
+	search.placeholder = "search t graph man";
+	search.setAttribute("aria-label", "skbidi graph search");
 	const clear = () => { search.value = ""; };
 	search.addEventListener("input", () => {
 		const words = search.value.trim().toLowerCase();
@@ -354,12 +354,12 @@ async function draw(box) {
 	const tools = box.appendChild(document.createElement("div"));
 	tools.className = "graph-tools";
 	const zoomBy = (factor) => graph.zoom(Math.min(maxZoom, Math.max(0.1, graph.zoom() * factor)), motion());
-	addButton(tools, "\u2212", "zoom out", () => zoomBy(1 / zoomStep));
-	addButton(tools, "+", "zoom in", () => zoomBy(zoomStep));
-	addButton(tools, "fit", "show everything", () => showAll());
+	addButton(tools, "\u2212", "zoom -", () => zoomBy(1 / zoomStep));
+	addButton(tools, "+", "zoom +", () => zoomBy(zoomStep));
+	addButton(tools, "fit", "ZU WARDARO!", () => showAll());
 	const corner = box.appendChild(document.createElement("div"));
 	corner.className = "graph-tools corner";
-	if (current) addButton(corner, "all", "show in graph of all notes", () => { location.href = "/graph.html#" + encodeURIComponent(current); });
+	if (current) addButton(corner, "all", "constalation of notes", () => { location.href = "/graph.html#" + encodeURIComponent(current); });
 	if (document.fullscreenEnabled) {
 		addButton(corner, "\u26f6", "full screen", () => {
 			if (fullScreen()) document.exitFullscreen();

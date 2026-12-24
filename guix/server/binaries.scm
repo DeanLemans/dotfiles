@@ -51,6 +51,13 @@
                        (base16-string->bytevector "04869b063254674e65726935548140b85d811c39a57882e6dbe2f00720468092")
                        '(("dist/force-graph.min.js" "lib/force-graph/") ("LICENSE" "lib/force-graph/"))
                        "https://github.com/vasturiano/force-graph" license:expat))
+ ;; for site/mermaid.js
+ (cons 'pele
+       (release-binary "pele" "1.13.0"
+                       "https://registry.npmjs.org/pele/-/pele-1.13.0.tgz"
+                       (base16-string->bytevector "00f879d86c5a6ece897ef70e18fd228a9952bba338a0cb1293b373900d7414bd")
+                       '(("dist/pele.global.js" "lib/pele/") ("LICENSE" "lib/pele/"))
+                       "https://pele.run" license:expat))
  (cons 'lazygit
        (release-binary "lazygit" "0.67.0"
                        (github "jesseduffield/lazygit" "v0.67.0" "lazygit_0.67.0_linux_x86_64.tar.gz")

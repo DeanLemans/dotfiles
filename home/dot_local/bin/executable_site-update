@@ -28,6 +28,17 @@ publish_ipfs() {
 	echo "ipfs: ipfs://$cid"
 }
 
+# off, needs normal domain: see new_page in site/build.sh. then remove # + add both to list below
+# site=https://example.org
+# tells hub that feed changed
+# publish_websub() {
+# 	curl -fsS -d hub.mode=publish -d "hub.url=$site/index.xml" https://pubsubhubbub.superfeedr.com/
+# }
+# tells sites that newest notes link to. w/o token its rate limited: https://webmention.app/token, secret ∴ in sops not here
+# publish_webmention() {
+# 	curl -fsS -X POST "https://webmention.app/check?limit=5&url=$site/index.xml"
+# }
+
 failed=0
 # ipfs is off, add publish_ipfs here to turn it on
 for publish in publish_gnunet; do
