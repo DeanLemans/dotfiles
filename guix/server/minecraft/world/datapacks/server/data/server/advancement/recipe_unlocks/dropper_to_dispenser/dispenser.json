@@ -1,0 +1,46 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:dropper"
+					}
+				]
+			}
+		},
+		"ingredient_2": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:stick"
+					}
+				]
+			}
+		},
+		"ingredient_3": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:string"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1",
+			"ingredient_2",
+			"ingredient_3"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"dropper_to_dispenser:dispenser"
+		]
+	}
+}

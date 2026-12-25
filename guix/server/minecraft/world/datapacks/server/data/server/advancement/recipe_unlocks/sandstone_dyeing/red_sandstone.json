@@ -1,0 +1,35 @@
+{
+	"criteria": {
+		"ingredient_1": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:red_dye"
+					}
+				]
+			}
+		},
+		"ingredient_2": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:sandstone"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"ingredient_1",
+			"ingredient_2"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"sandstone_dyeing:red_sandstone"
+		]
+	}
+}

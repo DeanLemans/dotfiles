@@ -1,1 +1,26 @@
-{ "values": ["server:settings"] }
+{
+	"values": [
+		"server:settings",
+		"elevators:load",
+		"elevators:tick",
+		"elevators:check_items",
+		"elevators:create_particles",
+		"fast_leaf_decay:load",
+		"fast_leaf_decay:tick",
+		"cauldron_concrete:schedule_1s",
+		"cauldron_mud:schedule_1s",
+		"custom_nether_portals:load",
+		"custom_nether_portals:try_to_trigger",
+		"custom_nether_portals:enable_trigger",
+		"villager_workstation_highlights:load",
+		"villager_workstation_highlights:tick",
+		"name_colors:load",
+		"name_colors:schedule",
+		"confetti_creepers:load",
+		"confetti_creepers:tick",
+		"confetti_creepers:check_trigger",
+		"confetti_creepers:give_effects",
+		"villager_death:tick",
+		"silence_mobs:load"
+	]
+}

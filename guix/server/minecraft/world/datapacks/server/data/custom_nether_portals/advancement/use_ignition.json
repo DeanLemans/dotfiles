@@ -1,0 +1,40 @@
+{
+    "criteria": {
+        "player_interacted_with_entity": {
+            "trigger": "minecraft:item_used_on_block",
+            "conditions": {
+                "location": {
+                    "type": "minecraft:all_of",
+                    "terms": [
+                        {
+                            "type": "minecraft:match_tool",
+                            "predicate": {
+                                "items": "#custom_nether_portals:ignition"
+                            }
+                        },
+                        {
+                            "type": "minecraft:any_of",
+                            "terms": [
+                                {
+                                    "type": "minecraft:location_check",
+                                    "predicate": {
+                                        "dimension": "minecraft:overworld"
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:location_check",
+                                    "predicate": {
+                                        "dimension": "minecraft:the_nether"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "rewards": {
+        "function": "custom_nether_portals:use_ignition"
+    }
+}

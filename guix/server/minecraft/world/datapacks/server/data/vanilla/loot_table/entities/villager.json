@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "minecraft:entities/villager",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:stick",
+					"weight": 1,
+					"modifier": [
+						{
+							"type": "minecraft:set_custom_data",
+							"tag": "{data:{villager_death:1b}}"
+						}
+					]
+				}
+			]
+		}
+	]
+}

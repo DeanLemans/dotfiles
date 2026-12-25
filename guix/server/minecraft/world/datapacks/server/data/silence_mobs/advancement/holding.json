@@ -1,0 +1,134 @@
+{
+    "criteria": {
+        "used_totem": {
+            "trigger": "minecraft:location",
+            "conditions": {
+                "player": {
+                    "type": "minecraft:all_of",
+                    "terms": [
+                        {
+                            "type": "minecraft:any_of",
+                            "terms": [
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "mainhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "unsilence_me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "offhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "unsilence_me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "mainhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "unsilence me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "offhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "unsilence me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "mainhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "Unsilence me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "offhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "Unsilence me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "mainhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "Unsilence Me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "minecraft:entity_properties",
+                                    "entity": "this",
+                                    "predicate": {
+                                        "equipment": {
+                                            "offhand": {
+                                                "items": "minecraft:name_tag",
+                                                "components": {
+                                                    "minecraft:custom_name": "Unsilence Me"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "rewards": {
+        "function": "silence_mobs:glow_named"
+    }
+}
