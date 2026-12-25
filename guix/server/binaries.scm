@@ -37,7 +37,7 @@
     (description (string-append "The official release binary of " name ", unmodified."))
     (license license)))
 
-;; for binaries that arent static: guix has no /lib64 ∴ kernel cant find their loader
+;; for binaries that arent static: guix has no /lib64 ∴ kernel cant find their loader. no --set-rpath, wtf segfaults w/ it
 (define (with-glibc binary)
   (package
     (inherit binary)
@@ -51,11 +51,10 @@
                             (make-file-writable file)
                             (invoke #$(file-append patchelf "/bin/patchelf")
                                     "--set-interpreter" #$(file-append glibc "/lib/ld-linux-x86-64.so.2")
-                                    "--set-rpath" #$(file-append glibc "/lib")
                                     file))
                           (find-files (string-append #$output "/bin")))))))))
     (description (string-append "The official release binary of " (package-name binary)
-                                ", only its loader + rpath point to guix."))))
+                                ", only its loader points to guix."))))
 
 (define (github repository tag file)
   (string-append "https://github.com/" repository "/releases/download/" tag "/" file))
