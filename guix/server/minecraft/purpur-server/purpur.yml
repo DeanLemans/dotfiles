@@ -113,6 +113,7 @@ world-settings:
       zombified_piglin:
         ridable: true
     gameplay-mechanics:
+      persistent-tileentity-lore: true
       trident-loyalty-void-return-height: -59.0
       use-better-mending: true
       player:
