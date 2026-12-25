@@ -114,6 +114,7 @@ world-settings:
         ridable: true
     gameplay-mechanics:
       trident-loyalty-void-return-height: -59.0
+      use-better-mending: true
       player:
         netherite-fire-resistance:
           duration: 300
