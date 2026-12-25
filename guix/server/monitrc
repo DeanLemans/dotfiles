@@ -16,7 +16,7 @@ set httpd
 check filesystem rootfs with path /
     group system
     if space usage > 90% then alert
-check program smart with path "@SMARTCTL@ -H @SMART_DEVICE@"
+check program smart with path "@SMARTCTL@ -H -l selftest @SMART_DEVICE@"
     group system
     if status != 0 then alert
 # counts since ever, after fixing: btrfs device stats -z /

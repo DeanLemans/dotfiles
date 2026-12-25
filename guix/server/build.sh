@@ -1,5 +1,5 @@
 #!/bin/sh
-# root, after each apply + daily: arti + nostr (not in guix). built as user build ∵ crates run code while building
+# root, after each apply + daily: nostr (not in guix). built as user build ∵ crates run code while building
 # $1 = channels.scm of applied system
 set -eu
 PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
@@ -23,7 +23,7 @@ cargo_install() { # packages... -- cargo install ...
 	as_build guix time-machine -C "$channels" -- shell "$@" --root "$build"
 }
 
-# read as build ∴ planted symlink cant reach root files. gc roots ∵ guix doesnt know these binaries
+# read as build ∴ planted symlink cant reach root files. gc roots ∵ guix doesnt know this binary
 changed=
 put_binary() { # name file
 	dir=/var/lib/$1-bin
@@ -45,16 +45,6 @@ put_binary() { # name file
 }
 
 failed=
-# onion-service-service isnt in default build. 2.9 needs rust 1.92+
-arti_version=2.9.0
-if cargo_install rust rust:cargo gcc-toolchain pkg-config openssl -- \
-	cargo install arti --version "$arti_version" --locked \
-	--features onion-service-service,static-sqlite; then
-	put_binary arti arti || failed="$failed arti"
-else
-	echo "arti didnt compile, the old one stays"
-	failed="$failed arti"
-fi
 # for jemalloc
 nostr_commit=dbf922f5c13b44e96b8509e111a96db37784b9e1
 if cargo_install rust rust:cargo gcc-toolchain cmake make protobuf pkg-config openssl -- \
@@ -66,11 +56,10 @@ else
 	failed="$failed nostr"
 fi
 
-for service in $changed; do
-	# off (ram), restart would start it
-	[ "$service" != nostr ] || herd status nostr | grep -q 'It is running' || continue
-	herd restart "$service" || failed="$failed restart-$service"
-done
+# off (ram), restart would start it
+if [ -n "$changed" ] && herd status nostr | grep -q 'It is running'; then
+	herd restart nostr || failed="$failed restart-nostr"
+fi
 
 if [ -n "$failed" ]; then
 	echo "server-build: failed:$failed"

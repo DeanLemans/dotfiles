@@ -111,7 +111,7 @@ print_verdict() { # problems
 print_last_runs() {
 	echo "last backup: $(last_change "$server_backup")"
 	echo "last apply: $(job_status apply)"
-	echo "last build (arti, nostr): $(job_status build)"
+	echo "last build (nostr): $(job_status build)"
 }
 print_backup_sizes() {
 	sizes=

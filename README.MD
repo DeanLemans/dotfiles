@@ -75,7 +75,7 @@ guix system, all of it in `guix/server/`. only my own machines, no paid vps / co
 
 commit (signed), push, then `server-apply` on the server. no sudo needed, a timer picks it up within a minute. root has its own clone and only applies commits signed with my key (`guix/server/signing-key.asc`), then reconfigures and restarts whatever is still on the old config. log is `/var/log/server-apply.log`.
 
-after that build.sh builds arti + nostr as its own user (also daily, log is `/var/log/server-build.log`). if that fails the apply itself is still fine.
+after that build.sh builds nostr as its own user (also daily, log is `/var/log/server-build.log`). if that fails the apply itself is still fine.
 
 minecraft only gets the new files when it starts, so `mc restart`. `mc status` says if its behind. a service with a new name needs a reboot, shepherd cant swap those while running.
 

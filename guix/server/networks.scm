@@ -1,5 +1,5 @@
 ;; every network daemon besides yggdrasil: user + (protocol-port name) > services
-;; arti + nostr fail till build.sh has compiled them. nomadnet + gnunet run as me, rest has own user
+;; nostr fails till build.sh has compiled it. nomadnet + gnunet run as me, rest has own user
 (use-modules (gnu)
              (gnu packages base)
              (gnu packages gcc)
@@ -9,6 +9,7 @@
 
 (define daemon (load "daemon.scm"))
 (define %binaries (load "binaries.scm"))
+(define %arti (load "arti.scm"))
 (define %nomadnet (load "reticulum.scm"))
 (define %nncp (load "nncp.scm"))
 (define %store-path (load "store-path.scm"))
@@ -90,7 +91,7 @@
                   #:packages (list %nomadnet))
      ;; ⚠ keys = onion address. copied once from my home, -P keeps symlinks as links
      (daemon '(arti) "arti onion services, see arti.toml."
-             (list "/var/lib/arti-bin/arti" "proxy" "-c" "/etc/arti.toml")
+             (list (file-append %arti "/bin/arti") "proxy" "-c" "/etc/arti.toml")
              #:user "arti" #:directory "/var/lib/arti"
              #:environment '("HOME=/var/lib/arti")
              #:prepare #~(let ((old #$(string-append home "/.local/share/arti"))

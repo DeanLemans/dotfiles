@@ -6,13 +6,14 @@
              (nonguix transformations)
              (gnu packages shells)
              (gnu packages admin)
+             (guix channels)
              (guix packages)
              (guix utils)
              (ice-9 rdelim)
              (ice-9 regex)
              (sops secrets)
              (sops services sops))
-(use-service-modules desktop guix linux monitoring networking shepherd ssh sysctl)
+(use-service-modules admin desktop guix linux monitoring networking shepherd ssh sysctl)
 
 ;; shared w/ chezmoi
 (define %shared
@@ -31,6 +32,7 @@
   (or (assoc-ref %shared name)
       (error "not in home/.chezmoidata.toml:" name)))
 
+(define %channels (load "../channels.scm"))
 (define %store-path (load "store-path.scm"))
 (define script (assq-ref %store-path 'script))
 (define with-substitutions (assq-ref %store-path 'with-substitutions))
@@ -150,12 +152,21 @@
                   (size "4G")
                   (compression-algorithm 'zstd)
                   (priority 100)))
-        ;; 1st of month: drops generations older than 1 month. arti is built outside system, server-apply keeps its libraries
+        ;; weekly like logs of services, these arent from one
+        (simple-service 'more-logs log-rotation-service-type
+                        '("/var/log/monit.log" "/var/log/server-apply.log" "/var/log/server-build.log"))
+        ;; 1st of month: drops generations older than 1 month. nostr is built outside system, build.sh keeps its libraries
         (simple-service 'guix-gc shepherd-root-service-type
                         (list (shepherd-timer '(guix-gc) "0 12 1 * *"
                                               #~(#$(file-append (specification->package "guix") "/bin/guix")
                                                  "gc" "--delete-generations=1m")
                                               #:requirement '(user-processes guix-daemon))))
+        ;; disk tests itself, 2nd sunday ≠ scrub week. failed = monit smart check (-l selftest)
+        (simple-service 'disk-self-test shepherd-root-service-type
+                        (list (shepherd-timer '(disk-self-test) "0 6 8-14 * 0"
+                                              #~(#$(file-append (specification->package "smartmontools") "/sbin/smartctl")
+                                                 "-t" "long" #$%smart-device)
+                                              #:requirement '(user-processes))))
         ;; reads everything once a month ∴ rotten blocks show up in monit (disk-errors) before backups are full of them
         (service btrfs-scrub-service-type
                  (btrfs-scrub-configuration
@@ -358,7 +369,7 @@
           %services-networks
           %services-restart-list))
 
-((compose (nonguix-transformation-guix)
+((compose (nonguix-transformation-guix #:channel? #f) ; already in channels.scm
           (nonguix-transformation-linux))
  (operating-system
    (host-name %host-name)
@@ -391,12 +402,14 @@
                           (mount-point "/home")
                           (device (file-system-label %disk-label))
                           (type "btrfs")
-                          (options "subvol=home"))
+                          (options "subvol=home")
+                          (flags '(no-suid no-dev)))
                         (file-system
                           (mount-point "/srv/minecraft")
                           (device (file-system-label %disk-label))
                           (type "btrfs")
-                          (options "subvol=world"))
+                          (options "subvol=world")
+                          (flags '(no-suid no-dev)))
                         ;; on disk ≠ tmpfs ∵ guix builds in /tmp + minecraft = out of ram. noexec breaks guix builds
                         (file-system
                           (mount-point "/tmp")
@@ -412,7 +425,7 @@
                       '())
                   %base-file-systems))
 
-   ;; compiles arti + nostr
+   ;; compiles nostr
    (groups (cons* (user-group (name "minecraft") (system? #t))
                   (user-group (name "build") (system? #t))
                   %base-groups))
@@ -450,6 +463,12 @@
 
    (services (append %services-enabled
                      (modify-services %base-services
+                       ;; `guix pull` there gets same commits as system. 1 core stays free for purpur while it builds
+                       (guix-service-type config =>
+                                          (guix-configuration
+                                           (inherit config)
+                                           (channels %channels)
+                                           (extra-options '("--cores=3"))))
                        ;; waits for fastfetch + doesnt clear screen
                        (mingetty-service-type config =>
                                               (if (string=? (mingetty-configuration-tty config) "tty1")
@@ -464,6 +483,7 @@
                                             (sysctl-configuration
                                              (settings (append '(("kernel.yama.ptrace_scope" . "1")
                                                                  ("kernel.kptr_restrict" . "2")
+                                                                ("kernel.dmesg_restrict" . "1")
                                                                  ("net.ipv4.conf.all.accept_redirects" . "0")
                                                                  ("net.ipv4.conf.default.accept_redirects" . "0")
                                                                  ("net.ipv4.conf.all.send_redirects" . "0")

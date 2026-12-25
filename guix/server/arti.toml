@@ -1,5 +1,5 @@
 # onion service w/ ssh (keys only) + site. address, as root:
-#   guix shell s6 -- s6-setuidgid arti /var/lib/arti-bin/arti -c /etc/arti.toml hss --nickname server onion-address
+#   guix shell s6 -- s6-setuidgid arti "$(readlink "/proc/$(pgrep -x arti)/exe")" -c /etc/arti.toml hss --nickname server onion-address
 [storage]
 state_dir = "/var/lib/arti/state"
 cache_dir = "/var/lib/arti/cache"
