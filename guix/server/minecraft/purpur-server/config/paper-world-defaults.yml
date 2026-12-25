@@ -38,3 +38,5 @@ max-growth-height:
   reeds: 6
 misc:
   redstone-implementation: ALTERNATE_CURRENT
+scoreboards:
+  use-vanilla-world-scoreboard-name-coloring: true
