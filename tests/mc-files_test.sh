@@ -22,6 +22,8 @@ EOF
 	hash_marriage=$(hash_of marriage)
 	hash_thing=$(hash_of thing)
 	hash_thing_new=$(hash_of thing-new)
+	hash_tools=$(hash_of tools)
+	hash_tools_new=$(hash_of tools-new)
 	cat > "$SHUNIT_TMPDIR/manifest" << EOF
 # servers
 $hash_purpur purpur-server/purpur.jar   https://api.purpurmc.org/v2/purpur/26.3/2662/download
@@ -35,6 +37,7 @@ $(hash_of other) purpur-server/plugins/Other.jar        https://example.org/othe
 # datapacks
 $hash_thing world/datapacks/thing.zip   https://cdn.modrinth.com/data/T/versions/1/thing-1.0.zip
 $(hash_of gone) world/datapacks/gone.zip   https://cdn.modrinth.com/data/G/versions/1/gone-1.0.zip
+$hash_tools resourcepack/jakes-build-tools.zip   https://cdn.modrinth.com/data/J/versions/1/tools-resource-1.0.zip
 EOF
 
 	respond https://api.purpurmc.org/v2/purpur/26.3 '{"builds": {"latest": "2700"}}'
@@ -56,9 +59,15 @@ EOF
 	respond https://github.com/GeorgH93/MarriageMaster/releases/download/v2.9.5/MarriageMaster-2.9.5-Standalone.jar 'marriage 2.9.5'
 	respond https://api.modrinth.com/v2/version_files/update "{\"$hash_thing\": {\"version_number\": \"2.0\",
 		\"date_published\": \"2026-12-01T00:00:00Z\", \"files\": [{\"primary\": true,
-		\"url\": \"https://cdn.modrinth.com/data/T/versions/2/thing-2.0.zip\", \"hashes\": {\"sha512\": \"$hash_thing_new\"}}]}}"
+		\"url\": \"https://cdn.modrinth.com/data/T/versions/2/thing-2.0.zip\", \"hashes\": {\"sha512\": \"$hash_thing_new\"}}]},
+		\"$hash_tools\": {\"version_number\": \"2.0\", \"date_published\": \"2026-12-01T00:00:00Z\", \"files\": [
+			{\"primary\": true, \"url\": \"https://cdn.modrinth.com/data/J/versions/2/tools-data-2.0.zip\", \"hashes\": {\"sha512\": \"$(hash_of tools-data-new)\"}},
+			{\"primary\": false, \"file_type\": \"required-resource-pack\",
+				\"url\": \"https://cdn.modrinth.com/data/J/versions/2/tools-resource-2.0.zip\", \"hashes\": {\"sha512\": \"$hash_tools_new\"}}]}}"
 	respond https://api.modrinth.com/v2/version_files "{\"$hash_thing\": {\"version_number\": \"1.0\",
-		\"date_published\": \"2026-01-01T00:00:00Z\", \"project_id\": \"P\"}}"
+		\"date_published\": \"2026-01-01T00:00:00Z\", \"project_id\": \"P\"},
+		\"$hash_tools\": {\"version_number\": \"1.0\", \"date_published\": \"2026-01-01T00:00:00Z\", \"project_id\": \"J\",
+		\"files\": [{\"file_type\": \"required-resource-pack\", \"hashes\": {\"sha512\": \"$hash_tools\"}}]}}"
 	respond https://api.modrinth.com/v2/projects '[{"id": "P", "slug": "thing"}]'
 }
 
@@ -116,6 +125,7 @@ testUpdate() {
 		-e "s|^$hash_marriage\(.*\)v2.9.4/MarriageMaster-2.9.4-Standalone.jar$|$(hash_of 'marriage 2.9.5
 ')\1v2.9.5/MarriageMaster-2.9.5-Standalone.jar|" \
 		-e "s|^$hash_thing\(.*\)/1/thing-1.0.zip$|$hash_thing_new\1/2/thing-2.0.zip|" \
+		-e "s|^$hash_tools\(.*\)/1/tools-resource-1.0.zip$|$hash_tools_new\1/2/tools-resource-2.0.zip|" \
 		"$SHUNIT_TMPDIR/manifest")
 	assertEquals "$expected" "$(cat "$SHUNIT_TMPDIR/manifest.copy")"
 }

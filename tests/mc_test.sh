@@ -53,7 +53,7 @@ testMidnight() {
 
 mc() { # command, state of servers: what it asks herd
 	mkdir -p "$SHUNIT_TMPDIR/bin"
-	printf '#!/bin/sh\necho sleep "$@"\n' > "$SHUNIT_TMPDIR/bin/sleep"
+	printf '#!/bin/sh\ncat "$PURPUR_DIR/.console"\necho sleep "$@"\n' > "$SHUNIT_TMPDIR/bin/sleep"
 	printf '#!/bin/sh\necho minecraft\n' > "$SHUNIT_TMPDIR/bin/id"
 	printf '#!/bin/sh\nshift 2\n[ "$1" != status ] || { echo "%s"; exit; }\necho "$@"\n' "${2:-}" > "$SHUNIT_TMPDIR/bin/herd"
 	chmod +x "$SHUNIT_TMPDIR"/bin/*
@@ -75,8 +75,12 @@ testPlayersAreWarned() {
 	online "$server Dean[/10.0.0.3:1] logged in with entity id 1 at (0, 0, 0)" > /dev/null
 	assertContains "$(mc stop "It is running" | paste -s -)" "sleep 10	stop purpur"
 	assertEquals "say server stops in 10 seconds" "$(cat "$PURPUR_DIR/.console")"
-	assertContains "$(mc restart "It is running" | paste -s -)" "sleep 10	stop purpur	start velocity"
-	assertEquals "say server restarts in 10 seconds" "$(cat "$PURPUR_DIR/.console")"
+	restart=$(mc restart "It is running" | paste -s -)
+	assertContains "$restart" "say DE DEANSTE DEAN IS RESTARTING THE FUCKING SERVER"
+	assertContains "$restart" "sleep 20	function welcome:pork	sleep 1	"
+	assertContains "$restart" "sleep 1	stop purpur	start velocity"
+	assertEquals 10 "$(printf '%s\n' "$restart" | grep -o "function welcome:pork" | wc -l)"
+	assertTrue "no such function" "[ -f guix/server/minecraft/world/datapacks/server/data/welcome/function/pork.mcfunction ]"
 }
 
 . shunit2

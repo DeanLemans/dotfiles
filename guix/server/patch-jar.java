@@ -1,4 +1,4 @@
-// changes plugin jars, mob-heads.zip + universal-cutter.zip where neither config nor datapack can: java patch-jar.java <in> <out>
+// changes plugin jars + datapack zips where neither config nor datapack can: java patch-jar.java <in> <out>
 // fails when a new version doesnt have the exact code anymore
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassTransform;
@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -83,6 +84,11 @@ class PatchJar {
 			return false;
 		});
 
+	// vane has a trowel + xp bottles (flask) ∴ no recipes or manual page. functions stay, jbt.main calls them
+	static final String VANE_HAS = "data/jbt\\.(experience_flask|trowel)/(recipe/.+|advancement/(recipe[./].+|visible/.+))";
+	static final Pattern VANE_HAS_PAGE = Pattern.compile(
+		"\\{\\s*\"id\": \"jbt\\.(experience_flask|trowel):page/register\",\\s*\"required\": false\\s*\\},\\s*");
+
 	static void cost(CodeBuilder code, int base, int perLevel) {
 		code.pop().loadConstant(base).loadConstant(perLevel)
 			.invokestatic(COST, "of", MethodTypeDesc.of(COST, ConstantDescs.CD_int, ConstantDescs.CD_int), true);
@@ -108,8 +114,13 @@ class PatchJar {
 
 	static void main(String[] args) throws Exception {
 		var patched = 0;
+		var expected = 1;
 		try (var in = new ZipFile(args[0]); var out = new ZipOutputStream(Files.newOutputStream(Path.of(args[1])))) {
 			for (var entry : in.stream().toList()) {
+				if (entry.getName().matches(VANE_HAS)) {
+					patched++;
+					continue;
+				}
 				var bytes = in.getInputStream(entry).readAllBytes();
 				for (var patch : List.of(VEINMINER, VANE, LOGIN)) {
 					if (!entry.getName().equals(patch.className() + ".class")) continue;
@@ -130,12 +141,18 @@ class PatchJar {
 					bytes = fewer.getBytes(UTF_8);
 					if (!fewer.equals(text)) patched++;
 				}
+				if (entry.getName().equals("data/jbt.main/tags/function/pages.json")) {
+					var page = VANE_HAS_PAGE.matcher(new String(bytes, UTF_8));
+					patched += page.results().count();
+					bytes = page.replaceAll("").getBytes(UTF_8);
+					expected = 14; // 3 + 9 files, 2 pages
+				}
 				var copy = new ZipEntry(entry.getName());
 				copy.setTimeLocal(entry.getTimeLocal());
 				out.putNextEntry(copy);
 				out.write(bytes);
 			}
 		}
-		if (patched != 1) throw new IllegalStateException(args[0] + ": patched " + patched + " files, not 1");
+		if (patched != expected) throw new IllegalStateException(args[0] + ": patched " + patched + " things, not " + expected);
 	}
 }

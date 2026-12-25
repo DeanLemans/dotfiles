@@ -66,6 +66,7 @@
                       (if (member path '("purpur-server/plugins/Veinminer.jar"
                                          "purpur-server/plugins/vane-enchantments.jar"
                                          "velocity/plugins/HyperZoneLogin.jar"
+                                         "world/datapacks/jakes-build-tools.zip"
                                          "world/datapacks/mob-heads.zip"
                                          "world/datapacks/universal-cutter.zip"))
                           (patched-jar path download)
@@ -90,6 +91,7 @@
              (mkdir "pack")
              (invoke unzip "-q" #$(download "resourcepack/vane.zip") "-d" "pack")
              (invoke unzip "-q" "-o" #$(download "resourcepack/totem-shield.zip") "-d" "pack")
+             (invoke unzip "-q" "-o" #$(download "resourcepack/jakes-build-tools.zip") "-d" "pack")
              ;; matcha hides xp ∵ it gives everyone 10000 levels, here levels count ∴ orbs, bar + texts back to vanilla
              (invoke unzip "-q" "-o" #$(download "resourcepack/matcha.zip") "-d" "pack"
                      "-x" "assets/minecraft/textures/entity/experience/experience_orb.png"
@@ -102,13 +104,14 @@
              (apply invoke #$(file-append (specification->package "sed") "/bin/sed") "-i"
                     "-f" #$(local-file "vane-names.sed")
                     (find-files "pack/assets/vane_enchantments/lang"))
-             ;; dialogs cant show pictures, only text ∴ john pork is a letter in his own font, see dialog/pork.json
+             ;; dialogs + chat cant show pictures, only text ∴ john pork is a letter in his own font
+             ;; p = dialog/pork.json, c = chat, function/pork.mcfunction
              (mkdir-p "pack/assets/welcome/font")
              (mkdir-p "pack/assets/welcome/textures")
              (copy-file #$(local-file "minecraft/velocity/server-icon.png") "pack/assets/welcome/textures/pork.png")
              (call-with-output-file "pack/assets/welcome/font/pork.json"
                (lambda (port)
-                 (display "{\"providers\":[{\"type\":\"bitmap\",\"file\":\"welcome:pork.png\",\"height\":128,\"ascent\":7,\"chars\":[\"p\"]}]}" port)))
+                 (display "{\"providers\":[{\"type\":\"bitmap\",\"file\":\"welcome:pork.png\",\"height\":128,\"ascent\":7,\"chars\":[\"p\"]},{\"type\":\"bitmap\",\"file\":\"welcome:pork.png\",\"height\":80,\"ascent\":80,\"chars\":[\"c\"]}]}" port)))
              (mkdir #$output)
              ;; fixed dates + order ∴ same content = same sha1, copy on mc-packs.net stays valid
              (with-directory-excursion "pack"

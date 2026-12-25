@@ -47,8 +47,9 @@ oneTimeSetUp() {
 testDatapacksLoad() {
 	own=$server/minecraft/world/datapacks/server
 	cp -r "$own" "$packs"
-	java "$server/patch-jar.java" "$cache/world/datapacks/mob-heads.zip" "$packs/mob-heads.zip" || fail "patch-jar.java doesnt fit mob-heads.zip"
-	java "$server/patch-jar.java" "$cache/world/datapacks/universal-cutter.zip" "$packs/universal-cutter.zip" || fail "patch-jar.java doesnt fit universal-cutter.zip"
+	for pack in $(printf '%s\n' "$patched" | grep '^world/datapacks/'); do
+		java "$server/patch-jar.java" "$cache/$pack" "$packs/${pack##*/}" || fail "patch-jar.java doesnt fit $pack"
+	done
 	assertEquals "collection checks every tick" 0 "$(bsdtar -xOf "$packs/mob-heads.zip" '*data/mob_heads/advancement/collection/*' | grep -c '"minecraft:tick"')"
 	# vane adds its enchantments in code ∴ stand-ins, else tags w/ them dont load
 	vane=$packs/vane/data/vane_enchantments/enchantment

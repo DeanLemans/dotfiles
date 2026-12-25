@@ -21,8 +21,14 @@
 				"water bucket in middle, slime blocks in corners, yellow concrete powder on sides\n",
 				{ "text": "music discs ", "color": "aqua" },
 				"all in recipe book\n",
+				{ "text": "horse armor ", "color": "aqua" },
+				"saddle in bottom middle, iron, gold or diamond around it, top left + middle empty\n",
+				{ "text": "blackstone ", "color": "aqua" },
+				"works like cobblestone in levers, pistons ETC\n",
+				{ "text": "4 stairs ", "color": "aqua" },
+				"give 3 blocks back\n",
 				{ "text": "stonecutter ", "color": "aqua" },
-				"cuts wood, glass, copper + amethyst too\nwrong color glass, concrete or terracotta? dye it again"
+				"cuts wood, glass, copper + amethyst too, and picks which painting you get\nwrong color glass, concrete or terracotta? dye it again. ice with 8 glass, terracotta or candles around it takes the color off"
 			]
 		},
 		{
@@ -47,7 +53,13 @@
 				{ "text": "portals", "color": "aqua" },
 				" obsidian frame with a netherite block in the bottom, 3 air above it. sneak + right click an enchanting table, then the frame. table picks where it goes, a lever on the frame opens it\n",
 				{ "text": "spawners", "color": "aqua" },
-				" silk touch (iron, gold, diamond, netherite pickaxe) picks them up, redstone turns them off"
+				" silk touch (iron, gold, diamond, netherite pickaxe) picks them up, redstone turns them off\n",
+				{ "text": "elevator", "color": "aqua" },
+				" drop 1 ender pearl on wool. jump = up, sneak = down, to next one with same color\n",
+				{ "text": "nether portals", "color": "aqua" },
+				" any shape, crying obsidian works too. frame of 10 to 84 blocks\n",
+				{ "text": "drop concrete powder or dirt in a water cauldron:", "color": "aqua" },
+				" turns into concrete or mud"
 			]
 		},
 		{
@@ -64,7 +76,9 @@
 				{ "text": "sneak + right click with a mending item:", "color": "aqua" },
 				" repairs it with your xp\n",
 				{ "text": "sneak + right click a copper golem with an item:", "color": "aqua" },
-				" wears it as hat, shears take it off\ntotems work anywhere in inventory, dont have to hold them\nvillagers never run out of trades\ntridents with loyalty come back from the void"
+				" wears it as hat, shears take it off\n",
+				{ "text": "name tag called silence me:", "color": "aqua" },
+				" makes a mob quiet, unsilence me turns it back\ntotems work anywhere in inventory, dont have to hold them\nvillagers never run out of trades\ntridents with loyalty come back from the void\nsome creepers only explode into confetti"
 			]
 		},
 		{
@@ -79,10 +93,11 @@
 	],
 	"columns": 2,
 	"actions": [
-		{ "label": "/region", "tooltip": "claim land, others cant build or take from chests. costs diamonds, you get them back when you remove it", "width": 100, "action": { "type": "minecraft:run_command", "command": "region" } },
 		{ "label": "/legsup", "tooltip": "lie down with your legs up", "width": 100, "action": { "type": "minecraft:run_command", "command": "legsup" } },
 		{ "label": "/backpack sort", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack sort" } },
 		{ "label": "your own head", "tooltip": "free, /trigger give_own_head", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger give_own_head" } },
+		{ "label": "name color", "tooltip": "/trigger color, pick one in chat", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger color" } },
+		{ "label": "find workstation", "tooltip": "of a villager within 5 blocks, /trigger vwh_findStation", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger vwh_findStation" } },
 		{ "label": "/marry kiss", "tooltip": "or sneak + right click your partner", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry kiss" } },
 		{ "label": "john pork", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:pork" } },
 		{ "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }

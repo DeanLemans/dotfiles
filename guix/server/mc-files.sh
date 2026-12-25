@@ -30,6 +30,8 @@ grep -v '^#' "$manifest" | grep -v '^ *$' > "$work/lines" || :
 
 loaders() { # path
 	case $1 in
+		# 2nd file of the datapack version
+		resourcepack/jakes-build-tools.zip) echo '["datapack"]' ;;
 		resourcepack/*) echo '["minecraft"]' ;;
 		*.zip) echo '["datapack"]' ;;
 		velocity/*) echo '["velocity"]' ;;
@@ -57,7 +59,9 @@ cut -d' ' -f1 "$work/modrinth.hashes" | sort -u | while read -r group; do
 		# published later ∴ beta isnt "updated" to older release
 		jq -r --slurpfile newest "$work/newest" --slurpfile projects "$work/projects" '
 			to_entries[] | .key as $hash | .value as $current | $newest[0][$hash] as $new
-			| (($new.files // []) | (map(select(.primary)) + .)[0]) as $file
+			| any($current.files[]?; .hashes.sha512 == $hash and .file_type == "required-resource-pack") as $resourcepack
+			| (($new.files // []) | if $resourcepack then map(select(.file_type == "required-resource-pack"))[0]
+			   else (map(select(.primary)) + .)[0] end) as $file
 			| [$hash, $current.version_number]
 			  + (if $new != null and $file != null and $file.hashes.sha512 != $hash
 			        and $new.date_published > $current.date_published
