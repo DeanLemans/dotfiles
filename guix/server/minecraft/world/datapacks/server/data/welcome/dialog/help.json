@@ -21,7 +21,7 @@
 				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				{ "text": " play it like vanilla ", "color": "gold", "bold": true },
 				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
-				"\nhunger bar is gone. hearts come back on their own: 1 heart per 1.5 minutes. food, sleeping + potions are faster\n",
+				"\nhunger bar is gone. hearts come back on their own: 1 heart per 1.5 minutes, not when afk. food, sleeping + potions are faster\n",
 				{ "text": "furnace (oven) ", "color": "aqua" },
 				"8 cobblestone, smelts like you know it\n",
 				{ "text": "easy food ", "color": "aqua" },

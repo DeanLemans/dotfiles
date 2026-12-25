@@ -37,4 +37,6 @@ function server:overpowered_worn/check
 scoreboard objectives add different_meals dummy
 function server:metal_armor/check
 
+scoreboard objectives add last_yaw dummy
+scoreboard objectives add checks_without_looking dummy
 function server:slow_healing/check
