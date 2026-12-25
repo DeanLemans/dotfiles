@@ -15,6 +15,7 @@ fi
 
 # "package:what its for"
 pkgs="fish:shell
+fastfetch:greeting in fish
 kitty:terminal
 zed:editor
 emacs:editor

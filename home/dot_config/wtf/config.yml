@@ -1,0 +1,70 @@
+# `dashboard` on the server, each box = `server-status part <name>`. docs: https://wtfutil.com/configuration/
+# needs 116x30, server-status checks that. ctrl+c = quit (q only w/o focused box), ctrl+r = refresh, tab or number = focus a box, then arrows scroll
+wtf:
+  colors:
+    border:
+      focusable: gray
+      focused: green
+      normal: gray
+    title: white
+  grid:
+    # 0 = what is left
+    columns: [66, 0]
+    rows: [6, 8, 4, 5, 6, 0]
+  mods:
+    status:
+      type: cmdrunner
+      title: status, ctrl+c = quit
+      cmd: ~/.local/bin/server-status
+      args: [part, status]
+      enabled: true
+      refreshInterval: 30s
+      position: {top: 0, left: 0, width: 2, height: 1}
+    machine:
+      type: cmdrunner
+      title: machine
+      cmd: ~/.local/bin/server-status
+      args: [part, machine]
+      enabled: true
+      refreshInterval: 5s
+      position: {top: 1, left: 0, width: 1, height: 1}
+    last_24h:
+      type: cmdrunner
+      title: last 24h
+      cmd: ~/.local/bin/server-status
+      args: [part, last_24h]
+      enabled: true
+      refreshInterval: 5m
+      position: {top: 2, left: 0, width: 1, height: 1}
+    backups:
+      type: cmdrunner
+      title: backups
+      cmd: ~/.local/bin/server-status
+      args: [part, backups]
+      enabled: true
+      refreshInterval: 5m
+      position: {top: 3, left: 0, width: 1, height: 1}
+    last_apply:
+      type: cmdrunner
+      title: last apply
+      cmd: ~/.local/bin/server-status
+      args: [part, last_apply]
+      enabled: true
+      refreshInterval: 30s
+      position: {top: 4, left: 0, width: 1, height: 2}
+    checks:
+      type: cmdrunner
+      title: checks
+      cmd: ~/.local/bin/server-status
+      args: [part, checks]
+      enabled: true
+      refreshInterval: 30s
+      position: {top: 1, left: 1, width: 1, height: 2}
+    minecraft:
+      type: cmdrunner
+      title: minecraft
+      cmd: ~/.local/bin/server-status
+      args: [part, minecraft]
+      enabled: true
+      refreshInterval: 1m
+      position: {top: 3, left: 1, width: 1, height: 3}

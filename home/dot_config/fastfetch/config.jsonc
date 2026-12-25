@@ -1,0 +1,35 @@
+// greeting of each new terminal on main pc. server has server-status login
+{
+	"$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+	"logo": { "type": "small" },
+	"modules": [
+		"title",
+		"kernel",
+		"uptime",
+		"packages",
+		"memory",
+		"swap",
+		{ "type": "disk", "folders": "/" },
+		// default key has hex name of battery in it
+		{ "type": "battery", "key": "Battery" },
+		// from here: only there when smth has to be done, no output = no line
+		{
+			"type": "command",
+			"key": "Reboot",
+			"keyColor": "yellow",
+			"text": "[ -d /usr/lib/modules/$(uname -r) ] || echo 'needed, modules of running kernel are gone'"
+		},
+		{
+			"type": "command",
+			"key": "Pacnew",
+			"keyColor": "yellow",
+			"text": "n=$(find /etc -name '*.pacnew' 2> /dev/null | wc -l); [ $n = 0 ] || echo $n in /etc, merge w/ pacdiff"
+		},
+		{
+			"type": "command",
+			"key": "Server backup",
+			"keyColor": "yellow",
+			"text": "[ -n \"$(find ~/backups/server -name 'world-*.age' -mtime -14 2> /dev/null)\" ] || echo 'no copy here from last 14 days, run server-backup-fetch'"
+		}
+	]
+}

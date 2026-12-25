@@ -5,6 +5,9 @@
              (guix packages)
              (guix download)
              (guix build-system copy)
+             (guix utils)
+             (gnu packages base)
+             (gnu packages elf)
              ((guix licenses) #:prefix license:))
 
 (define* (release-binary name version url hash install-plan home-page license
@@ -33,6 +36,26 @@
     (synopsis (string-append "Official release binary of " name))
     (description (string-append "The official release binary of " name ", unmodified."))
     (license license)))
+
+;; for binaries that arent static: guix has no /lib64 ∴ kernel cant find their loader
+(define (with-glibc binary)
+  (package
+    (inherit binary)
+    (arguments
+     (substitute-keyword-arguments (package-arguments binary)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (add-before 'executable 'use-guix-glibc
+              (lambda _
+                (for-each (lambda (file)
+                            (make-file-writable file)
+                            (invoke #$(file-append patchelf "/bin/patchelf")
+                                    "--set-interpreter" #$(file-append glibc "/lib/ld-linux-x86-64.so.2")
+                                    "--set-rpath" #$(file-append glibc "/lib")
+                                    file))
+                          (find-files (string-append #$output "/bin")))))))))
+    (description (string-append "The official release binary of " (package-name binary)
+                                ", only its loader + rpath point to guix."))))
 
 (define (github repository tag file)
   (string-append "https://github.com/" repository "/releases/download/" tag "/" file))
@@ -68,6 +91,13 @@
                        (github "muesli/duf" "v0.9.1" "duf_0.9.1_linux_x86_64.tar.gz")
                        (nix-base32-string->bytevector "1rrdhd9z2l8xyfpr15180qnzl52dbrq69dmb75lybib2f0g8bpas")
                        '(("duf" "bin/")) "https://github.com/muesli/duf" license:expat))
+ ;; for dashboard, server-status starts it
+ (cons 'wtf
+       (with-glibc
+        (release-binary "wtf" "0.51.1"
+                        (github "wtfutil/wtf" "v0.51.1" "wtf_0.51.1_linux_amd64.tar.gz")
+                        (base16-string->bytevector "f03eadc5b3db8036aa62163339e938a765fcbb5b035c6e52b52b1c4f6d187d32")
+                        '(("wtfutil" "bin/")) "https://wtfutil.com" license:mpl2.0)))
  (cons 'lokinet
        (release-binary "lokinet" "0.9.14"
                        (github "oxen-io/lokinet" "v0.9.14" "lokinet-linux-amd64-v0.9.14.tar.xz")

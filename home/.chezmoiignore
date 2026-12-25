@@ -30,6 +30,7 @@
 .local/bin/site-update
 .local/bin/server-apply
 .local/bin/server-status
+.config/wtf
 {{ end }}
 
 {{ if $server }}
@@ -37,6 +38,7 @@
 .profile
 # no gui on server
 .config/equibop
+.config/fastfetch
 .config/albert
 .config/kitty
 .config/zed
