@@ -113,6 +113,7 @@ world-settings:
       zombified_piglin:
         ridable: true
     gameplay-mechanics:
+      trident-loyalty-void-return-height: -59.0
       player:
         netherite-fire-resistance:
           duration: 300
