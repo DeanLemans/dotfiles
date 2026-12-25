@@ -61,7 +61,7 @@ fi
 print_row() { # name version state
 	case $3 in
 		ok | own | running) color=$green ;;
-		NOT* | stopped | failing) color=$red ;;
+		NOT* | GONE | stopped | failing) color=$red ;;
 		*) color=$yellow ;;
 	esac
 	printf '  %-44s%-26s%s%s%s\n' "$1" "$2" "$color" "$3" "$plain"
@@ -130,8 +130,9 @@ print_status() {
 	newer=$(printf '%s\n' "$checked" | grep -c '	NEWER' || :)
 	failed=$(printf '%s\n' "$checked" | grep -c '	NOT CHECKED' || :)
 	unknown=$(printf '%s\n' "$checked" | grep -c '	check by hand' || :)
+	gone=$(printf '%s\n' "$checked" | grep -c '	GONE' || :)
 	echo
-	echo "updates: $newer NEWER, $failed NOT CHECKED, $unknown to check by hand (on main pc: sh guix/server/mc-files.sh update)"
+	echo "updates: $newer NEWER, $failed NOT CHECKED, $gone GONE, $unknown to check by hand (on main pc: sh guix/server/mc-files.sh update)"
 }
 
 # stop kicks everyone

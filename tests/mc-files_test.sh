@@ -34,6 +34,7 @@ $(hash_of other) purpur-server/plugins/Other.jar        https://example.org/othe
 
 # datapacks
 $hash_thing world/datapacks/thing.zip   https://cdn.modrinth.com/data/T/versions/1/thing-1.0.zip
+$(hash_of gone) world/datapacks/gone.zip   https://cdn.modrinth.com/data/G/versions/1/gone-1.0.zip
 EOF
 
 	respond https://api.purpurmc.org/v2/purpur/26.3 '{"builds": {"latest": "2700"}}'
@@ -93,6 +94,7 @@ testCheck() {
 	assertEquals "world/datapacks/thing.zip${tab}1.0${tab}NEWER: 2.0${tab}https://modrinth.com/project/thing" \
 		"$(line_of world/datapacks/thing.zip)"
 	assertContains "$(line_of purpur-server/plugins/Other.jar)" "${tab}check by hand${tab}"
+	assertContains "$(line_of world/datapacks/gone.zip)" "${tab}GONE${tab}"
 	# no answer for velocity ∴ only that line fails
 	assertContains "$(line_of velocity/velocity.jar)" "${tab}NOT CHECKED${tab}"
 	assertNull "commented line checked" "$(line_of velocity/plugins/off.jar)"

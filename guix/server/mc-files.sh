@@ -159,7 +159,8 @@ while read -r hash path url; do
 			elif grep -qxF -- "$(loaders "$path")" "$work/modrinth.failed"; then
 				version='?' state="NOT CHECKED" link=$url
 			else
-				version='?' state="check by hand" link=$url
+				# modrinth knows every hash it has ∴ taken down. cdn can stop too, keep a copy
+				version='?' state=GONE link=$url
 			fi
 			;;
 		*)
