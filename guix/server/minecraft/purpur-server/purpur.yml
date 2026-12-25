@@ -19,6 +19,8 @@ world-settings:
         only-players-trample: true
       sign:
         allow-colors: true
+      spawner:
+        deactivate-by-redstone: true
       slab:
         break-individual-slabs-when-sneaking: true
     tools:
