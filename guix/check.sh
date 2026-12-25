@@ -1,6 +1,7 @@
 #!/bin/sh
 # quick checks before commit/reconfigure. needs chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs
 # `guix/check.sh minecraft` also tests w/ real game + jars, after changing datapacks/plugins (needs java 25+, first time ~180 MB)
+# `guix/check.sh config` also loads server config here w/ pinned guix, no build + no server (needs guix, first time after new pins minutes)
 # `guix/check.sh server` also evaluates config on server (dry run, few minutes)
 set -eu
 set -o pipefail
@@ -19,7 +20,7 @@ for file in tests/*_test.sh $game_test; do
 	{ sh "$file" > "$results/${file##*/}" 2>&1 && rm "$results/${file##*/}"; } &
 done
 failed=0
-for file in guix/channels.scm guix/server/*.scm; do
+for file in guix/*.scm guix/server/*.scm; do
 	# gexp syntax ≠ plain scheme ∴ quasiquote for reader
 	sed 's/#\$@/,@/g; s/#\$/,/g; s/#~/`/g' "$file" |
 		guile -c '(let loop () (unless (eof-object? (read)) (loop)))' 2> /dev/null ||
@@ -65,6 +66,10 @@ for result in "$results"/*; do
 done
 [ "$failed" -eq 0 ] || exit 1
 echo "check ok"
+if [ "${1:-}" = config ]; then
+	guix time-machine -C guix/channels.scm -- repl guix/check-config.scm
+	echo "config ok"
+fi
 [ "${1:-}" = server ] || exit 0
 
 shared() { sed -n "s/^$1 *= *\"\{0,1\}\([^\"# ]*\).*/\1/p" home/.chezmoidata.toml; }

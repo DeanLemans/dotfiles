@@ -1,5 +1,5 @@
 #!/bin/sh
-# pins latest guix + nonguix combo nonguix ci evaluated (∴ no compiling from source) + latest sops-guix
+# pins latest guix + nonguix combo nonguix ci evaluated + latest sops-guix
 set -eu
 cd "$(dirname "$0")"
 
@@ -26,6 +26,12 @@ $nonguix
            "8D10 60B9 6BB8 292E 829B  7249 AED4 1CC1 93B7 01E2"))))))
 EOF
 
-./check.sh
+./check.sh config
+# evaluated ≠ built yet
+guix time-machine -C channels.scm -- weather --substitute-urls=https://substitutes.nonguix.org \
+	-e '(@ (nongnu packages linux) linux)' || {
+	echo "update-channels: no prebuilt kernel for these pins, server would compile it for hours. run again later, old pins: git restore guix/channels.scm" >&2
+	exit 1
+}
 cd ..
 exec lazygit
