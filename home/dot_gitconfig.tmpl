@@ -6,11 +6,10 @@
 {{- end }}
 [gui]
 	editor = zed
-[global]
 [init]
-	defaultBranch = master
+	defaultBranch = main
 [url "git@github.com:"]
-	insteadOf = https://github.com/
+	pushInsteadOf = https://github.com/
 {{- /* gpg key only on main, the server cant sign */}}
 {{- if eq .machine "main" }}
 [commit]

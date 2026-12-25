@@ -66,6 +66,7 @@ job=$work
 # columns: see lib.awk. all = every page, pages = listed ones
 all=$work/all
 pages=$work/pages.tsv
+sed "s|@onion@|$onion|" "$here/theme/footer.html" > "$work/footer.html"
 
 ### helpers
 
@@ -225,7 +226,7 @@ properties_html() {
 		*) property source "$(esc "$source")" ;;
 	esac
 	# copy.js shows buttons
-	[ -z "$id" ] || property id "$(printf '<code>%s</code> <button type="button" class="copy" data-copy="%s" hidden>copy UID</button>' "$(esc "$id")" "$(esc "$id")")"
+	[ -z "$id" ] || property id "$(printf '<code>%s</code> <button type="button" class="copy" data-copy="/id/%s.html" hidden>copy UID</button>' "$(esc "$id")" "$(esc "$id")")"
 	permalink=/$page.html
 	[ -z "$id" ] || permalink=/id/$id.html
 	property link "<a class=\"u-uid\" href=\"$permalink\">permalink</a> <button type=\"button\" class=\"copy\" data-copy=\"$permalink\" hidden>copy permalink</button>"
@@ -351,7 +352,7 @@ HTML
 	head_html > "$parts/head.html"
 	# not mine ∴ cant license it + search engines should send people to original
 	if [ -n "$source" ]; then
-		grep -v 'rel="license"' "$here/theme/footer.html" > "$parts/footer.html"
+		grep -v 'rel="license"' "$work/footer.html" > "$parts/footer.html"
 		echo '<meta name="robots" content="noindex">' > "$parts/robots.html"
 	fi
 	{
@@ -415,7 +416,7 @@ new_page() {
 	# <link rel="webmention" href="https://webmention.io/<domain>/webmention">
 	# <link rel="pgpkey" href="/key.asc">
 	# HTML
-	cp "$here/theme/footer.html" "$parts/footer.html"
+	cp "$work/footer.html" "$parts/footer.html"
 	share=/share.png
 }
 

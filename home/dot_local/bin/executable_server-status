@@ -1,8 +1,25 @@
 #!/bin/sh
-# server-status [networks|protocols|minecraft|system]
-# server-status problems = only whats broken, fish shows it on login
+# server-status = dashboard, ⚠ for me only. in fish also `dashboard`. big enough terminal = wtf (~/.config/wtf/config.yml), else printed once
+# server-status login = short one, on login + tty1 after boot. server-status top = btop
+# server-status part <name> = 1 box of wtf
+# server-status public = long one, status-snapshot.sh puts it on the internet ∴ no user names, home paths, local ips ETC
+# server-status problems = only whats broken, ∅ when all is fine. alert.sh mails it when lines change ∴ no numbers that count up in them, except `, 3d ago`
+# server-status networks|protocols|minecraft|system = monit checks of that group
 # server-status herd = shepherd services, server-status log <name> = follow log (both root)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
+
+# limits, rest is checked by monit (guix/server/monitrc)
+server_backup_max_days=2 # made every night
+main_pc_copy_max_days=14 # by hand, ~7 GB
+packages_max_days=30     # update-channels.sh, by hand
+disk_full_days=14        # full sooner than this = problem
+# touched by backup.sh when run worked
+server_backup=/var/backups/last-success
+# touched by server-backup-fetch when everything arrived + unpacks
+main_pc_copy=$HOME/.local/state/server-backup-fetched
+# status-snapshot.sh, 1 line /10 min: time, load, players, disk used + free in KiB
+history=/var/lib/server-history
+
 monit_page() {
 	curl -fsS -m 5 "http://127.0.0.1:2812$1"
 }
@@ -10,23 +27,280 @@ monit_page() {
 cut_box_lines() {
 	sed '/┌/d; /├/d; /└/d'
 }
+
+with_age() { # date, seconds since epoch
+	hours=$((($(date +%s) - $2) / 3600))
+	if [ "$hours" -lt 48 ]; then
+		echo "$1, ${hours}h ago"
+	else
+		echo "$1, $((hours / 24))d ago"
+	fi
+}
+last_change() { # file
+	if changed=$(date -r "$1" +%s 2> /dev/null); then
+		with_age "$(date -r "$1" '+%F %R')" "$changed"
+	else
+		echo NEVER
+	fi
+}
+older_than() { # file days, missing = old
+	changed=$(date -r "$1" +%s 2> /dev/null) || return 0
+	[ $(($(date +%s) - changed)) -gt $(($2 * 86400)) ]
+}
+job_status() { # apply|build
+	cat "/var/log/server-$1.status" 2> /dev/null || echo never
+}
+
+public_problems() {
+	if summary=$(monit_page /_summary); then
+		# awk ∵ grep calls │ binary w/o locale
+		printf '%s\n' "$summary" | awk '
+			/│/ { rows++ }
+			/│/ && !/(OK|Not monitored|Waiting|Initializing|Service Name) /
+			END { if (!rows) print "monit answers w/o any checks" }'
+	else
+		echo "monit not answering, as root: herd status monit"
+	fi
+	! older_than "$server_backup" "$server_backup_max_days" ||
+		echo "no server backup for $server_backup_max_days days, last: $(last_change "$server_backup"). as root: herd trigger backup"
+	for job in apply build; do
+		case $(job_status "$job") in
+			failed*) echo "last $job: $(job_status "$job")" ;;
+		esac
+	done
+}
+checks_ok() {
+	monit_page /_summary | awk '/│/ && /OK / { ok++ } END { print ok + 0, "checks ok" }'
+}
+# date in 2nd comment of channels.scm, clone of apply.sh = what root applied
+packages_date() {
+	sed -n 's/^;; \([0-9-]* [0-9:]*\)$/\1/p' /var/lib/server-apply/repo/guix/channels.scm 2> /dev/null
+}
+# last 7 days: KiB more used, days measured, days till full (only when it grows). ∅ = under 2 days measured
+disk_trend() {
+	awk -v start="$(($(date +%s) - 7 * 86400))" '
+		$1 >= start {
+			if (!first) { first = $1; used = $4 }
+			days = ($1 - first) / 86400
+			change = $4 - used
+			free = $5
+		}
+		END { if (days >= 2) print change, days, (change > 0 ? int(free * days / change) : "") }' "$history" 2> /dev/null
+}
+problems() {
+	public_problems
+	pinned=$(packages_date)
+	[ -z "$pinned" ] || [ $(($(date +%s) - $(date -d "$pinned" +%s))) -le $((packages_max_days * 86400)) ] ||
+		echo "guix packages older than $packages_max_days days, from ${pinned% *}. on main pc: guix/update-channels.sh"
+	# shellcheck disable=SC2046 # 2 or 3 numbers
+	set -- $(disk_trend)
+	[ "${3:-$disk_full_days}" -ge "$disk_full_days" ] ||
+		echo "disk full in under $disk_full_days days if it keeps growing like this"
+	! older_than "$main_pc_copy" "$main_pc_copy_max_days" ||
+		echo "no copy on main pc for $main_pc_copy_max_days days, last: $(last_change "$main_pc_copy"). on main pc: server-backup-fetch"
+}
+print_verdict() { # problems
+	if [ -n "$1" ]; then
+		printf 'BROKEN\n%s\n\n' "$1"
+	else
+		printf 'nothing broken, %s\n\n' "$(checks_ok)"
+	fi
+}
+
+# mc-watch.sh greps ^last backup:
+print_last_runs() {
+	echo "last backup: $(last_change "$server_backup")"
+	echo "last apply: $(job_status apply)"
+	echo "last build (arti, nostr): $(job_status build)"
+}
+print_backup_sizes() {
+	sizes=
+	for kind in home world system; do
+		# names end w/ date ∴ last one = newest
+		for newest in /var/backups/"$kind"-*.age; do :; done
+		size=$(du -h "$newest" 2> /dev/null | cut -f1)
+		sizes="$sizes${sizes:+, }$kind ${size:-NONE}"
+	done
+	echo "$sizes"
+}
+print_packages_age() {
+	pinned=$(packages_date)
+	if [ -n "$pinned" ] && seconds=$(date -d "$pinned" +%s); then
+		with_age "${pinned%:*}" "$seconds"
+	else
+		echo "unknown, no date in channels.scm of last apply"
+	fi
+}
+
+bold= red= yellow= green= plain=
+esc=$(printf '\033')
+# wtf reads pipe but knows colors
+if [ -t 1 ] || [ -n "${WTF_WIDGET_WIDTH:-}" ]; then
+	bold=${esc}[1m red=${esc}[31m yellow=${esc}[33m green=${esc}[32m plain=${esc}[0m
+fi
+print_title() { printf '\n%s%s%s\n' "$bold" "$1" "$plain"; }
+print_row() { printf '  %-9s %s\n' "$1" "$2"; }
+
+print_machine() {
+	print_row up "$(awk '{ printf "%dd %dh %dm", $1 / 86400, $1 % 86400 / 3600, $1 % 3600 / 60 }' /proc/uptime)"
+	print_row load "$(cut -d ' ' -f 1-3 /proc/loadavg), $(nproc) cores"
+	{
+		awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { free = $2 } END { print "memory", total - free, total }' /proc/meminfo
+		df -Pk / | awk 'NR == 2 { print "disk", $3, $3 + $4 }'
+	} | awk -v red="$red" -v yellow="$yellow" -v green="$green" -v plain="$plain" '{
+		percent = $2 * 100 / $3
+		bar = ""
+		for (i = 0; i < 100; i += 5) bar = bar (i < percent ? "#" : "-")
+		color = percent >= 90 ? red : percent >= 75 ? yellow : green
+		printf "  %-9s %s%s%s  %d%%, %.1f of %.1f GiB\n", $1, color, bar, plain, percent, $2 / 1048576, $3 / 1048576
+	}'
+	print_row growth "$(disk_trend | awk '
+		{ printf "%+.1f GiB in %d days%s", $1 / 1048576, $2, $3 == "" ? "" : ", full in ~" $3 " days" }
+		END { if (!NR) print "not known yet, needs 2 days" }')"
+	# w/o name = interface w/ most traffic. fields: man vnstat, --oneline
+	print_row traffic "$(vnstat --oneline 2> /dev/null | awk -F ';' '
+		NF >= 11 { print "today " $4 " in, " $5 " out, month " $11; found = 1 }
+		END { if (!found) print "nothing from vnstat" }')"
+}
+
+# 1 bar /hour = highest value in it, space = server was off
+print_bars() { # name, field in history
+	# console font has no blocks
+	case ${TERM:-linux} in
+		linux) levels='_ . - = + * % #' ;;
+		*) levels='▁ ▂ ▃ ▄ ▅ ▆ ▇ █' ;;
+	esac
+	print_row "$1" "$(awk -v start="$(($(date +%s) - 86400))" -v field="$2" -v levels="$levels" '
+		$1 >= start {
+			hour = int(($1 - start) / 3600)
+			if (!(hour in top) || $field > top[hour]) top[hour] = $field
+			if ($field > max) max = $field
+		}
+		END {
+			count = split(levels, level, " ")
+			for (hour = 0; hour < 24; hour++)
+				bars = bars (hour in top ? level[1 + int(top[hour] * (count - 1) / (max ? max : 1) + 0.5)] : " ")
+			print bars "  max " max + 0
+		}' "$history" 2> /dev/null)"
+}
+
+# from status page ∵ mc status asks modrinth, too slow for each login
+print_minecraft() {
+	snapshot=/run/server-status.txt
+	if [ -f "$snapshot" ]; then
+		sed -n '/^minecraft [0-9]/,/^$/ { s/^minecraft /  version   /; s/^  purpur  */  purpur    /; s/^  velocity  */  velocity  /; /./p; }; /^updates:/ { s/updates:/  updates  /; s/ 0 [A-Z ]*,//g; s/ (on main pc.*//; p; }' "$snapshot"
+		print_row checked "$(last_change "$snapshot")"
+	else
+		echo "  no status yet, its written every 10 min"
+	fi
+}
+
+print_status() {
+	broken=$(problems)
+	if [ -n "$broken" ]; then
+		# count ∵ box in wtf cuts long list
+		printf '%sBROKEN: %d%s\n%s\n' "$bold$red" "$(printf '%s\n' "$broken" | wc -l)" "$plain" "$broken"
+	else
+		echo "${green}nothing broken$plain, $(checks_ok)"
+	fi
+}
+print_last_24h() {
+	print_bars load 2
+	print_bars players 3
+}
+print_backups() {
+	print_row server "$(last_change "$server_backup")"
+	print_row "main pc" "copied + tested $(last_change "$main_pc_copy")"
+	print_row sizes "$(print_backup_sizes)"
+}
+print_last_apply() {
+	print_row config "$(job_status apply)"
+	print_row build "$(job_status build)"
+	print_row packages "from $(print_packages_age)"
+	[ "$(readlink -f /run/booted-system/kernel)" = "$(readlink -f /run/current-system/kernel)" ] ||
+		print_row reboot "${yellow}needed$plain, running kernel isnt the applied one"
+}
+# only names ∵ all of them have to fit, color = state
+print_checks() {
+	for group in system networks protocols minecraft; do
+		monit_page "/_summary?group=$group" | sed "s/$esc\[[0-9;]*m//g" |
+			awk -F '│' -v group="$group" -v red="$red" -v yellow="$yellow" -v green="$green" -v plain="$plain" '
+				NF > 2 && !/Service Name / {
+					name = $2
+					gsub(/ /, "", name)
+					if (!width || width + length(name) > 36) {
+						printf "%s  %-9s", (width ? "\n" : ""), (width ? "" : group)
+						width = 0
+					}
+					width += length(name) + 1
+					color = red
+					if (/OK /) color = green
+					if (/(Not monitored|Waiting|Initializing) /) color = yellow
+					printf " %s%s%s", color, name, plain
+				}
+				END { if (width) print "" }'
+	done
+}
+
+print_dashboard() {
+	print_status
+	print_title machine
+	print_machine
+	print_title "last 24h"
+	print_last_24h
+	print_title backups
+	print_backups
+	print_title "last apply"
+	print_last_apply
+	print_title minecraft
+	print_minecraft
+}
+# has to fit in 24 lines ∴ not all problems, count is in 1st line
+print_login() {
+	print_status | head -n 8
+	echo
+	print_machine
+	print_row backup "$(last_change "$server_backup")"
+	print_row apply "$(job_status apply)"
+	print_minecraft | grep -e version -e updates -e "no status"
+}
+
+wtf_config=$HOME/.config/wtf/config.yml
+wtf_fits() {
+	[ -t 0 ] && [ -t 1 ] || return 1
+	size=$(stty size)
+	# what config.yml needs
+	[ "${size% *}" -ge 30 ] && [ "${size#* }" -ge 116 ] || return 1
+	[ -r "$wtf_config" ] && command -v wtfutil > /dev/null && return
+	echo "server-status: no $wtf_config or wtfutil, server-apply again. printed:" >&2
+	return 1
+}
+
 case ${1:-} in
 	'')
-		# only on screen: status page is public, fastfetch shows local ip ETC
-		[ ! -t 1 ] || fastfetch
-		if summary=$(monit_page /_summary); then
-			printf '%s\n' "$summary" | cut_box_lines
-		else
-			echo "monit not answering, as root: herd status monit" >&2
+		if wtf_fits; then
+			# it draws on /dev/tty, stdout is only its ad when it quits
+			wtfutil --config "$wtf_config" > /dev/null && exit
+			echo "server-status: wtf doesnt run here, printed:" >&2
 		fi
-		# touched by backup.sh when run worked
-		if made=$(date -r /var/backups/last-success '+%F %R' 2> /dev/null); then
-			echo "last backup: $made"
-		else
-			echo "last backup: NEVER (as root: herd trigger backup)"
-		fi
-		echo "last apply: $(cat /var/log/server-apply.status 2> /dev/null || echo never)"
-		echo "last build (arti, nostr): $(cat /var/log/server-build.status 2> /dev/null || echo never)"
+		print_dashboard
+		;;
+	login) print_login ;;
+	part)
+		case ${2:-} in
+			status | machine | last_24h | backups | last_apply | minecraft | checks) "print_$2" ;;
+			*)
+				echo "server-status: no part ${2:-}" >&2
+				exit 1
+				;;
+		esac
+		;;
+	top) exec btop ;;
+	public)
+		print_verdict "$(public_problems)"
+		print_last_runs
+		echo
+		monit_page /_summary | cut_box_lines
 		echo
 		# systems copy ∴ also works as user minecraft
 		/bin/sh /etc/minecraft/mc status
@@ -34,19 +308,7 @@ case ${1:-} in
 		echo
 		cat /etc/server-addresses
 		;;
-	problems)
-		if summary=$(monit_page /_summary); then
-			# awk ∵ grep calls │ binary w/o locale
-			printf '%s\n' "$summary" | awk '/│/ && !/(OK|Not monitored|Waiting|Initializing|Service Name) /'
-		else
-			echo "monit not answering, as root: herd status monit"
-		fi
-		for job in apply build; do
-			case $(cat "/var/log/server-$job.status" 2> /dev/null) in
-				failed*) echo "last $job: $(cat "/var/log/server-$job.status")" ;;
-			esac
-		done
-		;;
+	problems) problems ;;
 	herd) exec /run/privileged/bin/su -c 'herd status' ;;
 	log) exec /run/privileged/bin/su -c "tail -n 50 -f /var/log/${2:?usage: server-status log <name>}.log" ;;
 	*) monit_page "/_summary?group=$1" | cut_box_lines ;;

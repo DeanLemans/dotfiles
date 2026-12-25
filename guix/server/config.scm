@@ -12,7 +12,7 @@
              (ice-9 regex)
              (sops secrets)
              (sops services sops))
-(use-service-modules desktop guix linux networking shepherd ssh sysctl)
+(use-service-modules desktop guix linux monitoring networking shepherd ssh sysctl)
 
 ;; shared w/ chezmoi
 (define %shared
@@ -33,6 +33,7 @@
 
 (define %store-path (load "store-path.scm"))
 (define script (assq-ref %store-path 'script))
+(define with-substitutions (assq-ref %store-path 'with-substitutions))
 (define %sh (assq-ref %store-path 'sh))
 
 ;; differs /machine (+ home/.chezmoidata.toml)
@@ -63,27 +64,13 @@
       (error "not in protocols.scm:" name))
     (cadr entry)))
 
-(define (file-with-substitutions name file substitutions)
-  (computed-file name
-                 #~(begin
-                     (use-modules (ice-9 textual-ports) (ice-9 string-fun) (srfi srfi-1))
-                     (call-with-output-file #$output
-                       (lambda (port)
-                         (put-string port
-                                     (fold (lambda (pair text)
-                                             (string-replace-substring text (car pair) (cdr pair)))
-                                           (call-with-input-file #$file get-string-all)
-                                           ;; values can be store files too
-                                           (list #$@(map (lambda (pair) #~(cons #$(car pair) #$(cdr pair)))
-                                                         substitutions)))))))))
-
 (define (protocol-ports transport)
   (string-join (map (lambda (entry) (number->string (cadr entry)))
                     (filter (lambda (entry) (eq? (caddr entry) transport)) %protocols))
                ", "))
 
 (define %nftables-ruleset
-  (file-with-substitutions
+  (with-substitutions
    "nftables.conf" (local-file "nftables.conf")
    (list (cons "@LAN_SUBNET@" %lan-subnet)
          (cons "@MAIN_PC@" (shared "mainPcAddress"))
@@ -95,7 +82,7 @@
                               "    ip6 saddr 200::/7 udp dport { " (protocol-ports 'udp) " } accept")))))
 
 (define %monitrc
-  (file-with-substitutions
+  (with-substitutions
    "monitrc" (local-file "monitrc")
    (list (cons "@SMART_DEVICE@" %smart-device)
          (cons "@SMARTCTL@" (file-append (specification->package "smartmontools") "/sbin/smartctl"))
@@ -201,8 +188,13 @@
                  (sops-service-configuration
                   (secrets (list (secret "dynv6-token")
                                  (secret "duckdns-token")
+                                 (secret "alert-mail")
                                  (secret "mc-forwarding-secret" "minecraft")
                                  (secret "mc-management-secret" "minecraft")))))))
+
+;; root runs copy from store, never the one in my home
+(define %server-status
+  (local-file "../../home/dot_local/bin/executable_server-status" "server-status"))
 
 ;; monit refuses config readable by others ∴ copy out of store
 (define %services-monitoring
@@ -220,7 +212,15 @@
                                             (list #$(file-append (specification->package "monit") "/bin/monit")
                                                   "-I" "-c" "/var/lib/monit/monitrc")
                                             #:log-file "/var/log/monit-daemon.log"))))
-                               (stop #~(make-kill-destructor)))))))
+                               (stop #~(make-kill-destructor)))))
+        ;; traffic row of dashboard
+        (service vnstat-service-type)
+        (simple-service 'alert shepherd-root-service-type
+                        (list (shepherd-timer '(alert) "*/5 * * * *"
+                                              #~(#$(script "alert" (local-file "alert.sh")
+                                                           "coreutils" "curl" "grep" "sed" "s6")
+                                                 #$%server-status #$%user)
+                                              #:requirement '(networking user-processes sops-secrets monit))))))
 
 ;; reconfigure leaves running services on old config ∴ server-apply restarts these. nftables + sops-secrets are one-shot
 (define %services-restart-list
@@ -240,7 +240,7 @@
 (define %services-apply
   (list (simple-service 'server-apply-script etc-service-type
                         `(("server-apply" ,(script "server-apply" (local-file "apply.sh")
-                                                   "git" "gnupg" "coreutils" "grep" "sed"))
+                                                   "git" "gnupg" "coreutils" "grep" "sed" "util-linux"))
                           ;; only commits signed w/ this key get applied (public, gpg --export)
                           ("server-apply-key.asc" ,(local-file "signing-key.asc"))))
         (simple-service 'server-apply shepherd-root-service-type
@@ -249,7 +249,7 @@
                                               #:requirement '(networking user-processes))
                               (shepherd-timer '(build-binaries) "0 5 * * *"
                                               #~(#$(script "build-binaries" (local-file "build.sh")
-                                                           "coreutils" "grep" "s6" "diffutils")
+                                                           "coreutils" "grep" "s6" "diffutils" "util-linux")
                                                  #$(local-file "../channels.scm"))
                                               #:requirement '(networking user-processes guix-daemon))))))
 
@@ -288,8 +288,7 @@
                         (list (shepherd-timer '(status-snapshot) "*/10 * * * *"
                                               #~(#$(script "status-snapshot" (local-file "status-snapshot.sh")
                                                            "coreutils" "curl" "grep" "sed" "s6")
-                                                 #$(local-file "../../home/dot_local/bin/executable_server-status"
-                                                               "server-status"))
+                                                 #$%server-status)
                                               #:requirement '(user-processes monit))))))
 
 (define %services-backup

@@ -20,12 +20,12 @@ chat='[15:07:00] [Async Chat Thread - #1/INFO]: [Not Secure] Eve:'
 testCount() {
 	assertEquals 0 "$(online "$server Done (12.3s)! For help, type \"help\"")"
 	assertEquals 2 "$(online \
-		"$server [vane-admin] [broadcast] valrius has joined the server" \
-		"$server valrius[/84.105.129.47:33284] logged in with entity id 354454 at ([minecraft:overworld]608.5, 70.0, 233.5)" \
+		"$server [vane-admin] [broadcast] Alice has joined the server" \
+		"$server Alice[/192.0.2.1:33284] logged in with entity id 354454 at ([minecraft:overworld]608.5, 70.0, 233.5)" \
 		"$server .Bedrock_1[/10.0.0.2:1] logged in with entity id 2 at ([minecraft:overworld]0.0, 64.0, 0.0)" \
-		"$server SteadyBeetle[/178.230.85.220:39994] logged in with entity id 372944 at ([minecraft:overworld]67.5, 80.8, -26.7)" \
-		"$server SteadyBeetle lost connection: Disconnected" \
-		"$server [vane-admin] [broadcast] SteadyBeetle has left the server")"
+		"$server Bob[/192.0.2.2:39994] logged in with entity id 372944 at ([minecraft:overworld]67.5, 80.8, -26.7)" \
+		"$server Bob lost connection: Disconnected" \
+		"$server [vane-admin] [broadcast] Bob has left the server")"
 }
 
 # never got in/chat that looks like login = 0

@@ -81,7 +81,11 @@ minecraft only gets the new files when it starts, so `mc restart`. `mc status` s
 
 ### looking at shit
 
-`server-status` shows fastfetch + monit + mc status, tty1 prints it after boot. logging in prints a table if smth is broken. shepherd gives up on a service after a few failed starts in a row.
+`dashboard` shows whats broken, machine, checks, backups, last apply + minecraft in [wtf](https://github.com/wtfutil/wtf), and keeps updating. ctrl+c quits, a number or tab goes to a box so you can scroll it. on the main pc it opens the one of the server over ssh. terminal smaller than 116x30 or no wtf: it prints everything once. boxes are in `home/dot_config/wtf/config.yml`. login + tty1 after boot get a short version (`server-status login`), `dashboard top` is btop.
+
+history + disk growth get measured every 10 min, traffic comes from vnstat. `server-status public` is the long one with every monit check + plugin, thats also whats on the status page. `server-status problems` prints only whats broken. shepherd gives up on a service after a few failed starts in a row.
+
+`alert.sh` checks the same problems every 5 min and mails me when smth breaks and when its fixed. only after 2 times in a row, so a restart doesnt mail. if the whole server or its internet is down theres no mail, it cant send one. log is `/var/log/alert.log`.
 
 root stuff goes through `su -` (idk man, still need to configure it so i dont use as much sudo)
 
@@ -104,7 +108,7 @@ jars, plugins + datapacks are listed in `guix/server/minecraft-files.txt` with u
 
 everything lives in `/srv/minecraft`, its own subvolume, so a backup is one snapshot. saving is off while it gets made. world, logs, bans + hyperzonelogin db are not in the repo.
 
-backups get made every night but stay on the servers own disk. `server-backup-fetch` on the main pc gets the newest one (~7 GB, encrypted) into `~/backups/server` and keeps the last 2.
+backups get made every night but stay on the servers own disk. `server-backup-fetch` on the main pc gets the newest one (~7 GB, encrypted) into `~/backups/server`, decrypts + unpacks it into nothing to check that it works, and keeps the last 2. `server-status` complains if you didnt do that for 14 days.
 
 ### how join works man
 
@@ -119,20 +123,18 @@ player > velocity :25565 > hyperzonelogin (login) > purpur 127.0.0.1:25567
 
 online-mode is false in velocity.toml, server.properties and proxies.velocity in paper-global.yml. looks wrong but the login already happened before purpur. all 3 have to be the same. purpur only trusts players velocity hands over (modern forwarding), connect to it directly and you get kicked.
 
-- offline players are recognized by offlinematch.conf: all-0 uuid (zalith launcher), standard offline uuid, pcl2 uuids, or a host starting with `offline` / `o-` (docs dont explain that one, probb joining via `offline.<ip>` (?))
-- email recovery has no smtp, so the code probb lands in the velocity log (?)
+- offline players are recognized by `match` in auth-offline.conf: all-0 uuid (zalith launcher), standard offline uuid, pcl2 uuids, or a host starting with `offline` / `o-` (docs dont explain that one, probb joining via `offline.<ip>` (?))
+- email recovery is off, theres no smtp
 - the docs warn that waiting on the real server with a temp name can get around ban plugins. their limbo mode (nanolimbo) would fix that, not set up
 
 ### which file does what
 
 - `velocity/velocity.toml`: config for [velocity](https://github.com/PaperMC/Velocity) (perhaps switch to [Velocity-CTD](https://github.com/GemstoneGG/Velocity-CTD))
 - `velocity/forwarding.secret` + `proxies.velocity.secret` in `purpur-server/config/paper-global.yml`: shared secret, must match
-- `velocity/plugins/hyperzonelogin/`: my version uses `backend-server.conf`, current docs say `core.conf`, so check the version before copying from the docs
-	- `modules.conf`: which parts are on (offline auth, yggdrasil, safe, skins)
-	- `backend-server.conf`: where players wait + go after login
-	- `offline-auth.conf`: password rules, lockout, email recovery, totp
-	- `offlinematch.conf`: what counts as offline player
-	- `entry/*.conf`: yggdrasil services (mojang, ely.by, littleskin)
+- `velocity/plugins/hyperzonelogin/`:
+	- `core.conf`: which parts are on (offline auth, yggdrasil, safe, skins), db, where players wait + go after login
+	- `auth-offline.conf`: password rules, lockout, email recovery, totp, what counts as offline player
+	- `auth-yggd/*.conf`: yggdrasil services (mojang, ely.by, littleskin)
 	- `safe.conf`: rate limits against bots
 	- `data/`: db with player passwords + totp, NOT in repo
 - `purpur-server/server.properties`, `purpur.yml`, `spigot.yml`, `bukkit.yml`, `config/paper-*.yml`: game config
@@ -165,7 +167,17 @@ ipfs is off, it ate 240mb ram for nothing. to turn it back on: `herd start ipfs`
 
 edit with `sops guix/secrets/secrets.yaml`. age key is the same on main and the server (`/root/.config/sops/age/keys.txt` there).
 
-has the dynv6 + duckdns token, velocity forwarding secret and purpur management secret. they get decrypted to `/run/secrets`, `server-apply` fills the mc ones into the configs.
+has the dynv6 + duckdns token, velocity forwarding secret, purpur management secret and the mail account for alerts. they get decrypted to `/run/secrets`, `server-apply` fills the mc ones into the configs.
+
+`alert-mail` is a [curl config](https://curl.se/docs/manpage.html#-K), the apply fails without it. most mail providers want an app password there:
+
+```
+alert-mail: |
+    url = "smtps://<smtp server>:465"
+    user = "<address>:<app password>"
+    mail-from = "<address>"
+    mail-rcpt = "<address>"
+```
 
 yggdrasil + ssh host keys arent in there yet. one mistake locks me out, so ill do that when im next to it. till then these are by hand, all in the backup (`home-`, `world-` + `system-` files):
 
@@ -217,7 +229,6 @@ if i want nncp, as root: `nncp-cfgnew > /var/lib/nncp/nncp.hjson` + `chown nncp:
 - [ ] export addon settings (ublock/violentmonkey/sidebery/leechblock/dark reader/libredirect) and put them here (if nothing private in)
 - [ ] create and put godot starter project on github, paste link here
 - [ ] dark css for promnesia sidebar maybe
-- [ ] backup `/var/lib/tor/ssh/` somewhere private
 
 ### done
 

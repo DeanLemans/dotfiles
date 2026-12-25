@@ -107,9 +107,7 @@
             "uuid": "0e4f405e-0b55-4c22-b89e-3d8d45aec630",
             "id": "pipewire-screen-capture-source",
             "versioned_id": "pipewire-screen-capture-source",
-            "settings": {
-                "RestoreToken": "636612cf-e7a8-44e4-a489-20dd338be4a6"
-            },
+            "settings": {},
             "mixers": 0,
             "sync": 0,
             "flags": 0,

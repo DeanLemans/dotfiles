@@ -1,4 +1,4 @@
-# root, copied to /var/lib/monit/monitrc. alert = only shows in `monit summary` + log, no mail
+# root, copied to /var/lib/monit/monitrc. alert = only shows in `monit summary` + log, mail comes from alert.sh
 # read: port 2812 on 127.0.0.1. change: socket, root only (monit -c /var/lib/monit/monitrc ...)
 # allow only counts for port, but monit wont start httpd w/o it
 set daemon 30
@@ -24,10 +24,7 @@ check program disk-errors with path "@BTRFS@ device stats --check /"
     group system
     if status != 0 then alert
 
-# touched by backup.sh when it worked, missing = none yet
-check file backup with path /var/backups/last-success
-    group system
-    if timestamp > 2 days then alert
+# age of backups: server-status
 
 check process sshd matching "sshd"
     group system
@@ -36,6 +33,8 @@ check process yggdrasil matching "yggdrasil"
 check process ntpd matching "ntpd"
     group system
 check process elogind matching "elogind"
+    group system
+check process vnstatd matching "vnstatd"
     group system
 
 check process i2pd matching "bin/i2pd"

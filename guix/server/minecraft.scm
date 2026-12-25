@@ -11,6 +11,7 @@
 
 (define %store-path (load "store-path.scm"))
 (define %sh (assq-ref %store-path 'sh))
+(define with-substitutions (assq-ref %store-path 'with-substitutions))
 
 ;; "sha512 path url" > (path download)
 (define %downloads
@@ -122,30 +123,6 @@
                (call-with-output-file (string-append #$output "/sha1")
                  (lambda (port) (display sum port))))))))))
 
-;; secrets stay placeholders ∵ store is world readable
-;; substitutions: (placeholder . string/gexp)
-(define (configs-with-ports substitutions)
-  (computed-file
-   "minecraft-configs"
-   (with-imported-modules '((guix build utils))
-     #~(begin
-         (use-modules (guix build utils) (ice-9 textual-ports) (ice-9 string-fun) (srfi srfi-1))
-         (copy-recursively #$(local-file "minecraft" "minecraft" #:recursive? #t) #$output)
-         (for-each (lambda (file)
-                     (let* ((text (call-with-input-file file get-string-all #:encoding "UTF-8"))
-                            (filled (fold (lambda (pair text)
-                                            (string-replace-substring text (car pair) (cdr pair)))
-                                          text
-                                          (list #$@(map (match-lambda ((placeholder . value)
-                                                                       #~(cons #$placeholder #$value)))
-                                                        substitutions)))))
-                       (unless (string=? text filled)
-                         (make-file-writable file)
-                         (call-with-output-file file
-                           (lambda (port) (put-string port filled))
-                           #:encoding "UTF-8"))))
-                   (find-files #$output))))))
-
 ;; mc sources it too. test box has 7.7G ∴ 4G
 ;; MC_DATA_DIR = all a backup needs, 1 subvolume ∴ 1 snapshot
 (define %shepherd (specification->package "shepherd"))
@@ -238,8 +215,11 @@
                                           ("files" ,(local-file "minecraft-files.txt"))
                                           ("downloads" ,%download-lines)
                                           ("resourcepack.zip" ,(file-append %resource-pack "/resourcepack.zip"))
+                                          ;; secrets stay placeholders ∵ store is world readable
                                           ("configs"
-                                           ,(configs-with-ports
+                                           ,(with-substitutions
+                                             "minecraft-configs"
+                                             (local-file "minecraft" "minecraft" #:recursive? #t)
                                              (list (cons "@MINECRAFT_PORT@" (shared "minecraftPort"))
                                                    (cons "@PURPUR_PORT@" (shared "purpurPort"))
                                                    (cons "@BEDROCK_PORT@" (shared "bedrockPort"))

@@ -1,9 +1,20 @@
 #!/bin/sh
-# newest server backup > this pc ∵ server keeps them on same disk as the data. ~7 GB, stays encrypted
+# newest server backup > this pc ∵ server keeps them on same disk as the data. ~7 GB, stays encrypted. then unpacks them into nothing ∴ i know they work
 # restore: see guix/server/backup.sh
 set -eu
+key=$HOME/.config/age/backup.key
 server='{{ .serverUser }}@[{{ .serverAddress }}]'
 out=${1:-$HOME/backups/server}
+for tool in rsync age zstd btrfs; do
+	command -v "$tool" > /dev/null || {
+		echo "server-backup-fetch: no $tool installed" >&2
+		exit 1
+	}
+done
+[ -r "$key" ] || {
+	echo "server-backup-fetch: no $key, cant test backups w/o it" >&2
+	exit 1
+}
 mkdir -p "$out"
 
 files=$(rsync --list-only "$server:/var/backups/" | awk '{ print $NF }')
@@ -22,6 +33,23 @@ for file in "$@"; do
 	rsync --partial-dir=.partial --info=progress2 --human-readable "$server:/var/backups/$file" "$out/"
 done
 
+set -o pipefail
+unpack() { # file. --dump = checks every block, writes nothing
+	case $1 in
+		*.btrfs.zst.age) age -d -i "$key" "$1" | zstd -dc | btrfs receive --dump ;;
+		*.tar.zst.age) age -d -i "$key" "$1" | zstd -dc | tar -tf - ;;
+		*) false ;;
+	esac > /dev/null
+}
+# before old ones get removed ∵ they are all i have if new one is broken
+for file in "$@"; do
+	echo "testing $file"
+	unpack "$out/$file" || {
+		echo "server-backup-fetch: $file doesnt unpack, old ones stay. rm it + run again, still broken = server makes bad ones" >&2
+		exit 1
+	}
+done
+
 # only after all 3 worked: keeps last 2 of each
 rm -rf "$out/.partial"
 for kind in home world system; do
@@ -31,3 +59,10 @@ for kind in home world system; do
 	done
 done
 echo "in $out: $*"
+
+# server cant reach this pc ∴ tell it, server-status warns when last copy is old. ssh wants address w/o []
+ssh '{{ .serverUser }}@{{ .serverAddress }}' \
+	'mkdir -p ~/.local/state && touch ~/.local/state/server-backup-fetched' || {
+	echo "server-backup-fetch: copy is fine + tested but server doesnt know, server-status there keeps the old date. run it again" >&2
+	exit 1
+}

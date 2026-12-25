@@ -6,8 +6,9 @@ PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
 export HOME=/root SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs
 channels=$1
 
-mkdir /run/server-build.lock 2> /dev/null || exit 0
-trap 'rmdir /run/server-build.lock' EXIT
+# kernel drops lock when run dies
+exec 9> /run/server-build.flock
+flock -n 9 || exit 0
 exec >> /var/log/server-build.log 2>&1
 echo "== $(date '+%F %T')"
 
@@ -15,7 +16,8 @@ build=/var/lib/build
 install -d -o build -g build -m 700 "$build"
 # s6-setuidgid ∵ guix util-linux has no runuser/setpriv. fixed target dir ∴ retry reuses what compiled
 as_build() {
-	s6-setuidgid build env HOME="$build" CARGO_TARGET_DIR="$build/target" "$@"
+	# 9>&- ∵ smth a crate leaves running would keep lock
+	s6-setuidgid build env HOME="$build" CARGO_TARGET_DIR="$build/target" "$@" 9>&-
 }
 cargo_install() { # packages... -- cargo install ...
 	as_build guix time-machine -C "$channels" -- shell "$@" --root "$build"

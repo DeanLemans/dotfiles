@@ -16,11 +16,12 @@
     #~(unless (file-exists? #$cert)
         (unless (file-exists? #$directory)
           (mkdir #$directory))
-        (system* #$(file-append (specification->package "openssl") "/bin/openssl")
-                 "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
-                 "-subj" "/CN=localhost"
-                 "-keyout" #$key
-                 "-out" #$cert))))
+        (unless (zero? (system* #$(file-append (specification->package "openssl") "/bin/openssl")
+                                "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "3650"
+                                "-subj" "/CN=localhost"
+                                "-keyout" #$key
+                                "-out" #$cert))
+          (error "openssl couldnt make" #$cert)))))
 
 (lambda (protocol-port address)
   (define (port-string name) (number->string (protocol-port name)))

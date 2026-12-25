@@ -34,14 +34,16 @@ ask_yes_no() {
 	esac
 }
 
-# mode $3 (default 644). only if different + after asking
+# mode $3 (default 644). only if content, mode or owner differs + after asking
 install_root_file() {
-	cmp -s "$1" "$2" && return 0
+	if cmp -s "$1" "$2" && [ -n "$(find -H "$2" -prune -user root -perm "${3:-644}")" ]; then
+		return 0
+	fi
 	if ! ask_yes_no "copy $1 to $2 (needs root)?"; then
 		echo "skipped $2" >&2
 		return 0
 	fi
-	as_root sh -c 'mkdir -p "$(dirname "$2")" && cp "$1" "$2" && chmod "$3" "$2"' sh "$1" "$2" "${3:-644}"
+	as_root sh -c 'mkdir -p "$(dirname "$2")" && cp "$1" "$2" && chown 0:0 "$2" && chmod "$3" "$2"' sh "$1" "$2" "${3:-644}"
 }
 
 # config of non-base software. pkgsrc on illumos: set ETC_PREFIX=/opt/local/etc

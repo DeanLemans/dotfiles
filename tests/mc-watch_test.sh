@@ -26,7 +26,7 @@ testCommandIsAnswered() {
 	assertContains "$(answers "$chat <Dean> !backup")" "tellraw Dean \"last backup: "
 	assertContains "$(answers "$chat [Not Secure] <.Bedrock_1> !backup")" "tellraw .Bedrock_1 "
 	# format of chat plugin
-	assertContains "$(answers "$chat [Not Secure] valrius: !backup")" "tellraw valrius \"last backup: "
+	assertContains "$(answers "$chat [Not Secure] Alice: !backup")" "tellraw Alice \"last backup: "
 	assertContains "$(answers "$chat .Bedrock_1: !status")" "tellraw .Bedrock_1 "
 }
 

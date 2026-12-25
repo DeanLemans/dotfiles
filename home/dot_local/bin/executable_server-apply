@@ -4,10 +4,11 @@ set -eu
 repo=$HOME/.local/share/chezmoi
 log=/var/log/server-apply.log
 status=/var/log/server-apply.status
+lock=/run/server-apply.flock
 marker=${XDG_STATE_HOME:-$HOME/.local/state}/server-apply-requested
 
 git -C "$repo" pull --ff-only
-chezmoi apply "$HOME/.local/bin" "$HOME/.config/fish/conf.d"
+chezmoi apply "$HOME/.local/bin" "$HOME/.local/lib" "$HOME/.config/fish/conf.d" "$HOME/.config/wtf"
 
 mkdir -p "${marker%/*}"
 touch "$marker"
@@ -21,9 +22,16 @@ echo "requested, root starts within a minute. ctrl+c only stops watching"
 tail -n 0 -F "$log" 2> /dev/null &
 follower=$!
 trap 'kill "$follower"' EXIT
-# apply.sh writes status last
+# apply.sh writes status last. nobody has lock for 2 min = timer is off or apply got killed
+idle=0
 until [ "$status" -nt "$marker" ]; do
+	if [ "$idle" -ge 120 ]; then
+		echo "nothing is applying, as root: herd status server-apply" >&2
+		exit 1
+	fi
 	sleep 5
+	idle=$((idle + 5))
+	[ ! -e "$lock" ] || flock -n "$lock" true || idle=0
 done
 sleep 1
 cat "$status"

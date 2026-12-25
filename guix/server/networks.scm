@@ -1,5 +1,5 @@
 ;; every network daemon besides yggdrasil: user + (protocol-port name) > services
-;; arti + nostr fail till apply.sh has compiled them. nomadnet + gnunet run as me, rest has own user
+;; arti + nostr fail till build.sh has compiled them. nomadnet + gnunet run as me, rest has own user
 (use-modules (gnu)
              (gnu packages base)
              (gnu packages gcc)
@@ -96,9 +96,14 @@
              #:prepare #~(let ((old #$(string-append home "/.local/share/arti"))
                                (new "/var/lib/arti/state"))
                            #$(own-directory "arti")
+                           ;; rename last ∴ half copy never counts as keys
                            (when (and (file-exists? old) (not (file-exists? new)))
-                             (system* #$(file-append coreutils "/bin/cp") "-R" "-P" "-p" old new)
-                             (system* #$(file-append coreutils "/bin/chown") "-R" "-h" "arti:arti" new))))
+                             (let ((copy (string-append new ".new")))
+                               (unless (and (zero? (system* #$(file-append coreutils "/bin/rm") "-rf" copy))
+                                            (zero? (system* #$(file-append coreutils "/bin/cp") "-R" "-P" "-p" old copy))
+                                            (zero? (system* #$(file-append coreutils "/bin/chown") "-R" "-h" "arti:arti" copy)))
+                                 (error "couldnt copy arti keys from" old))
+                               (rename-file copy new)))))
      ;; starts its services in background + exits
      (shepherd-service
       (provision '(gnunet))

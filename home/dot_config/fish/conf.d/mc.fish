@@ -13,7 +13,10 @@ if status is-interactive; and test -x $HOME/.local/bin/mc
 
     complete -c server-status -f
     complete -c server-status -n __fish_use_subcommand -a "networks protocols minecraft system" -d "only that group"
+    complete -c server-status -n __fish_use_subcommand -a login -d "short dashboard"
+    complete -c server-status -n __fish_use_subcommand -a top -d "processes (btop)"
     complete -c server-status -n __fish_use_subcommand -a problems -d "only whats broken"
+    complete -c server-status -n __fish_use_subcommand -a public -d "whats on the status page"
     complete -c server-status -n __fish_use_subcommand -a herd -d "shepherd services"
     complete -c server-status -n __fish_use_subcommand -a log -d "follow log of service"
     complete -c server-status -n "__fish_seen_subcommand_from log" -a "(path change-extension '' (path basename /var/log/*.log))"

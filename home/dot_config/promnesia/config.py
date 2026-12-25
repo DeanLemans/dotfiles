@@ -1,23 +1,27 @@
+from pathlib import Path
+
 from promnesia.common import Source
 from promnesia.sources import auto, browser
+
+HOME = Path.home()
 
 SOURCES = [
     Source(browser.index, name="floorp"),
     Source(
         auto.index,
-        "/home/void/repositories/deanlemans.github.io/content/",
+        f"{HOME}/repositories/deanlemans.github.io/content/",
         name="pkm",
         ignored=["*/.obsidian/*", "*.trash/*"],
     ),
     Source(
         auto.index,
-        "/home/void/Downloads",
+        f"{HOME}/Downloads",
         name="fuck ass downloads folder",
         ignored=["*/.tagstudio/*", "*.iso", "*.zip", "*.tar*", "*.AppImage", "*.pkg.tar*", "*.mp4", "*.mkv", "*.json", "*.jsond", "*.import", "*.py", "*.tmp", "*.ts", "*.css", "*.js", "*.lmu", "*.tsx", "*.mjs", "*.xyz", "*.ttf", "*.TTF", "*.ttc", "*.otf", "*.win"],
     ),
     Source(
         auto.index,
-        "/home/void/repositories/nexus",
+        f"{HOME}/repositories/nexus",
         name="shared projects folder",
         ignored=["*/.obsidian/*", "*.trash/*", "*/node_modules/*", "*.ts", "*.tsx", "*.js", "*.mjs"],
     ),

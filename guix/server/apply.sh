@@ -9,9 +9,9 @@ mkdir -p "$requests"
 chown root:users "$requests"
 chmod 770 "$requests"
 [ -e "$requests/request" ] || exit 0
-# 1 run at a time, request waits
-mkdir /run/server-apply.lock 2> /dev/null || exit 0
-trap 'rmdir /run/server-apply.lock' EXIT
+# 1 run at a time, request waits. kernel drops lock when run dies
+exec 9> /run/server-apply.flock
+flock -n 9 || exit 0
 rm -f "$requests/request"
 
 exec >> /var/log/server-apply.log 2>&1

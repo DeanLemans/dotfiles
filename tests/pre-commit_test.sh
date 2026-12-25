@@ -22,6 +22,11 @@ testDatapackFileIsChecked() {
 	assertEquals checked "$(hook guix/server/pack.json)"
 }
 
+testSiteFileIsChecked() {
+	echo '{ print }' > "$repo/site/page.awk"
+	assertEquals checked "$(hook site/page.awk)"
+}
+
 testForgottenFileFails() {
 	echo '{}' > "$repo/guix/server/pack.json"
 	echo '{}' > "$repo/guix/server/forgotten.json"
@@ -34,8 +39,8 @@ testForgottenFileFails() {
 # commit of smth else may leave them
 testOtherCommitsPass() {
 	echo '{}' > "$repo/guix/server/forgotten.json"
-	echo hi > "$repo/site/page.html"
-	assertEquals "" "$(hook site/page.html)"
+	echo hi > "$repo/notes.md"
+	assertEquals "" "$(hook notes.md)"
 }
 
 . shunit2

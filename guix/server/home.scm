@@ -15,7 +15,7 @@
 (define %wak (load "wak.scm"))
 
 (define %home-packages
-  (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) %nomadnet %nncp
+  (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) (assq-ref %binaries 'wtf) %nomadnet %nncp
          ;; for site-update (quickjs + vips too)
          (assq-ref %binaries 'lychee) (assq-ref %binaries 'force-graph) (assq-ref %binaries 'pele) %wak
         (specifications->packages
@@ -25,6 +25,8 @@
            "kitty:terminfo" "ncurses"
            ;; fish login loads /etc/profile + ~/.profile w/ it
            "fish-foreign-env"
+           ;; dashboard top + its traffic row, daemon is in config.scm
+           "btop" "vnstat"
            "fastfetch" "gnunet" "lowdown" "quickjs" "vips"
            ;; text on share images of site
            "font-dejavu" "kubo"))))
@@ -32,12 +34,14 @@
 ;; from same tarball as nnn ∴ versions match
 (define (nnn-source-dir name path)
   (computed-file name
-                 #~(begin
-                     (setenv "PATH" (string-append #$tar "/bin:" #$gzip "/bin"))
-                     (mkdir #$output)
-                     (system* "tar" "xzf" #$(package-source nnn)
-                              "--strip-components=2" "-C" #$output
-                              (string-append "nnn-" #$(package-version nnn) "/" #$path)))))
+                 (with-imported-modules '((guix build utils))
+                   #~(begin
+                       (use-modules (guix build utils))
+                       (setenv "PATH" (string-append #$tar "/bin:" #$gzip "/bin"))
+                       (mkdir #$output)
+                       (invoke "tar" "xzf" #$(package-source nnn)
+                               "--strip-components=2" "-C" #$output
+                               (string-append "nnn-" #$(package-version nnn) "/" #$path))))))
 
 (define %nnn-plugins (nnn-source-dir "nnn-plugins" "plugins"))
 (define %nnn-quitcd (nnn-source-dir "nnn-quitcd" "misc/quitcd"))
