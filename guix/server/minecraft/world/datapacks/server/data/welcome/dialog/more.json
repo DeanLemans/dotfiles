@@ -43,7 +43,11 @@
 				{ "text": "type &a, &c ETC before text on signs + in anvils:", "color": "aqua" },
 				" colors it\n",
 				{ "text": "/imageframe create <name> <url> <width> <height>", "color": "aqua" },
-				" your own picture on the wall, costs empty maps"
+				" your own picture on the wall, costs empty maps\n",
+				{ "text": "portals", "color": "aqua" },
+				" obsidian frame with a netherite block in the bottom, 3 air above it. sneak + right click an enchanting table, then the frame. table picks where it goes, a lever on the frame opens it\n",
+				{ "text": "spawners", "color": "aqua" },
+				" silk touch (iron, gold, diamond, netherite pickaxe) picks them up, redstone turns them off"
 			]
 		},
 		{
@@ -60,7 +64,7 @@
 				{ "text": "sneak + right click with a mending item:", "color": "aqua" },
 				" repairs it with your xp\n",
 				{ "text": "sneak + right click a copper golem with an item:", "color": "aqua" },
-				" wears it as hat, shears take it off\ntotems work anywhere in inventory, dont have to hold them\nvillagers never run out of trades"
+				" wears it as hat, shears take it off\ntotems work anywhere in inventory, dont have to hold them\nvillagers never run out of trades\ntridents with loyalty come back from the void"
 			]
 		},
 		{
@@ -75,6 +79,7 @@
 	],
 	"columns": 2,
 	"actions": [
+		{ "label": "/region", "tooltip": "claim land, others cant build or take from chests. costs diamonds, you get them back when you remove it", "width": 100, "action": { "type": "minecraft:run_command", "command": "region" } },
 		{ "label": "/legsup", "tooltip": "lie down with your legs up", "width": 100, "action": { "type": "minecraft:run_command", "command": "legsup" } },
 		{ "label": "/backpack sort", "width": 100, "action": { "type": "minecraft:run_command", "command": "backpack sort" } },
 		{ "label": "your own head", "tooltip": "free, /trigger give_own_head", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger give_own_head" } },
