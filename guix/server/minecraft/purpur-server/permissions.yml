@@ -20,6 +20,8 @@ everyone:
     imageframe.get: true
     imageframe.refresh: true
     imageframe.delete: true
+    # vane: /region claims land for diamonds, only ops by default
+    vane.regions.commands.region: true
     # ridable mobs (purpur.yml), shift + right click to mount
     allow.ride.allay: true
     allow.ride.armadillo: true
