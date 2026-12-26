@@ -167,6 +167,7 @@ usage: mc <command>
   stop                stop velocity + purpur (saves the world), warns players 10 sec before
   restart             stop + start, loads the files of the last apply, warns players 30 sec before
   status              whats running, plugins, datapacks + if they are up to date
+  players             how many are online
   state <server>      running, starting, stopping, failing, stopped or unknown
   cmd <server> <command...>   run a console command + show what the log says, e.g. mc cmd purpur list
   console <server>    its log + type commands (ctrl+c leaves, the server keeps running)
@@ -191,6 +192,9 @@ case ${1:-} in
 		;;
 	status)
 		print_status
+		;;
+	players)
+		players_online
 		;;
 	state)
 		server_dir "${2:-}" > /dev/null

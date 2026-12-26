@@ -2,5 +2,6 @@
 	"cooldown": 0,
 	"mustSneak": "on",
 	"maxChain": 10,
-	"separateGroupMining": true
+	"separateGroupMining": true,
+	"metrics": false
 }

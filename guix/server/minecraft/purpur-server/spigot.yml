@@ -1,5 +1,8 @@
 settings:
   restart-script: ''
+messages:
+  # server-apply turns whitelist on while it asks to restart
+  whitelist: server is about to restart, try again in a minute
 world-settings:
   default:
     merge-radius:

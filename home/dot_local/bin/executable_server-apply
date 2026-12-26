@@ -40,7 +40,22 @@ case $(cat "$status") in ok*) ;; *) exit 1 ;; esac
 # minecraft isnt restarted by apply. /etc copy = just applied one
 kill "$follower"
 trap - EXIT
-[ -t 0 ] && [ "$(/bin/sh /etc/minecraft/mc state purpur)" = running ] || exit 0
-printf 'restart minecraft? kicks everyone [y/N] '
-read -r answer
-case $answer in y | Y) /bin/sh /etc/minecraft/mc restart ;; esac
+mc() { /bin/sh /etc/minecraft/mc "$@"; }
+[ -t 0 ] && [ "$(mc state purpur)" = running ] || exit 0
+# nobody new gets in while it asks (only ops). restart puts white-list=false back
+trap 'mc cmd purpur whitelist off > /dev/null' EXIT
+trap 'exit 1' HUP INT TERM
+mc cmd purpur whitelist on > /dev/null
+sleep 1
+online=$(mc players)
+answer=y
+if [ "$online" -gt 0 ]; then
+	printf 'restart minecraft? kicks %s online, nobody can join till answer [y/N]. ' "$online"
+	read -r answer
+fi
+case $answer in
+	y | Y)
+		mc restart
+		trap - EXIT
+		;;
+esac
