@@ -43,7 +43,8 @@ check process ntpd matching "ntpd"
 check host dns with address 127.0.0.1
     group system
     if failed port 53 type udp protocol dns then alert
-check process watchdog matching "sbin/watchdogd"
+# busybox renames itself to @atchdogd. -n ≠ kernel thread [watchdogd]
+check process watchdog matching "atchdogd -n"
     group system
 check process elogind matching "elogind"
     group system

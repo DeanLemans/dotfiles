@@ -98,6 +98,8 @@ disk_trend() {
 }
 problems() {
 	public_problems
+	# not broken, but does nothing till i do smth
+	sed -n 's/^  run .*, \(waiting: .*\)/trading-bot \1/p' /run/trading-bot.txt 2> /dev/null
 	pinned=$(packages_date)
 	if [ -z "$pinned" ]; then
 		echo "age of guix packages unknown, no date in channels.scm of last apply"

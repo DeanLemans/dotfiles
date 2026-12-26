@@ -29,7 +29,7 @@ printf 'purpur plugins\n  LuckPerms   5.5  ok\n\nupdates: 1 NEWER, 0 NOT CHECKED
 MC
 	echo "reachable at" > "$SHUNIT_TMPDIR/addresses"
 	sed "s|^PATH=.*||; s|/var/log/server-|$log/|g; s|/var/backups|$backups|g; s|/etc/minecraft/mc|$SHUNIT_TMPDIR/mc|
-		s|/run/server-status.txt|$SHUNIT_TMPDIR/snapshot|; s|/etc/server-addresses|$SHUNIT_TMPDIR/addresses|; s|/run/service-problems|$SHUNIT_TMPDIR/service-problems|
+		s|/run/server-status.txt|$SHUNIT_TMPDIR/snapshot|; s|/etc/server-addresses|$SHUNIT_TMPDIR/addresses|; s|/run/service-problems|$SHUNIT_TMPDIR/service-problems|; s|/run/trading-bot.txt|$SHUNIT_TMPDIR/trading-bot.txt|
 		s|/srv/minecraft/|$SHUNIT_TMPDIR/minecraft/|; s|/var/lib/server-apply/repo/guix/channels.scm|$channels|
 		s|/var/lib/server-history|$history|; s|/run/booted-system/kernel|$SHUNIT_TMPDIR/booted|; s|/run/current-system/kernel|$SHUNIT_TMPDIR/current|" \
 		home/dot_local/bin/executable_server-status > "$SHUNIT_TMPDIR/server-status"
@@ -40,7 +40,7 @@ setUp() {
 	rm -rf "$log" "$backups" "$home"
 	mkdir -p "$log" "$backups" "${copy%/*}" "$SHUNIT_TMPDIR/minecraft"
 	: > "$SHUNIT_TMPDIR/service-problems"
-	rm -f "$SHUNIT_TMPDIR"/minecraft/.deploy-problems-*
+	rm -f "$SHUNIT_TMPDIR"/minecraft/.deploy-problems-* "$SHUNIT_TMPDIR/trading-bot.txt"
 	touch "$backups/last-success" "$copy"
 	for kind in home world system; do echo x > "$backups/$kind-2026-12-24.age"; done
 	echo "ok 2026-12-24 00:15, abc" > "$log/apply.status"
@@ -121,6 +121,17 @@ testOldBackups() {
 	assertContains "$problems" "no server backup for 2 days, last: "
 	assertContains "$problems" "2d ago. as root: herd trigger backup"
 	assertContains "$problems" "14d ago. on main pc: server-backup-fetch"
+}
+
+# no time in it ∵ alert would mail every hour
+testBotWaits() {
+	run="  run       2026-12-26 18:07, "
+	printf 'bitvavo   no decision yet\n%sbought\n' "$run" > "$SHUNIT_TMPDIR/trading-bot.txt"
+	assertEquals "" "$(server_status problems)"
+	printf 'bitvavo   no decision yet\n%swaiting: no budget yet, see bot.py\n' "$run" > "$SHUNIT_TMPDIR/trading-bot.txt"
+	assertEquals "trading-bot waiting: no budget yet, see bot.py" "$(server_status problems)"
+	assertContains "$(server_status)" "BROKEN: 1"
+	assertNotContains "$(server_status public)" "trading-bot"
 }
 
 testNoBackupsYet() {

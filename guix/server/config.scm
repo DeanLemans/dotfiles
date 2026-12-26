@@ -301,8 +301,9 @@
                          ;; in /home ∵ btrbk doesnt cover /var/lib
                          (system-account "trading-bot" "/home/trading-bot")))))
 
+;; s6 ∵ s6-setuidgid of a job looks for other s6 programs in PATH
 (define %server-job
-  (script "server-job" (local-file "server-job.sh") "coreutils" "grep" "util-linux"))
+  (script "server-job" (local-file "server-job.sh") "coreutils" "grep" "util-linux" "s6"))
 
 (define %services-jobs
   (list (simple-service 'jobs shepherd-root-service-type

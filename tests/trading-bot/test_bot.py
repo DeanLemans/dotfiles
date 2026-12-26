@@ -621,6 +621,14 @@ class Test(unittest.TestCase):
         self.assertEqual(run_main_at(today, 1), 0)
         self.assertGreater(get_euros_and_coins(database)[1], 0)
 
+    def test_lost_database_isnt_waiting(self):
+        run_main_at, exchange, _, folder = self.start_main()
+        run_main_at(first_buy())
+        self.assertEqual(len(exchange.filled_orders), 1)
+        (folder / "bitvavo.sqlite").unlink()
+        self.assertEqual(run_main_at(first_buy(), 1), 1)
+        self.assertIn("old backup?", (folder / "bitvavo.txt").read_text())
+
     def test_paper_never_touches_real(self):
         def run_bot(*arguments):
             command = [sys.executable, bot.__file__, str(folder), *arguments]
@@ -634,7 +642,8 @@ class Test(unittest.TestCase):
         paper.get_time = lambda: exchange.now
         paper.get_market = exchange.get_market
         paper.get_daily_candles = exchange.get_daily_candles
-        self.assertEqual(run_main_at(today, 0, paper), 1)
+        self.assertEqual(run_main_at(today, 0, paper), 0)
+        self.assertIn(", waiting: no budget yet", (folder / "bitvavo-paper.txt").read_text())
         fake = sqlite3.connect(folder / "bitvavo-paper.sqlite")
         fake.execute("insert into budget values (0, '100')")
         fake.commit()
@@ -707,7 +716,7 @@ class Test(unittest.TestCase):
         self.assertTrue(read_status()["run"].endswith(", nothing to do"))
         (folder / "STOP").touch()
         run_main_at(today, 2)
-        self.assertTrue(read_status()["run"].endswith(", STOP"))
+        self.assertTrue(read_status()["run"].endswith(", waiting: file STOP"))
 
     def test_status_says_fake(self):
         _, exchange, database, _ = self.start_main()

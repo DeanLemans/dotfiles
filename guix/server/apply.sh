@@ -39,8 +39,10 @@ keyring=/var/lib/server-apply/gnupg
 rm -rf "$keyring"
 mkdir -m 700 "$keyring"
 : > "$keyring/common.conf"
-GNUPGHOME=$keyring gpg --batch --quiet --no-autostart --import /etc/server-apply-key.asc ||
-	fail "cant import /etc/server-apply-key.asc"
+printf 'quiet\ntrusted-key %s\n' 59C640C7FF5690CBA59957F74C7BD32EA0C2C15F > "$keyring/gpg.conf"
+# not --import ∵ that wants gpg-agent
+GNUPGHOME=$keyring gpg --dearmor < /etc/server-apply-key.asc > "$keyring/pubring.gpg" ||
+	fail "cant read /etc/server-apply-key.asc"
 GNUPGHOME=$keyring git -C "$repo" verify-commit "$head" || fail "$head isnt signed w/ my key, not applied"
 # old commits are signed too ∴ stolen login could bring back fixed holes. HEAD = applied last
 # date ≠ ancestor ∵ i rewrite pushed commits. older on purpose = git revert, not reset

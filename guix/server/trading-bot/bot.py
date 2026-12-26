@@ -393,6 +393,9 @@ def trade_once(database: sqlite3.Connection, exchange: Exchange, markets: list[s
     for market in dict.fromkeys([*markets, *planned, *get_owned_markets(database)]):
         update_planned_orders(database, exchange, market)
     check_balances(exchange, count_pot(database))
+    # after the checks: orders at exchange but no budget here = lost database
+    if not database.execute("select 1 from budget").fetchone():
+        return "waiting: no budget yet, see bot.py"
     day = decide(database, exchange, markets, slots)
 
     answers, skipped = [], set()
@@ -497,7 +500,7 @@ def main(folder: pathlib.Path, exchange: Exchange, markets: list[str], slots: in
     """1 run, prints what happened. gives back exit code: 0 = fine or next hour tries again, 1 = i have to look"""
     database = open_database(folder, exchange.name)
     if (folder / "STOP").exists():
-        exit_code, answer = 0, "STOP"
+        exit_code, answer = 0, "waiting: file STOP"
     else:
         exit_code, answer = trade_or_explain(database, exchange, markets, slots)
     print(answer)
