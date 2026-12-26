@@ -1,0 +1,24 @@
+{
+	"parent": "server:different_meals/6",
+	"display": {
+		"icon": {
+			"id": "minecraft:poisonous_potato",
+			"components": {
+				"minecraft:item_model": "matcha:japanese_curry"
+			}
+		},
+		"title": "open a restaurant already",
+		"description": "eat 10 different meals that heal 3 hearts or more: 1 crystal heart",
+		"frame": "goal"
+	},
+	"criteria": {
+		"eaten": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"rewards": {
+		"loot": [
+			"matcha:advancement/crystal_heart_1"
+		]
+	}
+}

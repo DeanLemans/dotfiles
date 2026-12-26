@@ -15,7 +15,7 @@ CURL
 	chmod +x "$bin"/*
 	printf 'mail-from = "me@example.org"\nmail-rcpt = "you@example.org"\n' > "$SHUNIT_TMPDIR/config"
 	printf '[ "$1" = problems ] && cat "%s"\n' "$problems" > "$SHUNIT_TMPDIR/server-status"
-	sed "s|/run/secrets/alert-mail|$SHUNIT_TMPDIR/config|; s|/var/lib/server-alert|$state|" guix/server/alert.sh > "$SHUNIT_TMPDIR/alert"
+	sed "s|/run/secrets/alert-mail|$SHUNIT_TMPDIR/config|; s|/var/lib/server-alert|$state|" guix/server/monitoring/alert.sh > "$SHUNIT_TMPDIR/alert"
 }
 
 setUp() {

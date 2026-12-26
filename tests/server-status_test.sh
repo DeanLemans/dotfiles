@@ -25,7 +25,7 @@ VNSTAT
 	chmod +x "$bin/curl" "$bin/vnstat"
 	cat > "$SHUNIT_TMPDIR/mc" << 'MC'
 printf 'minecraft 26.3, players online: 1\n  purpur      running\n  velocity    running\n\n'
-printf 'purpur plugins\n  LuckPerms   5.5  ok\n\nupdates: 1 NEWER, 0 NOT CHECKED, 0 GONE, 2 to check by hand (on main pc: sh guix/server/mc-files.sh update)\n'
+printf 'purpur plugins\n  LuckPerms   5.5  ok\n\nupdates: 1 NEWER, 0 NOT CHECKED, 0 GONE, 2 to check by hand (on main pc: sh guix/server/minecraft/mc-files.sh update)\n'
 MC
 	echo "reachable at" > "$SHUNIT_TMPDIR/addresses"
 	sed "s|^PATH=.*||; s|/var/log/server-|$log/|g; s|/var/backups|$backups|g; s|/etc/minecraft/mc|$SHUNIT_TMPDIR/mc|
@@ -314,7 +314,7 @@ testPublicPage() {
 
 # default view has private things
 testSnapshotIsPublicOne() {
-	assertTrue "grep -q '\"\$1\" public' guix/server/status-snapshot.sh"
+	assertTrue "grep -q '\"\$1\" public' guix/server/monitoring/status-snapshot.sh"
 }
 
 . shunit2

@@ -81,7 +81,7 @@ respond() { # url body
 
 files() { # mode
 	: > "$SHUNIT_TMPDIR/calls"
-	PATH=$bin:$PATH sh guix/server/mc-files.sh "$1" "$SHUNIT_TMPDIR/manifest.copy"
+	PATH=$bin:$PATH sh guix/server/minecraft/mc-files.sh "$1" "$SHUNIT_TMPDIR/manifest.copy"
 }
 
 line_of() { # path: the check line of it

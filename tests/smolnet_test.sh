@@ -5,9 +5,10 @@ oneTimeSetUp() {
 	mkdir -p "$site/notes"
 	echo "front page" > "$site/index.gmi"
 	echo "a note" > "$site/notes/a.gmi"
+	echo "bytes" > "$site/a.png"
 	echo "secret" > "$SHUNIT_TMPDIR/secret"
 	# copy w/ test site ≠ server paths
-	sed -e '/^PATH=/d' -e "s|^root=.*|root=$site|" guix/server/smolnet.sh > "$SHUNIT_TMPDIR/smolnet.sh"
+	sed -e '/^PATH=/d' -e "s|^root=.*|root=$site|" guix/server/site/smolnet.sh > "$SHUNIT_TMPDIR/smolnet.sh"
 	grep -qx "root=$site" "$SHUNIT_TMPDIR/smolnet.sh" || fail "no root= line in smolnet.sh"
 }
 
@@ -45,6 +46,13 @@ testStatusPage() {
 testSpartan() {
 	assertContains "$(request spartan 'host /notes/a.gmi 0')" "a note"
 	assertContains "$(request spartan 'host /../secret 0')" "4 not found"
+}
+
+testGemini() {
+	assertEquals "$(printf '20 text/gemini\r\nfront page')" "$(request gemini gemini://host)"
+	assertEquals "$(printf '20 image/png\r\nbytes')" "$(request gemini 'gemini://[200::1]:1965/a.png')"
+	assertContains "$(request gemini gemini://host/../secret)" "51 "
+	assertContains "$(request gemini https://host/)" "59 "
 }
 
 testUrlProtocols() {

@@ -9,7 +9,7 @@ oneTimeSetUp() {
 	chmod +x "$bin/tail" "$bin/mc"
 	printf 'written 2026-12-22 12:00:00, every 10 min\nlast backup: 2026-12-22 03:00\nminecraft 26.3, players online: 1\npurpur plugins\n  purpur      running\n  purpur  build 2662  ok\n  LuckPerms   5.5  ok\n    https://luckperms.net\n' > "$SHUNIT_TMPDIR/server-status.txt"
 	sed "/^\. \/etc\/minecraft\/env$/d; s|sh /etc/minecraft/mc |mc |; s|/run/server-status.txt|$SHUNIT_TMPDIR/server-status.txt|" \
-		guix/server/mc-watch.sh > "$SHUNIT_TMPDIR/mc-watch.sh"
+		guix/server/minecraft/mc-watch.sh > "$SHUNIT_TMPDIR/mc-watch.sh"
 }
 
 # log lines > console lines
@@ -32,7 +32,7 @@ testCommandIsAnswered() {
 
 testHelpOpensDialog() {
 	assertEquals "cmd purpur dialog show .Bedrock_1 welcome:help" "$(answers "$chat <.Bedrock_1> !help")"
-	assertTrue "no such dialog" "[ -f guix/server/minecraft/world/datapacks/server/data/welcome/dialog/help.json ]"
+	assertTrue "no such dialog" "[ -f guix/server/minecraft/files/world/datapacks/server/data/welcome/dialog/help.json ]"
 }
 
 testStatusIsShort() {

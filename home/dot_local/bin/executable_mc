@@ -134,7 +134,7 @@ print_status() {
 		[ -d "$pack" ] || continue
 		pack=${pack%/}
 		print_row "${pack##*/}" "" own
-		print_link "dotfiles repo: guix/server/minecraft/world/datapacks/${pack##*/}"
+		print_link "dotfiles repo: guix/server/minecraft/files/world/datapacks/${pack##*/}"
 	done
 	# counts datapacks-available too
 	newer=$(printf '%s\n' "$checked" | grep -c '	NEWER' || :)
@@ -142,7 +142,7 @@ print_status() {
 	unknown=$(printf '%s\n' "$checked" | grep -c '	check by hand' || :)
 	gone=$(printf '%s\n' "$checked" | grep -c '	GONE' || :)
 	echo
-	echo "updates: $newer NEWER, $failed NOT CHECKED, $gone GONE, $unknown to check by hand (on main pc: sh guix/server/mc-files.sh update)"
+	echo "updates: $newer NEWER, $failed NOT CHECKED, $gone GONE, $unknown to check by hand (on main pc: sh guix/server/minecraft/mc-files.sh update)"
 }
 
 # stop kicks everyone

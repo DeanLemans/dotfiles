@@ -1,6 +1,6 @@
 #!/bin/sh
 # `guix/check.sh minecraft`: datapacks in real game code, java parts w/ pinned jars. starts no server
-server=guix/server
+server=guix/server/minecraft
 manifest=$server/minecraft-files.txt
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/minecraft-tests
 
@@ -45,7 +45,7 @@ oneTimeSetUp() {
 }
 
 testDatapacksLoad() {
-	own=$server/minecraft/world/datapacks/server
+	own=$server/files/world/datapacks/server
 	cp -r "$own" "$packs"
 	for pack in $(printf '%s\n' "$patched" | grep '^world/datapacks/'); do
 		java "$server/patch-jar.java" "$cache/$pack" "$packs/${pack##*/}" || fail "patch-jar.java doesnt fit $pack"
@@ -87,7 +87,7 @@ testOwnPluginsCompile() {
 	api=$cache/velocity/velocity.jar:$(find "$SHUNIT_TMPDIR/META-INF" -name '*.jar' | tr '\n' ':')
 	for source in pack-fallback/PackFallback.java sort/Sort.java repair/Repair.java totem/Totem.java; do
 		assertTrue "$source doesnt fit the servers" \
-			"javac -proc:none -d '$SHUNIT_TMPDIR/classes' -cp '$api' $server/$source"
+			"javac -proc:none -d '$SHUNIT_TMPDIR/classes' -cp '$api' $server/plugins/$source"
 	done
 }
 

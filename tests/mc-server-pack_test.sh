@@ -2,7 +2,7 @@
 # zips from file:// urls, made w/ bsdtar
 oneTimeSetUp() {
 	repo=$SHUNIT_TMPDIR/repo
-	pack=$repo/minecraft/world/datapacks/server
+	pack=$repo/files/world/datapacks/server
 	tables=$pack/data/minecraft/loot_table
 	matcha=$SHUNIT_TMPDIR/matcha
 	lib=$SHUNIT_TMPDIR/lib
@@ -50,9 +50,9 @@ oneTimeSetUp() {
 		{"rolls": 3, "entries": [{"type": "minecraft:item", "name": "minecraft:spider_eye"}]},
 		{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:glowstone_dust"}], "condition": {"type": "minecraft:killed_by_player"}}]}'
 	for number in $(seq 20); do
-		file "$matcha" "data/matcha/recipe/food/meal$number.json" "$(food "meal$number" 96)"
+		file "$matcha" "data/matcha/recipe/food/meal$number.json" "$(food "meal$number" 72)"
 	done
-	file "$matcha" data/matcha/recipe/food/snack.json "$(food snack 72)"
+	file "$matcha" data/matcha/recipe/food/snack.json "$(food snack 60)"
 	file "$matcha" data/matcha/recipe/cut.json '{"type": "minecraft:stonecutting", "ingredient": "minecraft:x"}'
 	file "$matcha" data/matcha/advancement/recipe_unlocks/x.json '{"rewards": {"recipes": ["matcha:food/snack", "matcha:misspelled"]}}'
 	matcha_mcmeta='{"pack": {"min_format": [121, 0], "max_format": [121, 0]}}'
@@ -145,7 +145,7 @@ make_pack() {
 		echo "$(printf x | sha512sum | cut -d' ' -f1) datapacks-available/off.zip file://$SHUNIT_TMPDIR/missing.zip"
 		echo "$(printf x | sha512sum | cut -d' ' -f1) purpur-server/plugins/x.jar file://$SHUNIT_TMPDIR/missing.jar"
 	} > "$repo/minecraft-files.txt"
-	sh guix/server/mc-server-pack.sh "$repo/minecraft-files.txt" > "$SHUNIT_TMPDIR/out" 2>&1
+	sh guix/server/minecraft/mc-server-pack.sh "$repo/minecraft-files.txt" > "$SHUNIT_TMPDIR/out" 2>&1
 }
 
 pools_of() { # table: the item or loot table of every pool
@@ -263,9 +263,9 @@ testLaterPackWinsFails() {
 	bsdtar -a -cf "$SHUNIT_TMPDIR/late.zip" -C "$SHUNIT_TMPDIR/late" .
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	line late world/datapacks/zz-late.zip >> "$repo/minecraft-files.txt"
-	assertTrue "nothing of it overridden" "sh guix/server/mc-server-pack.sh '$repo/minecraft-files.txt'"
+	assertTrue "nothing of it overridden" "sh guix/server/minecraft/mc-server-pack.sh '$repo/minecraft-files.txt'"
 	file "$pack" data/late/recipe/x.json '{"type": "minecraft:stonecutting"}'
-	assertContains "$(sh guix/server/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/late/recipe/x.json: zz-late"
+	assertContains "$(sh guix/server/minecraft/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/late/recipe/x.json: zz-late"
 }
 
 testUnknownTaggedFails() {

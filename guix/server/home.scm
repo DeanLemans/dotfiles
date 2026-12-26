@@ -1,23 +1,22 @@
 ;; server users packages + nnn, rest of user config stays in chezmoi
-(use-modules (gnu)
-             (gnu home)
-             (gnu home services)
-             (gnu packages admin)
-             (gnu packages base)
-             (gnu packages compression)
-             (guix packages))
-
-(define %binaries (load "binaries.scm"))
-
-;; user side of networks, daemons are in config.scm
-(define %nomadnet (load "reticulum.scm"))
-(define %nncp (load "nncp.scm"))
-(define %wak (load "wak.scm"))
+(define-module (server home)
+  #:use-module (server binaries)
+  #:use-module (server networks nncp)
+  #:use-module (server networks reticulum)
+  #:use-module (server site wak)
+  #:use-module (gnu)
+  #:use-module (gnu home)
+  #:use-module (gnu home services)
+  #:use-module (gnu packages admin)
+  #:use-module (gnu packages base)
+  #:use-module (gnu packages compression)
+  #:use-module (guix packages)
+  #:export (%home))
 
 (define %home-packages
-  (cons* (assq-ref %binaries 'lazygit) (assq-ref %binaries 'duf) (assq-ref %binaries 'wtf) %nomadnet %nncp
+  (cons* lazygit duf wtf nomadnet nncp-tools
          ;; for site-update (quickjs + vips too)
-         (assq-ref %binaries 'lychee) (assq-ref %binaries 'force-graph) (assq-ref %binaries 'pele) %wak
+         lychee force-graph pele wak
         (specifications->packages
          '("nnn" "fzf" "zoxide" "bat" "eza" "emacs-no-x" "chezmoi"
            "bombadillo" "w3m" "lynx"
@@ -46,22 +45,23 @@
 (define %nnn-plugins (nnn-source-dir "nnn-plugins" "plugins"))
 (define %nnn-quitcd (nnn-source-dir "nnn-quitcd" "misc/quitcd"))
 
-(home-environment
- (packages %home-packages)
- (services
-  (append
-   (list (simple-service 'nnn-files
-                         home-xdg-configuration-files-service-type
-                         `(("nnn/plugins" ,%nnn-plugins)
-                           ("fish/functions/n.fish" ,(file-append %nnn-quitcd "/quitcd.fish"))))
-         (simple-service 'nnn-env
-                         home-environment-variables-service-type
-                         `(("EDITOR" . "emacs")
-                           ;; detail mode, hidden files, text in $EDITOR, cp/mv progress
-                           ("NNN_OPTS" . "deHr")
-                           ("NNN_BMS" . "d:$HOME/.local/share/chezmoi;m:/srv/minecraft;h:$HOME")
-                           ("NNN_PLUG" . ,(literal-string "j:autojump;f:fzcd;o:fzopen;p:preview-tui;g:gitroot;c:chksum;x:!chmod +x \"$nnn\""))
-                           ;; terminal palette ∴ follows theme
-                           ("NNN_COLORS" . "4236")
-                           ("NNN_FCOLORS" . "0b0e04020005060801030d09"))))
-   %base-home-services)))
+(define %home
+  (home-environment
+   (packages %home-packages)
+   (services
+    (append
+     (list (simple-service 'nnn-files
+                           home-xdg-configuration-files-service-type
+                           `(("nnn/plugins" ,%nnn-plugins)
+                             ("fish/functions/n.fish" ,(file-append %nnn-quitcd "/quitcd.fish"))))
+           (simple-service 'nnn-env
+                           home-environment-variables-service-type
+                           `(("EDITOR" . "emacs")
+                             ;; detail mode, hidden files, text in $EDITOR, cp/mv progress
+                             ("NNN_OPTS" . "deHr")
+                             ("NNN_BMS" . "d:$HOME/.local/share/chezmoi;m:/srv/minecraft;h:$HOME")
+                             ("NNN_PLUG" . ,(literal-string "j:autojump;f:fzcd;o:fzopen;p:preview-tui;g:gitroot;c:chksum;x:!chmod +x \"$nnn\""))
+                             ;; terminal palette ∴ follows theme
+                             ("NNN_COLORS" . "4236")
+                             ("NNN_FCOLORS" . "0b0e04020005060801030d09"))))
+     %base-home-services))))

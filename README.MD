@@ -65,7 +65,8 @@ guix system, all of it in `guix/server/`. only my own machines, no paid vps / co
 
 - `config.scm`: the system. what differs per machine is in the block at the top, only change it there
 - `protocols.scm`: every site port. services, firewall + monit checks are made from this
-- `site.scm`, `networks.scm`, `minecraft.scm`: the services. `daemon.scm` is what they share
+- `minecraft/`, `networks/`, `site/`: the services, each has its `.scm` + everything it needs. `helpers.scm` is what they share. every `.scm` is a guile module: top says what it uses + gives, new one also needs a line on top of the file that uses it
+- `monitoring/`, `backup/`, `trading-bot/`: scripts + configs, timers for them are in `config.scm`
 - `home.scm`: user packages
 - `binaries.scm`: shit guix doesnt have, update by hand. `guix/newer-versions.sh` says what has a newer version, `update-channels.sh` runs it too
 - `channels.scm`: pinned guix + nonguix + sops-guix. `guix/update-channels.sh` makes a new pin, read the diff before reconfigure
@@ -89,13 +90,15 @@ history + disk growth get measured every 10 min, traffic comes from vnstat. `ser
 
 dns goes through unbound on the server itself, so the one of the provider can break. it stays as fallback in `/etc/resolv.conf`.
 
+on main pc dns goes encrypted to quad9, with 3 others behind it (`etc/systemd/resolved.conf.d/dns-over-tls.conf`). if a wifi has a login page, that file says what to do.
+
 if the kernel hangs the mainboard resets the machine after 2 min (`watchdog.sh`). `/var/log/watchdog.log` has the reset cause of last boot.
 
 root stuff goes through `su -` (idk man, still need to configure it so i dont use as much sudo)
 
 ### minecraft
 
-velocity proxy in front of a purpur server, configs in `guix/server/minecraft/`. runs as its own user so a bad plugin cant touch my main acc.
+velocity proxy in front of a purpur server, configs in `guix/server/minecraft/files/`. runs as its own user so a bad plugin cant touch my main acc.
 
 control it with `mc status|log|console|cmd|start|stop|restart`, it switches to the right user itself. in game theres `!status`, `!backup` and `!help`, only whoever asked sees the answer.
 
@@ -108,7 +111,7 @@ the modem forwards tcp 25565 (velocity), tcp + udp 19132 (bedrock) and tcp 8079 
 
 for configs the repo only has what i changed from the default. on every start mc-run.sh + mc-deploy.sh merge that into the servers own files (yml, json, properties), so remove a key here and the server puts its default back. toml, conf, txt + datapacks cant be merged like that and get copied whole.
 
-jars, plugins + datapacks are listed in `guix/server/minecraft-files.txt` with url + hash, the jars arent in the repo. jars + datapack zips not on the list get removed from the server. to update, run `sh guix/server/mc-files.sh update` on the main pc, read the diff, commit.
+jars, plugins + datapacks are listed in `guix/server/minecraft/minecraft-files.txt` with url + hash, the jars arent in the repo. jars + datapack zips not on the list get removed from the server. to update, run `sh guix/server/minecraft/mc-files.sh update` on the main pc, read the diff, commit.
 
 everything lives in `/srv/minecraft`, its own subvolume, so a backup is one snapshot. saving is off while it gets made. world, logs, bans + hyperzonelogin db are not in the repo.
 

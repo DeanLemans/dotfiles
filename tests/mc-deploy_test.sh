@@ -4,7 +4,7 @@ oneTimeSetUp() {
 	etc=$SHUNIT_TMPDIR/etc
 	data=$SHUNIT_TMPDIR/data
 	# copy w/ test folders ≠ server paths
-	sed -e "s|/etc/minecraft|$etc|g" -e "s|/run/secrets|$SHUNIT_TMPDIR/secrets|g" guix/server/mc-deploy.sh > "$SHUNIT_TMPDIR/mc-deploy.sh"
+	sed -e "s|/etc/minecraft|$etc|g" -e "s|/run/secrets|$SHUNIT_TMPDIR/secrets|g" guix/server/minecraft/mc-deploy.sh > "$SHUNIT_TMPDIR/mc-deploy.sh"
 	if grep -q -e /etc/minecraft -e /run/secrets "$SHUNIT_TMPDIR/mc-deploy.sh"; then fail "server paths left in mc-deploy.sh"; fi
 }
 
@@ -27,7 +27,7 @@ download() { # destination: a store file + its line in downloads
 	echo "$source $1" >> "$etc/downloads"
 }
 
-config() { # path content: a file of the repos guix/server/minecraft
+config() { # path content: a file of the repos guix/server/minecraft/files
 	mkdir -p "$etc/configs/${1%/*}"
 	printf '%s\n' "$2" > "$etc/configs/$1"
 }

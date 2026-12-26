@@ -92,7 +92,7 @@ testPlayersAreWarned() {
 	assertContains "$restart" "sleep 20	function welcome:pork	sleep 1	"
 	assertContains "$restart" "sleep 1	stop purpur	start velocity"
 	assertEquals 10 "$(printf '%s\n' "$restart" | grep -o "function welcome:pork" | wc -l)"
-	assertTrue "no such function" "[ -f guix/server/minecraft/world/datapacks/server/data/welcome/function/pork.mcfunction ]"
+	assertTrue "no such function" "[ -f guix/server/minecraft/files/world/datapacks/server/data/welcome/function/pork.mcfunction ]"
 }
 
 . shunit2

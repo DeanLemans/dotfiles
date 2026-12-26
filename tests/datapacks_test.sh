@@ -1,6 +1,6 @@
 #!/bin/sh
 # server only logs broken reference ∴ checked here
-packs=guix/server/minecraft/world/datapacks
+packs=guix/server/minecraft/files/world/datapacks
 # other packs + vanilla
 others='leash_fences matcha minecraft mob_heads_powers'
 

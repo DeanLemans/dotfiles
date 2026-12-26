@@ -7,7 +7,7 @@ oneTimeSetUp() {
 	# shellcheck disable=SC2016 # fake one fills it in
 	printf '#!/bin/sh\nfor last; do :; done\necho "$last"\n' > "$SHUNIT_TMPDIR/bin/watchdogd"
 	chmod +x "$SHUNIT_TMPDIR/bin/watchdogd"
-	sed "s|/sys/class/watchdog|$SHUNIT_TMPDIR/sys|" guix/server/watchdog.sh > "$SHUNIT_TMPDIR/watchdog"
+	sed "s|/sys/class/watchdog|$SHUNIT_TMPDIR/sys|" guix/server/monitoring/watchdog.sh > "$SHUNIT_TMPDIR/watchdog"
 }
 
 watchdog() { PATH=$SHUNIT_TMPDIR/bin:$PATH sh "$SHUNIT_TMPDIR/watchdog" "$1" 2>&1; }

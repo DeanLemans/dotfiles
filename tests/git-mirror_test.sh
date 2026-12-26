@@ -22,7 +22,7 @@ setUp() {
 commit() { # message [option]
 	git -C "$github" -c user.name=a -c user.email=a commit -q --allow-empty -m "$@"
 }
-mirror() { sh guix/server/git-mirror.sh "$copies" "$@" 2>&1; }
+mirror() { sh guix/server/backup/git-mirror.sh "$copies" "$@" 2>&1; }
 newest() { git -C "$copies/dotfiles" log -1 --format=%s main; }
 
 testClonesThenFollows() {

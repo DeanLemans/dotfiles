@@ -1,6 +1,6 @@
 #!/bin/sh
 # newest server backup > this pc ∵ server keeps them on same disk as the data. ~7 GB, stays encrypted. then unpacks them into nothing ∴ i know they work
-# restore: see guix/server/backup.sh
+# restore: see guix/server/backup/backup.sh
 set -eu
 key=$HOME/.config/age/backup.key
 server='{{ .serverUser }}@[{{ .serverAddress }}]'

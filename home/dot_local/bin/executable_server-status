@@ -8,7 +8,7 @@
 # server-status herd = shepherd services, server-status log <name> = follow log (both root)
 PATH=$HOME/.guix-home/profile/bin:/run/current-system/profile/bin:$PATH
 
-# limits, rest is checked by monit (guix/server/monitrc)
+# limits, rest is checked by monit (guix/server/monitoring/monitrc)
 server_backup_max_days=2 # made every night
 main_pc_copy_max_days=14 # by hand, ~7 GB
 packages_max_days=30     # update-channels.sh, by hand

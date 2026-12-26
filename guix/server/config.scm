@@ -1,40 +1,26 @@
 ;; D1host (M93p), test box for server
-(use-modules (gnu)
+;; lets guile find (server helpers) ETC. in here ∴ no command needs `-L guix`
+(add-to-load-path (dirname (dirname (current-filename))))
+
+(use-modules (server helpers)
+             (server home)
+             (server protocols)
+             (server minecraft minecraft)
+             (server networks networks)
+             (server site site)
+             (gnu)
              (srfi srfi-1)
              (nongnu packages linux)
              (nongnu system linux-initrd)
              (nonguix transformations)
              (gnu packages shells)
              (guix channels)
-             (guix packages)
-             (guix utils)
              (ice-9 match)
-             (ice-9 rdelim)
-             (ice-9 regex)
              (sops secrets)
              (sops services sops))
 (use-service-modules admin desktop dns guix linux monitoring networking shepherd ssh sysctl)
 
-;; shared w/ chezmoi
-(define %shared
-  (call-with-input-file (string-append (current-source-directory) "/../../home/.chezmoidata.toml")
-    (lambda (port)
-      (let loop ((entries '()))
-        (let ((line (read-line port)))
-          (if (eof-object? line)
-              entries
-              (let ((found (string-match "^([A-Za-z]+) *= *\"?([^\"# ]+)" line)))
-                (loop (if found
-                          (acons (match:substring found 1) (match:substring found 2) entries)
-                          entries)))))))))
-
-(define (shared name)
-  (or (assoc-ref %shared name)
-      (error "not in home/.chezmoidata.toml:" name)))
-
 (define %channels (load "../channels.scm"))
-;; script, daemon, system-account ETC, other files need it too
-(load "helpers.scm")
 
 ;; differs /machine (+ home/.chezmoidata.toml)
 (define %user (shared "serverUser"))
@@ -46,29 +32,6 @@
 (define %smart-device "/dev/sda")         ; monit checks its smart status
 (define %watchdog "iTCO_wdt")             ; chip that resets it, cat /sys/class/watchdog/*/identity
 (define %lan-subnet "192.168.178.0/24")   ; may ssh in
-
-;; same port twice = error
-(define %protocols (load "protocols.scm"))
-
-(for-each (lambda (entry)
-            (when (> (count (lambda (other)
-                              (and (= (cadr entry) (cadr other))
-                                   (eq? (caddr entry) (caddr other))))
-                            %protocols)
-                     1)
-              (error "port used twice in protocols.scm:" entry)))
-          %protocols)
-
-(define (protocol-port name)
-  (let ((entry (assq name %protocols)))
-    (unless entry
-      (error "not in protocols.scm:" name))
-    (cadr entry)))
-
-(define (protocol-ports transport)
-  (string-join (map (lambda (entry) (number->string (cadr entry)))
-                    (filter (lambda (entry) (eq? (caddr entry) transport)) %protocols))
-               ", "))
 
 (define %nftables-ruleset
   (with-substitutions
@@ -84,7 +47,7 @@
 
 (define %monitrc
   (with-substitutions
-   "monitrc" (local-file "monitrc")
+   "monitrc" (local-file "monitoring/monitrc")
    (list (cons "@SMART_DEVICE@" %smart-device)
          (cons "@SMARTCTL@" (file-append (specification->package "smartmontools") "/sbin/smartctl"))
          (cons "@BTRFS@" (file-append (specification->package "btrfs-progs") "/bin/btrfs"))
@@ -171,7 +134,7 @@
 
 (define %services-home
   (list (service guix-home-service-type
-                 `((,%user ,(load "home.scm"))))))
+                 `((,%user ,%home)))))
 
 ;; decrypted to /run/secrets at boot, age key in /root/.config/sops/age/keys.txt (same as main pc)
 ;; edit: sops guix/secrets/secrets.yaml. missing file stops reconfigure
@@ -202,7 +165,7 @@
           (shepherd-service
            (provision '(monit))
            (requirement '(user-processes networking))
-           (documentation "monit, see guix/server/monitrc.")
+           (documentation "monit, see guix/server/monitoring/monitrc.")
            (start #~(lambda _
                       (unless (file-exists? "/var/lib/monit")
                         (mkdir "/var/lib/monit"))
@@ -220,7 +183,7 @@
            (documentation "Reset the machine when the kernel hangs, see watchdog.sh.")
            (respawn-delay 5)
            (start #~(make-forkexec-constructor
-                     (list #$(script "watchdog" (local-file "watchdog.sh") "watchdogd") #$%watchdog)
+                     (list #$(script "watchdog" (local-file "monitoring/watchdog.sh") "watchdogd") #$%watchdog)
                      #:log-file "/var/log/watchdog.log"))
            (stop #~(make-kill-destructor)))
           ;; always #t ∵ failed fastfetch must not block console login
@@ -241,7 +204,7 @@
            (one-shot? #t)
            (documentation "Print the status checks on tty1 after boot.")
            (start #~(make-forkexec-constructor
-                     (list #$(script "boot-report" (local-file "boot-report.sh") "coreutils" "grep" "iproute2")
+                     (list #$(script "boot-report" (local-file "monitoring/boot-report.sh") "coreutils" "grep" "iproute2")
                            #$%user #$(shared "minecraftPort")))))))
         ;; traffic row of dashboard
         (service vnstat-service-type)))
@@ -251,24 +214,24 @@
 (define %jobs
   (list
    (list 'alert "*/5 * * * *" "4m" '(networking user-processes)
-         (script "alert" (local-file "alert.sh") "coreutils" "curl" "grep" "sed" "s6")
+         (script "alert" (local-file "monitoring/alert.sh") "coreutils" "curl" "grep" "sed" "s6")
          %server-status %user)
    (list 'service-check "*/5 * * * *" "4m" '(user-processes)
-         (program-file "service-check" #~(primitive-load #$(local-file "service-check.scm"))))
+         (program-file "service-check" #~(primitive-load #$(local-file "monitoring/service-check.scm"))))
    ;; for finger + status page (smolnet.sh)
    (list 'status-snapshot "*/10 * * * *" "9m" '(user-processes)
-         (script "status-snapshot" (local-file "status-snapshot.sh") "coreutils" "curl" "grep" "sed" "s6")
+         (script "status-snapshot" (local-file "monitoring/status-snapshot.sh") "coreutils" "curl" "grep" "sed" "s6")
          %server-status)
    ;; players use name ∵ ip changes
    (list 'dns-update "*/5 * * * *" "4m" '(networking user-processes)
          (script "dns-update" (local-file "dns-update.sh") "coreutils" "curl" "grep")
          (shared "publicName") (shared "publicNameBackup"))
    (list 'backup "30 4 * * *" "8h" '(user-processes)
-         (script "backup" (local-file "backup.sh")
+         (script "backup" (local-file "backup/backup.sh")
                  "btrbk" "btrfs-progs" "coreutils" "grep" "tar" "zstd" "age")
-         (local-file "btrbk.conf") (local-file "backup-recipient.txt"))
+         (local-file "backup/btrbk.conf") (local-file "backup/backup-recipient.txt"))
    (list 'git-mirror "0 3 * * *" "2h" '(networking user-processes git)
-         (script "git-mirror" (local-file "git-mirror.sh") "coreutils" "git" "s6")
+         (script "git-mirror" (local-file "backup/git-mirror.sh") "coreutils" "git" "s6")
          "/var/lib/git"
          "https://github.com/deanlemans/dotfiles.git"
          "https://github.com/deanlemans/deanlemans.github.io.git")
@@ -373,10 +336,6 @@
 
 (define %services-addresses
   (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))))
-
-(define %services-minecraft ((load "minecraft.scm") shared))
-(define %services-networks ((load "networks.scm") %user protocol-port))
-(define %services-site ((load "site.scm") protocol-port (shared "serverAddress")))
 
 (define %services-enabled
   (append %services-base

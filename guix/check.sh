@@ -20,7 +20,7 @@ for file in tests/*_test.sh $game_test; do
 	{ sh "$file" > "$results/${file##*/}" 2>&1 && rm "$results/${file##*/}"; } &
 done
 failed=0
-for file in guix/*.scm guix/server/*.scm; do
+for file in guix/*.scm guix/server/*.scm guix/server/*/*.scm; do
 	# gexp syntax ≠ plain scheme ∴ quasiquote for reader
 	sed 's/#\$@/,@/g; s/#\$/,/g; s/#~/`/g' "$file" |
 		guile -c '(let loop () (unless (eof-object? (read)) (loop)))' 2> /dev/null ||

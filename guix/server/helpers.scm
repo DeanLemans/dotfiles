@@ -1,8 +1,37 @@
-;; what the other files share. config.scm loads it first ∴ they can use every name in here
+;; what the other files share
 ;; programs come from store, never /run/current-system ∴ missing package fails reconfigure, not script
-(use-modules (gnu)
-             (srfi srfi-1))
+(define-module (server helpers)
+  #:use-module (gnu)
+  #:use-module (srfi srfi-1)
+  #:use-module (guix utils)
+  #:use-module (ice-9 rdelim)
+  #:use-module (ice-9 regex)
+  #:export (shared
+            %sh
+            path-variable
+            script
+            with-substitutions
+            system-account
+            %low-priority
+            daemon))
 (use-service-modules shepherd)
+
+;; shared w/ chezmoi
+(define %shared
+  (call-with-input-file (string-append (current-source-directory) "/../../home/.chezmoidata.toml")
+    (lambda (port)
+      (let loop ((entries '()))
+        (let ((line (read-line port)))
+          (if (eof-object? line)
+              entries
+              (let ((found (string-match "^([A-Za-z]+) *= *\"?([^\"# ]+)" line)))
+                (loop (if found
+                          (acons (match:substring found 1) (match:substring found 2) entries)
+                          entries)))))))))
+
+(define (shared name)
+  (or (assoc-ref %shared name)
+      (error "not in home/.chezmoidata.toml:" name)))
 
 (define %sh (file-append (specification->package "bash-minimal") "/bin/sh"))
 

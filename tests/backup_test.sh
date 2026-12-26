@@ -30,13 +30,13 @@ esac
 STUB
 	sed "s|/home/|$root/home/|g; s|/srv/|$root/srv/|g; s|/var/backups|$root/var/backups|g; s|/var/lib/backup-work|$root/work|g
 		s|/etc/minecraft/mc|$SHUNIT_TMPDIR/mc|; s|\"/\$path\"|\"$root/\$path\"|g; s|tar -C / |tar -C $root |" \
-		guix/server/backup.sh > "$SHUNIT_TMPDIR/backup.sh"
+		guix/server/backup/backup.sh > "$SHUNIT_TMPDIR/backup.sh"
 }
 
 setUp() {
 	rm -rf "$root" "$SHUNIT_TMPDIR/console"
 	mkdir -p "$root/srv/minecraft/purpur-server/logs" "$root/home/.snapshots/home.20261224" "$root/srv/.snapshots/world.20261224" \
-		"$root/etc/ssh" "$root/var/lib/i2pd" "$root/var/lib/gmid" "$root/var/lib/smolnet-tls" "$root/var/lib/arti/state"
+		"$root/etc/ssh" "$root/var/lib/i2pd" "$root/var/lib/smolnet-tls" "$root/var/lib/arti/state"
 	echo key > "$root/etc/yggdrasil-private.conf"
 	echo old > "$root/srv/minecraft/purpur-server/logs/latest.log"
 	mkdir -p "$root/var/backups" "$root/work"

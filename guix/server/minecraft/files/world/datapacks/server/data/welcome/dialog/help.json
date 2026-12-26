@@ -1,0 +1,201 @@
+{
+	"type": "minecraft:multi_action",
+	"title": "deans super cool help thingy for stufy and thingies",
+	"external_title": "DEANS super FUCKING COOL HELP STUFF FOR THIS super cool SERVER!!!",
+	"body": [
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "[ john pork ]", "color": "aqua", "underlined": true, "click_event": { "action": "show_dialog", "dialog": "welcome:pork" } },
+				"     ",
+				{ "text": "[ next page ]", "color": "aqua", "underlined": true, "click_event": { "action": "show_dialog", "dialog": "welcome:more" } }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " stuff for regular vanilla players ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\nhunger bar is gone.\n",
+				"dying costs 1 heart, to minimum 8. keep inventory on in overworld, in nether + end in a grave\nyou can sleep during day, more people in bed = faster. sleeping heals you\n",
+				{ "text": "recipe get unlocked when you have the reqruired items", "color": "gray" }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": "some other stuff we have", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "campfire ", "color": "aqua" },
+				"cooks food. light with 2 flint or 2 sticks + grass\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "2 sticks above 2 logs" }, "extra": [
+					{ "atlas": "items", "sprite": "item/stick" }, { "atlas": "items", "sprite": "item/stick" }, "\n",
+					{ "sprite": "block/oak_log" }, { "sprite": "block/oak_log" }, "\n"
+				] },
+				{ "text": "mud kiln ", "color": "aqua" },
+				"stone, glass, bricks, charcoal. 2x faster + double items\n",
+				{ "text": "craft: 4 mud bricks, 2 packed mud, 1 campfire\n", "color": "gray" },
+				{ "text": "blast furnace ", "color": "aqua" },
+				"ores + old gear. 2x faster + double items\n",
+				{ "text": "craft: 4 polished deepslate, 2 smooth stone, 1 campfire\n", "color": "gray" },
+				{ "text": "big meals ", "color": "aqua" },
+				"3 hearts or more, extra yellow hearts for 5 minutes + heals players next to you. eat different big meals to get more rewards\n",
+				{ "text": "full armor sets ", "color": "aqua" },
+				"steel: resistance, electrum: fire resistance, hepatizon: haste, adamant: strength, shakudo: 2 extra hearts"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " not in vanilla ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "sneak + mine:", "color": "aqua" },
+				" up to 10 ores or logs at once\n",
+				{ "text": "break crops with hoe:", "color": "aqua" },
+				" replants them\n",
+				{ "text": "sneak + right click most animals:", "color": "aqua" },
+				" ride them\n",
+				{ "text": "right click grown crops with empty hand:", "color": "aqua" },
+				" harvest + replant\n",
+				{ "text": "right click some stuff to sit on it:", "color": "aqua" },
+				" sit\n",
+				{ "text": "press button next to chests:", "color": "aqua" },
+				" sorts them\n",
+				{ "text": "shears on item frame:", "color": "aqua" },
+				" invisible\ndirt paths make you faster\n",
+				{ "text": "mob heads ", "color": "aqua" },
+				"have powers when you wear them: ",
+				{ "text": "list", "color": "aqua", "underlined": true, "click_event": { "action": "open_url", "url": "https://modrinth.com/datapack/mob-heads-powers" } }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " cool stuff to craft ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "trowel ", "color": "aqua" },
+				"places random blocks from hotbar\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "2 iron ingots + stick" }, "extra": [
+					{ "atlas": "gui", "sprite": "container/slot" }, { "atlas": "gui", "sprite": "container/slot" }, { "atlas": "items", "sprite": "item/stick" }, "\n",
+					{ "atlas": "items", "sprite": "item/iron_ingot" }, { "atlas": "items", "sprite": "item/iron_ingot" }, { "atlas": "gui", "sprite": "container/slot" }, "\n"
+				] },
+				{ "text": "file ", "color": "aqua" },
+				"changes shape of walls, fences, stairs ETC\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "iron ingot + stick" }, "extra": [
+					{ "atlas": "gui", "sprite": "container/slot" }, { "atlas": "items", "sprite": "item/iron_ingot" }, "\n",
+					{ "atlas": "items", "sprite": "item/stick" }, { "atlas": "gui", "sprite": "container/slot" }, "\n"
+				] },
+				{ "text": "empty xp bottle ", "color": "aqua" },
+				"save your levels, 20% gets lost\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "bottle o enchanting, glass bottle + gold nugget, any place" }, "extra": [
+					{ "atlas": "items", "sprite": "item/experience_bottle" }, { "atlas": "items", "sprite": "item/glass_bottle" }, { "atlas": "items", "sprite": "item/gold_nugget" }, "\n"
+				] },
+				{ "text": "pouch ", "color": "aqua" },
+				"small bag, right click opens it\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "string in top corners, rabbit hide in rest, middle empty" }, "extra": [
+					{ "atlas": "items", "sprite": "item/string" }, { "atlas": "items", "sprite": "item/rabbit_hide" }, { "atlas": "items", "sprite": "item/string" }, "\n",
+					{ "atlas": "items", "sprite": "item/rabbit_hide" }, { "atlas": "gui", "sprite": "container/slot" }, { "atlas": "items", "sprite": "item/rabbit_hide" }, "\n",
+					{ "atlas": "items", "sprite": "item/rabbit_hide" }, { "atlas": "items", "sprite": "item/rabbit_hide" }, { "atlas": "items", "sprite": "item/rabbit_hide" }, "\n"
+				] },
+				{ "text": "north compass ", "color": "aqua" },
+				"always points north\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "redstone + 4 copper ingots around" }, "extra": [
+					{ "atlas": "gui", "sprite": "container/slot" }, { "atlas": "items", "sprite": "item/copper_ingot" }, { "atlas": "gui", "sprite": "container/slot" }, "\n",
+					{ "atlas": "items", "sprite": "item/copper_ingot" }, { "atlas": "items", "sprite": "item/redstone" }, { "atlas": "items", "sprite": "item/copper_ingot" }, "\n",
+					{ "atlas": "gui", "sprite": "container/slot" }, { "atlas": "items", "sprite": "item/copper_ingot" }, { "atlas": "gui", "sprite": "container/slot" }, "\n"
+				] },
+				{ "text": "totem shield ", "color": "aqua" },
+				"both in 1 hand\n",
+				{ "text": "", "hover_event": { "action": "show_text", "value": "shield + totem of undying, any place" }, "extra": [
+					"shield + ", { "atlas": "items", "sprite": "item/totem_of_undying" }
+				] }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " call pets with goat horn ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\ncat, dog, horse, parrot, nautilus, ghast\n1. tame + give name tag\n2. hold goat horn, look at pet + sneak. use horn = comes to you\n",
+				{ "text": "reset horn: look straight up + sneak 2 seconds", "color": "gray" }
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " give pets away ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\nwrite players name in writable book, hold it, look at pet + sneak. other need be online"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " type in chat ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "/finditem <item>", "color": "aqua" },
+				" item in chests nearby. or shift + right click item in inventory\n",
+				{ "text": "/marry <player>", "color": "aqua" },
+				" needs priest. then /marry tp, home, gift + backpack\n",
+				{ "text": "!status !backup !help", "color": "aqua" },
+				" server status, last backup, this menu"
+			]
+		},
+		{
+			"type": "minecraft:plain_message",
+			"width": 400,
+			"contents": [
+				"",
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				{ "text": " or click one ", "color": "gold", "bold": true },
+				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
+				"\n",
+				{ "text": "[ john pork ]", "color": "aqua", "underlined": true, "click_event": { "action": "show_dialog", "dialog": "welcome:pork" } },
+				"     ",
+				{ "text": "[ next page ]", "color": "aqua", "underlined": true, "click_event": { "action": "show_dialog", "dialog": "welcome:more" } }
+			]
+		}
+	],
+	"columns": 3,
+	"actions": [
+		{ "label": "/sit", "width": 100, "action": { "type": "minecraft:run_command", "command": "sit" } },
+		{ "label": "/lay", "width": 100, "action": { "type": "minecraft:run_command", "command": "lay" } },
+		{ "label": "/crawl", "width": 100, "action": { "type": "minecraft:run_command", "command": "crawl" } },
+		{ "label": "/spin", "width": 100, "action": { "type": "minecraft:run_command", "command": "spin" } },
+		{ "label": "/bellyflop", "width": 100, "action": { "type": "minecraft:run_command", "command": "bellyflop" } },
+		{ "label": "/legsup", "tooltip": "lie down with legs up", "width": 100, "action": { "type": "minecraft:run_command", "command": "legsup" } },
+		{ "label": "/graves list", "tooltip": "where stuff is after dying", "width": 100, "action": { "type": "minecraft:run_command", "command": "graves list" } },
+		{ "label": "/heads", "tooltip": "32000 for decoration, 1 bone each", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
+		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } },
+		{ "label": "/goon", "tooltip": "shits crazy", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger goon" } },
+		{ "label": "/totem", "tooltip": "totems work anywhere in inventory, again = off", "width": 100, "action": { "type": "minecraft:run_command", "command": "totem" } },
+		{ "label": "/sort", "tooltip": "inventory + backpack", "width": 100, "action": { "type": "minecraft:run_command", "command": "sort" } }
+	]
+}

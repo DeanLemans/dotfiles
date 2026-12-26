@@ -63,7 +63,7 @@ failed=
 while read -r service; do
 	if ! herd status "$service" > /dev/null 2>&1; then
 		# renamed while running: shepherd keeps old one, site.scm has (daemon '(new old) ...)
-		old=$(sed -n "s/.*(daemon '($service \([a-z-]*\)).*/\1/p" "$repo/guix/server/site.scm")
+		old=$(sed -n "s/.*(daemon '($service \([a-z-]*\)).*/\1/p" "$repo/guix/server/site/site.scm")
 		echo "$service not loaded: herd stop ${old:-<its old name>}, then server-apply again (or reboot)"
 		failed="$failed $service"
 		continue
