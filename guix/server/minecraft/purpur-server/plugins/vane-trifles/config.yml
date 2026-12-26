@@ -7,3 +7,5 @@ FastWalking:
   Duration: 1000
 RecipeUnlock:
   Enabled: false
+ItemEmptyXpBottle:
+  LossPercentage: 0.2

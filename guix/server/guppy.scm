@@ -1,5 +1,5 @@
 ;; guppy protocol (udp 6775), not in guix. 2 fixes at build time:
-;; - it keeps root after chroot ∴ drop to nobody
+;; - it keeps root after chroot ∴ drop to user guppy (site.scm)
 ;; - it dates new session w/ last activity ∴ first request after 20s of quiet times out
 (use-modules (gnu)
              (guix packages)
@@ -25,17 +25,22 @@
              (delete 'configure)
              (add-after 'unpack 'drop-privileges
                (lambda _
+                 ;; before chroot ∵ no /etc in there. drops roots extra groups too
                  (substitute* "guppys.c"
                    (("if \\(chroot\\(\"\\.\"\\) < 0\\)")
-                    "if (chroot(\".\") < 0 || setgroups(0, NULL) < 0 || setgid(65534) < 0 || setuid(65534) < 0)")
-                   ;; drops roots extra groups too
+                    (string-append "struct passwd *user = getpwnam(\"guppy\");\n"
+                                   "\tif (!user || chroot(\".\") < 0 || setgroups(0, NULL) < 0 ||\n"
+                                   "\t    setgid(user->pw_gid) < 0 || setuid(user->pw_uid) < 0)"))
                    (("#include <unistd.h>")
-                    "#include <unistd.h>\n#include <grp.h>"))))
+                    "#include <unistd.h>\n#include <grp.h>\n#include <pwd.h>"))
+                 ;; substitute* is silent when nothing matches ∴ new version would run as root
+                 (invoke "grep" "-q" "setuid(user->pw_uid)" "guppys.c")))
              (add-after 'unpack 'date-new-sessions
                (lambda _
                  (substitute* "guppys.c"
                    (("server\\.sessions\\[slot\\]\\.started = now;")
-                    "clock_gettime(CLOCK_MONOTONIC, &server.sessions[slot].started);"))))
+                    "clock_gettime(CLOCK_MONOTONIC, &server.sessions[slot].started);"))
+                 (invoke "grep" "-q" "&server.sessions\\[slot\\].started" "guppys.c")))
              (replace 'build
                (lambda _ (invoke "gcc" "-O2" "-o" "guppys" "guppys.c")))
              (replace 'install

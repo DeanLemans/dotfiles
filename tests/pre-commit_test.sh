@@ -43,4 +43,15 @@ testOtherCommitsPass() {
 	assertEquals "" "$(hook notes.md)"
 }
 
+# made of 2 parts ∵ the hook reads this file too
+testSecretFails() {
+	for secret in "AGE-SECRET-KEY-""1QQQQ" "-----BEGIN OPENSSH ""PRIVATE KEY-----" '"apiKey": "'"0123456789abcdef0123456789abcdef\""; do
+		echo "$secret" > "$repo/notes.md"
+		output=$(hook notes.md)
+		assertFalse "commit w/ secret allowed: $secret" $?
+		assertContains "$output" notes.md
+		assertNotContains "$output" "$secret"
+	done
+}
+
 . shunit2

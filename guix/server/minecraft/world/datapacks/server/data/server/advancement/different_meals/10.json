@@ -1,14 +1,14 @@
 {
-	"parent": "server:different_meals/5",
+	"parent": "server:different_meals/6",
 	"display": {
 		"icon": {
 			"id": "minecraft:poisonous_potato",
 			"components": {
-				"minecraft:item_model": "matcha:meat_pizza"
+				"minecraft:item_model": "matcha:japanese_curry"
 			}
 		},
-		"title": "home cook",
-		"description": "eat 10 different meals that heal 4 hearts or more: 5 obols",
+		"title": "open a restaurant already",
+		"description": "eat 10 different meals that heal 4 hearts or more: 1 crystal heart",
 		"frame": "goal"
 	},
 	"criteria": {
@@ -18,7 +18,7 @@
 	},
 	"rewards": {
 		"loot": [
-			"matcha:advancement/obol_5"
+			"matcha:advancement/crystal_heart_1"
 		]
 	}
 }

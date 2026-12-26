@@ -1,0 +1,25 @@
+{
+	"parent": "server:different_meals/10",
+	"display": {
+		"icon": {
+			"id": "minecraft:poisonous_potato",
+			"components": {
+				"minecraft:item_model": "matcha:ramen"
+			}
+		},
+		"title": "chef of the server",
+		"description": "eat 15 different meals that heal 4 hearts or more: 1 crystal heart + 10 obols",
+		"frame": "challenge"
+	},
+	"criteria": {
+		"eaten": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"rewards": {
+		"loot": [
+			"matcha:advancement/crystal_heart_1",
+			"matcha:advancement/obol_10"
+		]
+	}
+}

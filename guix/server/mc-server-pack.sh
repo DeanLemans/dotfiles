@@ -10,15 +10,17 @@
 # - table costs: overpowered + strong of tags/enchantment/ in the server pack, rest only when their pack didnt set any
 #   (min_cost base <= 1). vanes are in code ∴ patch-jar.java
 # - [overpowered]/[strong] behind their names, for vanes a sed script ∵ names are in its resource pack (minecraft.scm)
-# - overpowered_worn/count_all: 1 line per overpowered enchantment
+# - overpowered_worn/count_all: 1 line per overpowered + strong enchantment
 # - matchas setup w/o dev messages, keeps Hearts on updates
 # - blast furnace + mud kiln: 2x as fast
 # - blast furnace: 2 per raw ore, gear stays 1. mud kiln: 2 glass, bricks, charcoal. adamant tools too, they smelt while mining
 # - furnace: smelts like vanilla, 1 each + half as fast. matcha removes those recipes, vanilla crafting ones are by hand in
 #   recipe/vanilla. matcha has other things in some vanilla items (cookie = cheese) ∴ not always same item
+# - redstone: ores (fossil + sulfur deposit in matcha) + witches drop it like vanilla, next to matchas drops.
+#   block > dust is by hand in recipe/vanilla
 # - recipe_unlocks: recipes no advancement puts in the recipe book, got w/ any item its made of. join counts whats in inventory,
 #   backpack + chests count when taken out
-# - new_meal/* + meal_eaten: matcha food that heals 4 hearts or more
+# - new_meal/* + meal_eaten + different_meals/all: matcha food that heals 4 hearts or more
 # - matchas overworld + nether + 48 blocks build height (the_end isnt in matcha ∴ its file is vanilla + 48 by hand)
 # format = matchas. fails when packs replace same file + it isnt merged here
 set -eu
@@ -242,8 +244,10 @@ awk -F: '$1 == "vane_enchantments" {
 	printf "s/\\(\"vane_enchantments\\.Enchantment%s\\.Name\": *\"[^\"]*\\)\"/\\1 \\\\u00a7%s[%s]\"/\n", name, tag == "strong" ? "6" : "c", tag
 }' "$work/overpowered" "$work/strong" > "${manifest%/*}/vane-names.sed"
 mkdir -p "$pack/data/server/function/overpowered_worn"
-sed 's|.*|function server:overpowered_worn/count {enchantment:"&"}|' "$work/overpowered" \
-	> "$pack/data/server/function/overpowered_worn/count_all.mcfunction"
+{
+	sed 's|.*|function server:overpowered_worn/count {enchantment:"&"}|' "$work/overpowered"
+	sed 's|.*|execute if items entity @s armor.* *[minecraft:enchantments~[{enchantments:"&"}]] run scoreboard players add @s overpowered_worn 1|' "$work/strong"
+} > "$pack/data/server/function/overpowered_worn/count_all.mcfunction"
 mkdir -p "$pack/data/minecraft/tags/enchantment"
 sort -u "$work/enchantments" | jq --tab -R -n '{replace: true, values: (["#minecraft:non_treasure"] + [inputs])}' \
 	> "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json"
@@ -364,6 +368,26 @@ while IFS= read -r path; do
 		  else empty end' "$(effective matcha-flavoured "$path")" > "$work/doubled"
 	[ ! -s "$work/doubled" ] || cp "$work/doubled" "$pack/$path"
 done < "$work/smelting"
+# silk touch gives only the ore
+for ore in redstone_ore deepslate_redstone_ore; do
+	path=data/minecraft/loot_table/blocks/$ore.json
+	jq --tab --arg path "$path" '
+		if [.pools[].entries[].children | length] != [2] or (.pools[0].entries[0].children[0].condition | tostring | contains("minecraft:silk_touch") | not)
+		then error("matcha \($path): not silk touch + 1 drop") else . end
+		| .pools += [.pools[0] | .entries[0].children |= [(.[0] | {type: "minecraft:empty", condition}), {
+			type: "minecraft:item", name: "minecraft:redstone", modifier: {type: "minecraft:sequence", functions: [
+				{type: "minecraft:set_count", count: {type: "minecraft:uniform", min: 4, max: 5}},
+				({type: "minecraft:apply_bonus", enchantment: ("minecraft:fortune", "matcha:electrum_tool"),
+					formula: "minecraft:uniform_bonus_count", parameters: {bonusMultiplier: 1}})]}}]]' \
+		"$(effective matcha-flavoured "$path")" > "$pack/$path"
+done
+# same as its glowstone
+path=data/minecraft/loot_table/entities/witch.json
+jq --tab '
+	[.pools[] | select([.entries[].name] == ["minecraft:glowstone_dust"])] as $glowstone
+	| if ($glowstone | length) != 1 then error("witch: not 1 glowstone pool") else . end
+	| .pools += ($glowstone | map(.entries[0].name = "minecraft:redstone"))' "$pack/$path" > "$work/witch"
+cp "$work/witch" "$pack/$path"
 
 # regeneration 3 heals 1 heart per 24 ticks
 mkdir -p "$pack/data/server/advancement/new_meal"
@@ -375,7 +399,7 @@ done | while IFS= read -r file; do
 		| ."minecraft:item_model"' "$file"
 done | sort -u > "$work/meals"
 [ "$(wc -l < "$work/meals")" -ge 20 ] || {
-	echo "mc-server-pack: less than 20 meals in matcha, last cooking achievement needs 20" >&2
+	echo "mc-server-pack: less than 20 meals in matcha, different_meals/20 needs 20" >&2
 	exit 1
 }
 while IFS= read -r meal; do
@@ -388,6 +412,18 @@ jq --tab -R -n '[inputs] | {
 		conditions: {item: {components: {"minecraft:item_model": .}}}}}) | from_entries),
 	requirements: [.],
 	rewards: {function: "server:meal_eaten"}}' "$work/meals" > "$pack/data/server/advancement/meal_eaten.json"
+mkdir -p "$pack/data/server/advancement/different_meals"
+jq --tab '(.criteria | keys) as $meals | {
+	parent: "server:different_meals/20",
+	display: {
+		icon: {id: "minecraft:poisonous_potato", components: {"minecraft:item_model": "matcha:golden_apple_empanada"}},
+		title: "ate the whole menu",
+		description: "eat all \($meals | length) different meals that heal 4 hearts or more: 2 crystal hearts, 20 obols + 1000 xp",
+		frame: "challenge"},
+	criteria,
+	requirements: ($meals | map([.])),
+	rewards: {experience: 1000, loot: ["matcha:advancement/crystal_heart_2", "matcha:advancement/obol_10", "matcha:advancement/obol_10"]}}' \
+	"$pack/data/server/advancement/meal_eaten.json" > "$pack/data/server/advancement/different_meals/all.json"
 
 mkdir -p "$pack/data/minecraft/dimension_type"
 for dimension in overworld the_nether; do

@@ -12,6 +12,16 @@ if ! git diff --cached --quiet -- guix/server; then
 	}
 fi
 
+# repo is public + pushed secrets stay public ∴ keys + tokens stop here. only names files, not the secret
+secret='-----BEGIN [A-Z ]*PRIVATE KEY|AGE-SECRET-KEY-1[0-9A-Z]|gh[opsur]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z]|sk-ant-[0-9a-z]'
+secret="$secret|(api_?key|token|secret|password)[\"']?[ :=]+[\"']?[0-9A-Za-z_-]{32}"
+# 1 = no match, more = git broke
+leaks=$(git grep --cached -lIiE -e "$secret") || [ $? -eq 1 ]
+[ -z "$leaks" ] || {
+	printf 'looks like a secret in:\n%s\n' "$leaks" >&2
+	exit 1
+}
+
 # heredoc ≠ pipe ∵ return has to leave function
 needs_check() {
 	while IFS= read -r file; do

@@ -45,33 +45,58 @@
                        (use-modules (guix build utils))
                        (invoke #$(jdk "java") #$(local-file "patch-jar.java") #$download #$output)))))
 
-;; tries the backup name when the resource pack doesnt download
-(define %pack-fallback
-  (computed-file "pack-fallback.jar"
+;; api of both servers. purpur.jar has it as jars inside, w/o guava, thats only in velocity.jar
+(define (own-plugin name source java-file description)
+  (computed-file name
                  (with-imported-modules '((guix build utils))
                    #~(begin
                        (use-modules (guix build utils))
-                       (let ((source #$(local-file "pack-fallback" "pack-fallback" #:recursive? #t)))
-                         (invoke #$(jdk "javac") "-proc:none" "-d" "classes"
-                                 "-cp" #$(second (assoc "velocity/velocity.jar" %downloads))
-                                 (string-append source "/PackFallback.java"))
-                         (invoke #$(jdk "jar") "--create" "--file" #$output "--date=1980-01-01T00:00:02Z"
-                                 "-C" "classes" "." "-C" source "velocity-plugin.json"))))))
+                       (invoke #$(jdk "jar") "--extract" "--file"
+                               #$(second (assoc "purpur-server/purpur.jar" %downloads)) "META-INF/libraries")
+                       (invoke #$(jdk "javac") "-proc:none" "-d" "classes"
+                               "-cp" (string-join (cons #$(second (assoc "velocity/velocity.jar" %downloads))
+                                                         (find-files "META-INF" "\\.jar$")) ":")
+                               (string-append #$source "/" #$java-file))
+                       (invoke #$(jdk "jar") "--create" "--file" #$output "--date=1980-01-01T00:00:02Z"
+                               "-C" "classes" "." "-C" #$source #$description)))))
+
+;; tries the backup name when the resource pack doesnt download
+(define %pack-fallback
+  (own-plugin "pack-fallback.jar" (local-file "pack-fallback" "pack-fallback" #:recursive? #t)
+              "PackFallback.java" "velocity-plugin.json"))
+
+;; /sort
+(define %sort
+  (own-plugin "sort.jar" (local-file "sort" "sort" #:recursive? #t)
+              "Sort.java" "plugin.yml"))
+
+;; 2 damaged tools in crafting table. ⚠ never w/o it: datapack has vanillas recipe back, that one makes matchas gear plain
+(define %repair
+  (own-plugin "repair.jar" (local-file "repair" "repair" #:recursive? #t)
+              "Repair.java" "plugin.yml"))
+
+;; /totem
+(define %totem
+  (own-plugin "totem.jar" (local-file "totem" "totem" #:recursive? #t)
+              "Totem.java" "plugin.yml"))
 
 (define %deployed
-  (cons (list "velocity/plugins/pack-fallback.jar" %pack-fallback)
-        (map (match-lambda
-               ((path download)
-                (list path
-                      (if (member path '("purpur-server/plugins/Veinminer.jar"
-                                         "purpur-server/plugins/vane-enchantments.jar"
-                                         "velocity/plugins/HyperZoneLogin.jar"
-                                         "world/datapacks/jakes-build-tools.zip"
-                                         "world/datapacks/mob-heads.zip"
-                                         "world/datapacks/universal-cutter.zip"))
-                          (patched-jar path download)
-                          download))))
-             %downloads)))
+  (cons* (list "velocity/plugins/pack-fallback.jar" %pack-fallback)
+         (list "purpur-server/plugins/sort.jar" %sort)
+         (list "purpur-server/plugins/repair.jar" %repair)
+         (list "purpur-server/plugins/totem.jar" %totem)
+         (map (match-lambda
+                ((path download)
+                 (list path
+                       (if (member path '("purpur-server/plugins/Veinminer.jar"
+                                          "purpur-server/plugins/vane-enchantments.jar"
+                                          "velocity/plugins/HyperZoneLogin.jar"
+                                          "world/datapacks/jakes-build-tools.zip"
+                                          "world/datapacks/mob-heads.zip"
+                                          "world/datapacks/universal-cutter.zip"))
+                           (patched-jar path download)
+                           download))))
+              %downloads)))
 
 ;; also keeps downloads from guix gc
 (define %download-lines
@@ -99,11 +124,21 @@
              (apply invoke #$(file-append (specification->package "sed") "/bin/sed") "-i"
                     "-e" "s/\\(\"gui.experience.level\": *\\)\"\"/\\1\"%s\"/"
                     "-e" "s/\\(\"container.repair.cost\": *\\)\"\"/\\1\"Enchantment Cost: %1$s\"/"
+                    ;; matcha calls redstone things electric. w/o its line = vanilla name, in every language
+                    "-e" "/\"item\\.minecraft\\.redstone\":/d"
+                    "-e" "/\"block\\.minecraft\\.\\(comparator\\|repeater\\|redstone_\\(torch\\|block\\|lamp\\)\\)\":/d"
                     (find-files "pack/assets/minecraft/lang"))
+             ;; sed that finds nothing is fine w/ it ∴ look if texts are there after updates of the packs
+             (for-each (lambda (text)
+                         (invoke #$(file-append (specification->package "grep") "/bin/grep") "-qF" text
+                                 "pack/assets/minecraft/lang/en_us.json"))
+                       '("\"gui.experience.level\": \"%s\"" "\"container.repair.cost\": \"Enchantment Cost: %1$s\""))
              ;; [overpowered]/[strong] behind vanes names, made by mc-server-pack.sh
              (apply invoke #$(file-append (specification->package "sed") "/bin/sed") "-i"
                     "-f" #$(local-file "vane-names.sed")
                     (find-files "pack/assets/vane_enchantments/lang"))
+             (invoke #$(file-append (specification->package "grep") "/bin/grep") "-qF" "[overpowered]"
+                     "pack/assets/vane_enchantments/lang/en_us.json")
              ;; dialogs + chat cant show pictures, only text ∴ john pork is a letter in his own font
              ;; p = dialog/pork.json, c = chat, function/pork.mcfunction
              (mkdir-p "pack/assets/welcome/font")
@@ -122,7 +157,7 @@
              (let* ((pipe (open-pipe* OPEN_READ #$(file-append (specification->package "coreutils") "/bin/sha1sum")
                                       (string-append #$output "/resourcepack.zip")))
                     (sum (car (string-split (read-line pipe) #\space))))
-               (close-pipe pipe)
+               (unless (zero? (close-pipe pipe)) (error "sha1sum of the resource pack failed"))
                (call-with-output-file (string-append #$output "/sha1")
                  (lambda (port) (display sum port))))))))))
 
@@ -187,14 +222,13 @@
 
 ;; new subvolume belongs to root. shepherd wants socket folder 700
 ;; 750 ∵ login db + secrets are in there, my user reads through group
+;; mkdir-p/perms ≠ chown + chmod ∵ fails on symlinks, else user minecraft links .local to /etc + root gives it away
 (define %directories
   #~(begin
-      (use-modules (guix build utils))
+      (use-modules (gnu build activation))
       (let ((user (getpwnam "minecraft")))
         (for-each (lambda (directory mode)
-                    (mkdir-p directory)
-                    (chown directory (passwd:uid user) (passwd:gid user))
-                    (chmod directory mode))
+                    (mkdir-p/perms directory user mode))
                   '("/home/minecraft" "/srv/minecraft" "/home/minecraft/.local"
                     "/home/minecraft/.local/run" "/home/minecraft/.local/run/shepherd" "/home/minecraft/.local/state")
                   '(#o750 #o750 #o700 #o700 #o700 #o700)))))

@@ -94,4 +94,26 @@ testOverridesMerge() {
 	assertEquals '{"motd":"repo","own":1}' "$(jq -cS . "$data/$file")"
 }
 
+# 1 broken config doesnt keep server down, but server-status says it
+testBrokenConfigKeepsOldOne() {
+	file=purpur-server/plugins/Thing/settings.json
+	existing "$file" # = not json
+	config "$file" '{"motd": "repo"}'
+	download purpur-server/plugins/new.jar
+	deploy purpur || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertEquals old "$(cat "$data/$file")"
+	assertTrue "rest isnt deployed" "[ -e '$data/purpur-server/plugins/new.jar' ]"
+	assertContains "$(cat "$data/.deploy-problems-purpur")" "cant merge $file"
+	assertFalse "override counts as merged" "[ -e '$data/.mc-overrides/$file' ]"
+	echo '{}' > "$data/$file"
+	deploy purpur || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertFalse "still a problem" "[ -e '$data/.deploy-problems-purpur' ]"
+}
+
+testBrokenConfigWithSecretFails() {
+	existing purpur-server/settings.json
+	config purpur-server/settings.json '{"secret": "@MC_FORWARDING_SECRET@"}'
+	assertFalse "starts w/o secret" "deploy purpur"
+}
+
 . shunit2

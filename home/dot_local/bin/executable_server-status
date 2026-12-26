@@ -17,8 +17,9 @@ disk_full_days=14        # full sooner than this = problem
 server_backup=/var/backups/last-success
 # touched by server-backup-fetch when everything arrived + unpacks
 main_pc_copy=$HOME/.local/state/server-backup-fetched
-# status-snapshot.sh, 1 line /10 min: time, load, players, disk used + free in KiB
+# status-snapshot.sh, 1 line /10 min: time, load, players, disk used + free in KiB, memory used in %, cpu temperature
 history=/var/lib/server-history
+purpur=/srv/minecraft/purpur-server
 
 monit_page() {
 	curl -fsS -m 5 "http://127.0.0.1:2812$1"
@@ -47,7 +48,7 @@ older_than() { # file days, missing = old
 	changed=$(date -r "$1" +%s 2> /dev/null) || return 0
 	[ $(($(date +%s) - changed)) -gt $(($2 * 86400)) ]
 }
-job_status() { # apply|build
+job_status() { # apply|name of a timer in config.scm (server-job.sh)
 	cat "/var/log/server-$1.status" 2> /dev/null || echo never
 }
 
@@ -63,10 +64,18 @@ public_problems() {
 	fi
 	! older_than "$server_backup" "$server_backup_max_days" ||
 		echo "no server backup for $server_backup_max_days days, last: $(last_change "$server_backup"). as root: herd trigger backup"
-	for job in apply build; do
+	for file in /var/log/server-*.status; do
+		job=${file#/var/log/server-}
+		job=${job%.status}
 		case $(job_status "$job") in
-			failed*) echo "last $job: $(job_status "$job")" ;;
+			failed*) echo "$job: $(job_status "$job")" ;;
 		esac
+	done
+	# service-check.scm
+	cat /run/service-problems 2> /dev/null || echo "service-check never ran, as root: herd status service-check"
+	# mc-deploy.sh
+	for file in /srv/minecraft/.deploy-problems-*; do
+		[ ! -f "$file" ] || cat "$file"
 	done
 }
 checks_ok() {
@@ -90,8 +99,11 @@ disk_trend() {
 problems() {
 	public_problems
 	pinned=$(packages_date)
-	[ -z "$pinned" ] || [ $(($(date +%s) - $(date -d "$pinned" +%s))) -le $((packages_max_days * 86400)) ] ||
+	if [ -z "$pinned" ]; then
+		echo "age of guix packages unknown, no date in channels.scm of last apply"
+	elif [ $(($(date +%s) - $(date -d "$pinned" +%s))) -gt $((packages_max_days * 86400)) ]; then
 		echo "guix packages older than $packages_max_days days, from ${pinned% *}. on main pc: guix/update-channels.sh"
+	fi
 	# shellcheck disable=SC2046 # 2 or 3 numbers
 	set -- $(disk_trend)
 	[ "${3:-$disk_full_days}" -ge "$disk_full_days" ] ||
@@ -111,7 +123,7 @@ print_verdict() { # problems
 print_last_runs() {
 	echo "last backup: $(last_change "$server_backup")"
 	echo "last apply: $(job_status apply)"
-	echo "last build (nostr): $(job_status build)"
+	echo "last build (nostr): $(job_status build-binaries)"
 }
 print_backup_sizes() {
 	sizes=
@@ -141,11 +153,13 @@ fi
 print_title() { printf '\n%s%s%s\n' "$bold" "$1" "$plain"; }
 print_row() { printf '  %-9s %s\n' "$1" "$2"; }
 
-print_machine() {
+# short ∵ login has it too
+print_usage() {
 	print_row up "$(awk '{ printf "%dd %dh %dm", $1 / 86400, $1 % 86400 / 3600, $1 % 3600 / 60 }' /proc/uptime)"
 	print_row load "$(cut -d ' ' -f 1-3 /proc/loadavg), $(nproc) cores"
 	{
-		awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { free = $2 } END { print "memory", total - free, total }' /proc/meminfo
+		awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { free = $2 } /^SwapTotal:/ { swap = $2 } /^SwapFree:/ { swap_free = $2 }
+			END { print "memory", total - free, total; if (swap) print "swap", swap - swap_free, swap }' /proc/meminfo
 		df -Pk / | awk 'NR == 2 { print "disk", $3, $3 + $4 }'
 	} | awk -v red="$red" -v yellow="$yellow" -v green="$green" -v plain="$plain" '{
 		percent = $2 * 100 / $3
@@ -162,6 +176,54 @@ print_machine() {
 		NF >= 11 { print "today " $4 " in, " $5 " out, month " $11; found = 1 }
 		END { if (!found) print "nothing from vnstat" }')"
 }
+temperature() { # sensor, yellow from, red from
+	name=$(grep -lx "$1" /sys/class/hwmon/*/name 2> /dev/null | head -n 1)
+	degrees=$(cat "${name%name}temp1_input" 2> /dev/null) || {
+		echo "?"
+		return
+	}
+	degrees=$((degrees / 1000))
+	color=$green
+	[ "$degrees" -lt "$2" ] || color=$yellow
+	[ "$degrees" -lt "$3" ] || color=$red
+	echo "$color$degrees C$plain"
+}
+print_machine() {
+	print_usage
+	# cpu slows itself down at 85
+	print_row temp "cpu $(temperature coretemp 75 85), disk $(temperature drivetemp 50 60)"
+	# load doesnt say if smth is slow, this does
+	print_row waiting "$(awk '/^some/ {
+		name = FILENAME
+		sub(/.*\//, "", name)
+		sub(/avg300=/, "", $4)
+		printf "%s%s %.0f%%", separator, (name == "io" ? "disk" : name), $4
+		separator = ", "
+	}' /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory 2> /dev/null) of last 5 min"
+}
+# rss + swap ∵ rss alone hides what got swapped out. gnunet = 26 processes ∴ added up
+print_memory() {
+	# cat ∵ gawk stops at a process that quit while its read
+	cat /proc/[0-9]*/status 2> /dev/null | awk '
+		/^Name:/ {
+			name = $2
+			sub(/^\./, "", name)
+			sub(/-.*/, "", name)
+		}
+		/^Pid:/ && name == "java" {
+			file = "/proc/" $2 "/cmdline"
+			if ((getline command < file) > 0 && match(command, /(purpur|velocity)\.jar/))
+				name = substr(command, RSTART, RLENGTH - 4)
+			close(file)
+		}
+		/^VmRSS:/ { used[name] += $2; count[name]++ }
+		/^VmSwap:/ { used[name] += $2; swap[name] += $2 }
+		END { for (name in used) print used[name], swap[name], count[name], name }' |
+		sort -rn | head -n 14 | while read -r used swap count name; do
+		[ "$count" -eq 1 ] || name="$name x$count"
+		printf '  %-18s %5d MiB, %d in swap\n' "$name" $((used / 1024)) $((swap / 1024))
+	done
+}
 
 # 1 bar /hour = highest value in it, space = server was off
 print_bars() { # name, field in history
@@ -171,12 +233,14 @@ print_bars() { # name, field in history
 		*) levels='▁ ▂ ▃ ▄ ▅ ▆ ▇ █' ;;
 	esac
 	print_row "$1" "$(awk -v start="$(($(date +%s) - 86400))" -v field="$2" -v levels="$levels" '
-		$1 >= start {
+		$1 >= start && NF >= field {
 			hour = int(($1 - start) / 3600)
 			if (!(hour in top) || $field > top[hour]) top[hour] = $field
 			if ($field > max) max = $field
+			measured = 1
 		}
 		END {
+			if (!measured) { print "not measured yet"; exit }
 			count = split(levels, level, " ")
 			for (hour = 0; hour < 24; hour++)
 				bars = bars (hour in top ? level[1 + int(top[hour] * (count - 1) / (max ? max : 1) + 0.5)] : " ")
@@ -185,7 +249,7 @@ print_bars() { # name, field in history
 }
 
 # from status page ∵ mc status asks modrinth, too slow for each login
-print_minecraft() {
+print_versions() {
 	snapshot=/run/server-status.txt
 	if [ -f "$snapshot" ]; then
 		sed -n '/^minecraft [0-9]/,/^$/ { s/^minecraft /  version   /; s/^  purpur  */  purpur    /; s/^  velocity  */  velocity  /; /./p; }; /^updates:/ { s/updates:/  updates  /; s/ 0 [A-Z ]*,//g; s/ (on main pc.*//; p; }' "$snapshot"
@@ -193,6 +257,63 @@ print_minecraft() {
 	else
 		echo "  no status yet, its written every 10 min"
 	fi
+}
+print_minecraft() {
+	print_versions
+	print_players
+	print_java
+	print_log_problems
+}
+# names ∴ only here, never on the public page. purpur starts new log at midnight ∴ the one before too
+print_players() {
+	before=$(ls -t "$purpur"/logs/*.log.gz 2> /dev/null | head -n 1)
+	# shellcheck disable=SC2086 # maybe ∅
+	print_row online "$(gzip -dcf $before "$purpur/logs/latest.log" 2> /dev/null | awk '
+		/^\[[0-9:]+\] \[ServerMain\/INFO\]: \[bootstrap\] Running Java / { split("", online) }
+		/^\[[0-9:]+\] \[Server thread\/INFO\]: [.A-Za-z0-9_]+\[\/.*\] logged in with entity id / {
+			sub(/\[.*/, "", $4)
+			online[$4] = substr($1, 2, 5)
+		}
+		/^\[[0-9:]+\] \[Server thread\/INFO\]: [.A-Za-z0-9_]+ lost connection: / { delete online[$4] }
+		END {
+			for (name in online) names = names (names ? ", " : "") name " " online[name]
+			print names ? names : "nobody"
+		}')"
+}
+# heap after cleanup = what purpur really needs of its ram. 1 tick = 50 ms ∴ longer pause = everyone feels it
+print_java() {
+	print_row java "$(awk -v since="$(date -d '1 hour ago' +%FT%T)" '
+		/Pause .*->.*ms$/ {
+			if (/Pause Young/) heap = $(NF - 1)
+			if (substr($0, 2, 19) >= since && $NF + 0 > longest) longest = $NF + 0
+		}
+		END {
+			sub(/.*->/, "", heap)
+			split(heap, size, /[^0-9]+/)
+			if (heap) printf "needs %.1f of %.1f GiB, longest pause %d ms in 1h", size[1] / 1024, size[2] / 1024, longest
+			else print "no gc.log"
+		}' "$purpur/gc.log" 2> /dev/null)"
+}
+print_log_problems() {
+	awk -v yellow="$yellow" -v plain="$plain" '
+		!since { since = substr($1, 2, 5) }
+		/^\[[0-9:]+\] \[[^]]*\/WARN\]: / { warnings++ }
+		/^\[[0-9:]+\] \[Server thread\/WARN\]: Can.t keep up!/ { slow++ }
+		/^\[[0-9:]+\] \[[^]]*\/ERROR\]: / {
+			errors++
+			sub(/^\[[0-9:]+\] \[[^]]*\]: /, "")
+			if (++same[$0] > most) { most = same[$0]; text = $0 }
+		}
+		END {
+			if (!since) exit
+			printf "  %-9s %s%d errors%s, %d warnings, %dx cant keep up since %s\n", "log", (errors ? yellow : ""), errors, plain, warnings, slow, since
+			if (most) printf "  %-9s %dx %s\n", "", most, substr(text, 1, 100)
+		}' "$purpur/logs/latest.log" 2> /dev/null
+}
+# newest last, config.yml scrolls there. esc ∵ plugins put colors in
+print_minecraft_log() {
+	tail -n 60 "$purpur/logs/latest.log" 2>&1 |
+		sed "s/$esc\[[0-9;]*m//g; s/^\[\([0-9:]*\)\] \[[^]]*\/INFO\]: /\1 /; s/^\[\([0-9:]*\)\] \[[^]]*\/WARN\]: \(.*\)/\1 $yellow\2$plain/; s/^\[\([0-9:]*\)\] \[[^]]*\/ERROR\]: \(.*\)/\1 $red\2$plain/"
 }
 
 print_status() {
@@ -207,15 +328,24 @@ print_status() {
 print_last_24h() {
 	print_bars load 2
 	print_bars players 3
+	print_bars "memory %" 6
+	print_bars "temp C" 7
+}
+colored_change() { # file, yellow after days, red after days
+	color=$green
+	! older_than "$1" "$2" || color=$yellow
+	! older_than "$1" "$3" || color=$red
+	echo "$color$(last_change "$1")$plain"
 }
 print_backups() {
-	print_row server "$(last_change "$server_backup")"
-	print_row "main pc" "copied + tested $(last_change "$main_pc_copy")"
+	# made every night ∴ over 1 day = last one failed
+	print_row server "$(colored_change "$server_backup" 1 "$server_backup_max_days")"
+	print_row "main pc" "copied + tested $(colored_change "$main_pc_copy" "$main_pc_copy_max_days" "$main_pc_copy_max_days")"
 	print_row sizes "$(print_backup_sizes)"
 }
 print_last_apply() {
 	print_row config "$(job_status apply)"
-	print_row build "$(job_status build)"
+	print_row build "$(job_status build-binaries)"
 	print_row packages "from $(print_packages_age)"
 	[ "$(readlink -f /run/booted-system/kernel)" = "$(readlink -f /run/current-system/kernel)" ] ||
 		print_row reboot "${yellow}needed$plain, running kernel isnt the applied one"
@@ -254,15 +384,17 @@ print_dashboard() {
 	print_last_apply
 	print_title minecraft
 	print_minecraft
+	print_title "memory by program"
+	print_memory
 }
 # has to fit in 24 lines ∴ not all problems, count is in 1st line
 print_login() {
 	print_status | head -n 8
 	echo
-	print_machine
+	print_usage
 	print_row backup "$(last_change "$server_backup")"
 	print_row apply "$(job_status apply)"
-	print_minecraft | grep -e version -e updates -e "no status"
+	print_versions | grep -e version -e updates -e "no status"
 }
 
 wtf_config=$HOME/.config/wtf/config.yml
@@ -270,7 +402,7 @@ wtf_fits() {
 	[ -t 0 ] && [ -t 1 ] || return 1
 	size=$(stty size)
 	# what config.yml needs
-	[ "${size% *}" -ge 30 ] && [ "${size#* }" -ge 116 ] || return 1
+	[ "${size% *}" -ge 40 ] && [ "${size#* }" -ge 116 ] || return 1
 	[ -r "$wtf_config" ] && command -v wtfutil > /dev/null && return
 	echo "server-status: no $wtf_config or wtfutil, server-apply again. printed:" >&2
 	return 1
@@ -288,7 +420,7 @@ case ${1:-} in
 	login) print_login ;;
 	part)
 		case ${2:-} in
-			status | machine | last_24h | backups | last_apply | minecraft | checks) "print_$2" ;;
+			status | machine | memory | last_24h | backups | last_apply | minecraft | minecraft_log | checks) "print_$2" ;;
 			*)
 				echo "server-status: no part ${2:-}" >&2
 				exit 1

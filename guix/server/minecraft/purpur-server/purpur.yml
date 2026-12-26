@@ -123,6 +123,7 @@ world-settings:
           kick-if-idle: false
           count-as-sleeping: true
           update-tab-list: true
+        # only for players w/ purpur.inventory_totem, /totem gives it (totem/Totem.java)
         totem-of-undying-works-in-inventory: true
         shift-right-click-repairs-mending-points: 1
       silk-touch:

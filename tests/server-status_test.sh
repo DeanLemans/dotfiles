@@ -8,6 +8,7 @@ oneTimeSetUp() {
 	copy=$home/.local/state/server-backup-fetched
 	channels=$SHUNIT_TMPDIR/channels.scm
 	history=$SHUNIT_TMPDIR/history
+	purpur=$SHUNIT_TMPDIR/minecraft/purpur-server
 	mkdir "$bin"
 	# summary = all groups, summary-<group> = 1 more row in that one
 	cat > "$bin/curl" << CURL
@@ -28,7 +29,8 @@ printf 'purpur plugins\n  LuckPerms   5.5  ok\n\nupdates: 1 NEWER, 0 NOT CHECKED
 MC
 	echo "reachable at" > "$SHUNIT_TMPDIR/addresses"
 	sed "s|^PATH=.*||; s|/var/log/server-|$log/|g; s|/var/backups|$backups|g; s|/etc/minecraft/mc|$SHUNIT_TMPDIR/mc|
-		s|/run/server-status.txt|$SHUNIT_TMPDIR/snapshot|; s|/etc/server-addresses|$SHUNIT_TMPDIR/addresses|; s|/var/lib/server-apply/repo/guix/channels.scm|$channels|
+		s|/run/server-status.txt|$SHUNIT_TMPDIR/snapshot|; s|/etc/server-addresses|$SHUNIT_TMPDIR/addresses|; s|/run/service-problems|$SHUNIT_TMPDIR/service-problems|
+		s|/srv/minecraft/|$SHUNIT_TMPDIR/minecraft/|; s|/var/lib/server-apply/repo/guix/channels.scm|$channels|
 		s|/var/lib/server-history|$history|; s|/run/booted-system/kernel|$SHUNIT_TMPDIR/booted|; s|/run/current-system/kernel|$SHUNIT_TMPDIR/current|" \
 		home/dot_local/bin/executable_server-status > "$SHUNIT_TMPDIR/server-status"
 }
@@ -36,12 +38,17 @@ MC
 # all is fine
 setUp() {
 	rm -rf "$log" "$backups" "$home"
-	mkdir -p "$log" "$backups" "${copy%/*}"
+	mkdir -p "$log" "$backups" "${copy%/*}" "$SHUNIT_TMPDIR/minecraft"
+	: > "$SHUNIT_TMPDIR/service-problems"
+	rm -f "$SHUNIT_TMPDIR"/minecraft/.deploy-problems-*
 	touch "$backups/last-success" "$copy"
 	for kind in home world system; do echo x > "$backups/$kind-2026-12-24.age"; done
 	echo "ok 2026-12-24 00:15, abc" > "$log/apply.status"
 	packages_from 3
 	rm -f "$history" "$SHUNIT_TMPDIR"/summary-*
+	rm -rf "$purpur"
+	mkdir -p "$purpur/logs"
+	echo '[00:00:01] [ServerMain/INFO]: [bootstrap] Running Java 25' > "$purpur/logs/latest.log"
 	ln -sfn /same "$SHUNIT_TMPDIR/booted"
 	ln -sfn /same "$SHUNIT_TMPDIR/current"
 	row sshd OK > "$SHUNIT_TMPDIR/summary"
@@ -64,8 +71,8 @@ packages_from() { # days ago
 	printf ';; https://example.org/eval/1\n;; %s\n' "$(date -d "@$(($(date +%s) - $1 * 86400 - 60))" '+%F %T')" > "$channels"
 }
 
-sample() { # hours ago, load, players, GiB used, GiB free
-	echo "$(($(date +%s) - $1 * 3600 - 60)) $2 $3 $(($4 * 1048576)) $(($5 * 1048576))" >> "$history"
+sample() { # hours ago, load, players, GiB used, GiB free, [memory %, temperature]
+	echo "$(($(date +%s) - $1 * 3600 - 60)) $2 $3 $(($4 * 1048576)) $(($5 * 1048576))${6:+ $6 $7}" >> "$history"
 }
 
 testRowsStay() {
@@ -83,7 +90,20 @@ testProblems() {
 	row purpur 'Connection failed' >> "$SHUNIT_TMPDIR/summary"
 	echo "failed 2026-12-24 00:15, reconfigure" > "$log/apply.status"
 	assertEquals "$(row purpur 'Connection failed')
-last apply: failed 2026-12-24 00:15, reconfigure" "$(server_status problems)"
+apply: failed 2026-12-24 00:15, reconfigure" "$(server_status problems)"
+}
+
+# every timer reports ∴ new ones too
+testJobsServicesConfigs() {
+	echo "ok 2026-12-24 04:30" > "$log/backup.status"
+	echo "failed since 2026-12-24 03:00, why as root: herd status guix-gc" > "$log/guix-gc.status"
+	echo "service arti is off" > "$SHUNIT_TMPDIR/service-problems"
+	echo "purpur: cant merge x.yml" > "$SHUNIT_TMPDIR/minecraft/.deploy-problems-purpur"
+	assertEquals "guix-gc: failed since 2026-12-24 03:00, why as root: herd status guix-gc
+service arti is off
+purpur: cant merge x.yml" "$(server_status problems)"
+	rm "$SHUNIT_TMPDIR/service-problems"
+	assertContains "$(server_status problems)" "service-check never ran"
 }
 
 testMonitWithoutChecks() {
@@ -169,6 +189,50 @@ testBars() {
 	assertContains "$page" "  load      =                     #-  max 4.5"
 	assertContains "$page" "  players   _                     #-  max 3"
 	assertContains "$(TERM=xterm-kitty server_status)" "█▃  max 3"
+	assertContains "lines from before memory + temp" "$page" "memory %  not measured yet"
+	sample 0 1 1 1 1 80 66
+	page=$(server_status)
+	assertContains "$page" "  max 80"
+	assertContains "$page" "  max 66"
+}
+
+testOldBackupIsColored() {
+	assertContains "$(WTF_WIDGET_WIDTH=0 server_status part backups)" "server    $(printf '\033[32m')"
+	days_ago 1 "$backups/last-success"
+	assertContains "$(WTF_WIDGET_WIDTH=0 server_status part backups)" "server    $(printf '\033[33m')"
+	days_ago 2 "$backups/last-success"
+	assertContains "$(WTF_WIDGET_WIDTH=0 server_status part backups)" "server    $(printf '\033[31m')"
+}
+
+# chat cant fake lines ∵ whole start has to match
+testMinecraftLog() {
+	{
+		echo '[23:00:00] [Server thread/INFO]: stale[/1.2.3.4:5] logged in with entity id 1 at (0, 0, 0)'
+	} | gzip > "$purpur/logs/2026-12-24-1.log.gz"
+	assertContains "restart = everyone is gone" "$(server_status part minecraft)" "online    nobody"
+	cat > "$purpur/logs/latest.log" << 'LOG'
+[00:01:00] [Server thread/INFO]: alice[/1.2.3.4:5] logged in with entity id 1 at (0, 0, 0)
+[00:02:00] [Server thread/INFO]: .bob[/1.2.3.4:5] logged in with entity id 2 at (0, 0, 0)
+[00:03:00] [Async Chat Thread - #1/INFO]: <alice> .bob lost connection: lol
+[00:04:00] [Server thread/INFO]: alice lost connection: Disconnected
+[00:05:00] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2500ms or 50 ticks behind
+[00:06:00] [Server thread/ERROR]: Could not pass event X
+[00:07:00] [Server thread/ERROR]: Could not pass event X
+LOG
+	cat > "$purpur/gc.log" << GC
+[2026-01-01T00:00:00.000+0100][info][gc] GC(1) Pause Young (Normal) (G1 Evacuation Pause) 2781M->1215M(4096M) 900.714ms
+[$(date +%FT%T).000+0100][info][gc] GC(2) Pause Young (Normal) (G1 Evacuation Pause) 2781M->1024M(4096M) 30.714ms
+GC
+	page=$(server_status part minecraft)
+	assertContains "logged in before midnight" "$page" "stale 23:00"
+	assertContains "$page" ".bob 00:02"
+	assertNotContains "left" "$page" "alice"
+	assertContains "$page" "needs 1.0 of 4.0 GiB, longest pause 30 ms in 1h"
+	assertContains "$page" "2 errors, 1 warnings, 1x cant keep up since 00:01"
+	assertContains "$page" "2x Could not pass event X"
+	log_page=$(WTF_WIDGET_WIDTH=0 server_status part minecraft_log)
+	assertContains "$log_page" "00:06:00 $(printf '\033[31m')Could not pass event X"
+	assertContains "$log_page" "00:04:00 alice lost connection"
 }
 
 testRebootNeeded() {
@@ -220,6 +284,7 @@ testMissingFiles() {
 	rm "$SHUNIT_TMPDIR/snapshot"
 	page=$(server_status)
 	assertContains "$page" "packages  from unknown"
+	assertContains "$page" "age of guix packages unknown"
 	assertContains "$page" "no status yet"
 	assertContains "$(server_status login)" "no status yet"
 }
@@ -228,7 +293,7 @@ testPublicPage() {
 	days_ago 20 "$copy"
 	page=$(server_status public)
 	assertEquals "main pc isnt their business" "nothing broken, 1 checks ok" "$(printf '%s\n' "$page" | head -n 1)"
-	for private in "copy on main pc" "copied + tested" "sizes" "growth" "traffic" "last 24h" "packages  " "$home" "$backups"; do
+	for private in "copy on main pc" "copied + tested" "sizes" "growth" "traffic" "last 24h" "packages  " "online  " "java  " "waiting" "$home" "$backups"; do
 		assertNotContains "$private is public" "$page" "$private"
 	done
 	for detail in sshd LuckPerms "reachable at"; do assertContains "$page" "$detail"; done

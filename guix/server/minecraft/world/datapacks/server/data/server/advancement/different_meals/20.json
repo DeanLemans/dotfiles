@@ -1,14 +1,14 @@
 {
-	"parent": "server:different_meals/10",
+	"parent": "server:different_meals/15",
 	"display": {
 		"icon": {
 			"id": "minecraft:poisonous_potato",
 			"components": {
-				"minecraft:item_model": "matcha:ramen"
+				"minecraft:item_model": "matcha:green_curry"
 			}
 		},
-		"title": "chef of the server",
-		"description": "eat 20 different meals that heal 4 hearts or more: 1 crystal heart",
+		"title": "gordon ramsay",
+		"description": "eat 20 different meals that heal 4 hearts or more: 500 xp + 10 obols",
 		"frame": "challenge"
 	},
 	"criteria": {
@@ -17,8 +17,9 @@
 		}
 	},
 	"rewards": {
+		"experience": 500,
 		"loot": [
-			"matcha:advancement/crystal_heart_1"
+			"matcha:advancement/obol_10"
 		]
 	}
 }

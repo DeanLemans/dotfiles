@@ -26,6 +26,14 @@ check program disk-errors with path "@BTRFS@ device stats --check /"
 
 # age of backups: server-status
 
+# these 2 find the other problems ∴ smth else has to see when they stop
+check file alert-timer with path /var/log/server-alert.status
+    group system
+    if timestamp > 15 minutes then alert
+check file service-check-timer with path /var/log/server-service-check.status
+    group system
+    if timestamp > 15 minutes then alert
+
 check process sshd matching "sshd"
     group system
 check process yggdrasil matching "yggdrasil"
@@ -58,7 +66,7 @@ check host nncp with address 127.0.0.1
     onreboot nostart
     group networks
     if failed port @NNCP_PORT@ then alert
-check program nftables with path "@NFT@ list ruleset"
+check program nftables with path "@NFT@ list chain inet filter input"
     group system
     if status != 0 then alert
 

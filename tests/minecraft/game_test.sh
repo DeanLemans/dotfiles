@@ -21,7 +21,7 @@ oneTimeSetUp() {
 		}
 	done
 	patched=$(grep -oE '"(purpur-server/plugins|velocity/plugins|world/datapacks)/[^"]*\.(jar|zip)"' "$server/minecraft.scm" |
-		tr -d '"' | grep -v '/pack-fallback\.jar$')
+		tr -d '"' | grep -vE '/(pack-fallback|sort|repair|totem)\.jar$')
 	packs=$SHUNIT_TMPDIR/packs
 	mkdir "$packs"
 	grep -v '^#' "$manifest" > "$SHUNIT_TMPDIR/lines"
@@ -81,9 +81,14 @@ testJarsPatched() {
 	done
 }
 
-testPackFallbackCompiles() {
-	assertTrue "PackFallback.java doesnt fit velocity" \
-		"javac -proc:none -d '$SHUNIT_TMPDIR/classes' -cp '$cache/velocity/velocity.jar' $server/pack-fallback/PackFallback.java"
+# same classpath as own-plugin in minecraft.scm
+testOwnPluginsCompile() {
+	bsdtar -xf "$cache/purpur-server/purpur.jar" -C "$SHUNIT_TMPDIR" META-INF/libraries
+	api=$cache/velocity/velocity.jar:$(find "$SHUNIT_TMPDIR/META-INF" -name '*.jar' | tr '\n' ':')
+	for source in pack-fallback/PackFallback.java sort/Sort.java repair/Repair.java totem/Totem.java; do
+		assertTrue "$source doesnt fit the servers" \
+			"javac -proc:none -d '$SHUNIT_TMPDIR/classes' -cp '$api' $server/$source"
+	done
 }
 
 . shunit2

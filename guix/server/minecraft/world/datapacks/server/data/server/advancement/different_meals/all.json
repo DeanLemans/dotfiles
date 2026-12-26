@@ -1,0 +1,507 @@
+{
+	"parent": "server:different_meals/20",
+	"display": {
+		"icon": {
+			"id": "minecraft:poisonous_potato",
+			"components": {
+				"minecraft:item_model": "matcha:golden_apple_empanada"
+			}
+		},
+		"title": "ate the whole menu",
+		"description": "eat all 37 different meals that heal 4 hearts or more: 2 crystal hearts, 20 obols + 1000 xp",
+		"frame": "challenge"
+	},
+	"criteria": {
+		"matcha:apple_empanada": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:apple_empanada"
+					}
+				}
+			}
+		},
+		"matcha:baked_golden_apple": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:baked_golden_apple"
+					}
+				}
+			}
+		},
+		"matcha:bokguk": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:bokguk"
+					}
+				}
+			}
+		},
+		"matcha:bruschetta": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:bruschetta"
+					}
+				}
+			}
+		},
+		"matcha:canned_golden_apples": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:canned_golden_apples"
+					}
+				}
+			}
+		},
+		"matcha:carrot_cupcake": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:carrot_cupcake"
+					}
+				}
+			}
+		},
+		"matcha:cheese_pizza": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:cheese_pizza"
+					}
+				}
+			}
+		},
+		"matcha:crimson_stroganoff": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:crimson_stroganoff"
+					}
+				}
+			}
+		},
+		"matcha:fish_and_chips": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:fish_and_chips"
+					}
+				}
+			}
+		},
+		"matcha:french_toast": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:french_toast"
+					}
+				}
+			}
+		},
+		"matcha:glow_berry_crumble": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:glow_berry_crumble"
+					}
+				}
+			}
+		},
+		"matcha:gnocchi": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:gnocchi"
+					}
+				}
+			}
+		},
+		"matcha:golden_apple_empanada": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:golden_apple_empanada"
+					}
+				}
+			}
+		},
+		"matcha:golden_carrot_cupcake": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:golden_carrot_cupcake"
+					}
+				}
+			}
+		},
+		"matcha:green_curry": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:green_curry"
+					}
+				}
+			}
+		},
+		"matcha:honied_french_toast": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:honied_french_toast"
+					}
+				}
+			}
+		},
+		"matcha:ice_cream": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:ice_cream"
+					}
+				}
+			}
+		},
+		"matcha:japanese_curry": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:japanese_curry"
+					}
+				}
+			}
+		},
+		"matcha:kontomire_stew": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:kontomire_stew"
+					}
+				}
+			}
+		},
+		"matcha:latke": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:latke"
+					}
+				}
+			}
+		},
+		"matcha:meat_pizza": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:meat_pizza"
+					}
+				}
+			}
+		},
+		"matcha:mushroom_pizza": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:mushroom_pizza"
+					}
+				}
+			}
+		},
+		"matcha:mushroom_soup": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:mushroom_soup"
+					}
+				}
+			}
+		},
+		"matcha:oatmeal": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:oatmeal"
+					}
+				}
+			}
+		},
+		"matcha:pad_thai": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:pad_thai"
+					}
+				}
+			}
+		},
+		"matcha:paneer_makhani": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:paneer_makhani"
+					}
+				}
+			}
+		},
+		"matcha:pickled_potatoes": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:pickled_potatoes"
+					}
+				}
+			}
+		},
+		"matcha:pumpkin_curry": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:pumpkin_curry"
+					}
+				}
+			}
+		},
+		"matcha:pumpkin_empanada": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:pumpkin_empanada"
+					}
+				}
+			}
+		},
+		"matcha:ramen": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:ramen"
+					}
+				}
+			}
+		},
+		"matcha:red_mushroom_stroganoff": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:red_mushroom_stroganoff"
+					}
+				}
+			}
+		},
+		"matcha:springy_stroganoff": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:springy_stroganoff"
+					}
+				}
+			}
+		},
+		"matcha:stroganoff": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:stroganoff"
+					}
+				}
+			}
+		},
+		"matcha:sweet_berry_danish": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:sweet_berry_danish"
+					}
+				}
+			}
+		},
+		"matcha:sweet_berry_toast": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:sweet_berry_toast"
+					}
+				}
+			}
+		},
+		"matcha:warped_pizza": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:warped_pizza"
+					}
+				}
+			}
+		},
+		"matcha:warped_stroganoff": {
+			"trigger": "minecraft:consume_item",
+			"conditions": {
+				"item": {
+					"components": {
+						"minecraft:item_model": "matcha:warped_stroganoff"
+					}
+				}
+			}
+		}
+	},
+	"requirements": [
+		[
+			"matcha:apple_empanada"
+		],
+		[
+			"matcha:baked_golden_apple"
+		],
+		[
+			"matcha:bokguk"
+		],
+		[
+			"matcha:bruschetta"
+		],
+		[
+			"matcha:canned_golden_apples"
+		],
+		[
+			"matcha:carrot_cupcake"
+		],
+		[
+			"matcha:cheese_pizza"
+		],
+		[
+			"matcha:crimson_stroganoff"
+		],
+		[
+			"matcha:fish_and_chips"
+		],
+		[
+			"matcha:french_toast"
+		],
+		[
+			"matcha:glow_berry_crumble"
+		],
+		[
+			"matcha:gnocchi"
+		],
+		[
+			"matcha:golden_apple_empanada"
+		],
+		[
+			"matcha:golden_carrot_cupcake"
+		],
+		[
+			"matcha:green_curry"
+		],
+		[
+			"matcha:honied_french_toast"
+		],
+		[
+			"matcha:ice_cream"
+		],
+		[
+			"matcha:japanese_curry"
+		],
+		[
+			"matcha:kontomire_stew"
+		],
+		[
+			"matcha:latke"
+		],
+		[
+			"matcha:meat_pizza"
+		],
+		[
+			"matcha:mushroom_pizza"
+		],
+		[
+			"matcha:mushroom_soup"
+		],
+		[
+			"matcha:oatmeal"
+		],
+		[
+			"matcha:pad_thai"
+		],
+		[
+			"matcha:paneer_makhani"
+		],
+		[
+			"matcha:pickled_potatoes"
+		],
+		[
+			"matcha:pumpkin_curry"
+		],
+		[
+			"matcha:pumpkin_empanada"
+		],
+		[
+			"matcha:ramen"
+		],
+		[
+			"matcha:red_mushroom_stroganoff"
+		],
+		[
+			"matcha:springy_stroganoff"
+		],
+		[
+			"matcha:stroganoff"
+		],
+		[
+			"matcha:sweet_berry_danish"
+		],
+		[
+			"matcha:sweet_berry_toast"
+		],
+		[
+			"matcha:warped_pizza"
+		],
+		[
+			"matcha:warped_stroganoff"
+		]
+	],
+	"rewards": {
+		"experience": 1000,
+		"loot": [
+			"matcha:advancement/crystal_heart_2",
+			"matcha:advancement/obol_10",
+			"matcha:advancement/obol_10"
+		]
+	}
+}

@@ -81,7 +81,7 @@ minecraft only gets the new files when it starts, so `mc restart`. `mc status` s
 
 ### looking at shit
 
-`dashboard` shows whats broken, machine, checks, backups, last apply + minecraft in [wtf](https://github.com/wtfutil/wtf), and keeps updating. ctrl+c quits, a number or tab goes to a box so you can scroll it. on the main pc it opens the one of the server over ssh. terminal smaller than 116x30 or no wtf: it prints everything once. boxes are in `home/dot_config/wtf/config.yml`. login + tty1 after boot get a short version (`server-status login`), `dashboard top` is btop.
+`dashboard` shows whats broken, machine, memory by program, checks, backups, last apply, minecraft + its log in [wtf](https://github.com/wtfutil/wtf), and keeps updating. ctrl+c quits, a number or tab goes to a box so you can scroll it. on the main pc it opens the one of the server over ssh. terminal smaller than 116x40 or no wtf: it prints everything once. boxes are in `home/dot_config/wtf/config.yml`. login + tty1 after boot get a short version (`server-status login`), `dashboard top` is btop.
 
 history + disk growth get measured every 10 min, traffic comes from vnstat. `server-status public` is the long one with every monit check + plugin, thats also whats on the status page. `server-status problems` prints only whats broken. shepherd gives up on a service after a few failed starts in a row.
 

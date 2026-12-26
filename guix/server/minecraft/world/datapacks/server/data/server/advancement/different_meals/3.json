@@ -8,7 +8,7 @@
 			}
 		},
 		"title": "not a picky eater",
-		"description": "eat 5 different meals that heal 4 hearts or more: 100 xp",
+		"description": "eat 3 different meals that heal 4 hearts or more: 100 xp",
 		"frame": "task"
 	},
 	"criteria": {

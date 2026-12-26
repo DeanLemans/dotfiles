@@ -30,7 +30,11 @@ start_servers() {
 }
 
 server_state() { # server
-	status=$(herd status "$1" 2> /dev/null) || status=
+	if ! status=$(herd status "$1" 2> /dev/null); then
+		# no answer ≠ stopped, backup.sh would copy half written world. no socket = its shepherd is off
+		if [ -S "$MC_SHEPHERD_SOCKET" ]; then echo unknown; else echo stopped; fi
+		return
+	fi
 	case $status in
 		*"It is running"*) echo running ;;
 		*"It is starting"*) echo starting ;;
@@ -42,10 +46,16 @@ server_state() { # server
 
 # fifo w/o reader blocks
 send() { # server command
-	case $(server_state "$1") in running | starting) ;; *)
-		echo "$1 isnt running" >&2
-		return 1
-		;;
+	case $(server_state "$1") in
+		running | starting) ;;
+		unknown)
+			echo "the minecraft shepherd doesnt answer, as root: herd status minecraft" >&2
+			return 1
+			;;
+		*)
+			echo "$1 isnt running" >&2
+			return 1
+			;;
 	esac
 	timeout 5 sh -c 'printf "%s\n" "$2" > "$1/.console"' sh "$(server_dir "$1")" "$2"
 }
@@ -61,7 +71,7 @@ fi
 print_row() { # name version state
 	case $3 in
 		ok | own | running) color=$green ;;
-		NOT* | GONE | stopped | failing) color=$red ;;
+		NOT* | GONE | stopped | failing | unknown) color=$red ;;
 		*) color=$yellow ;;
 	esac
 	printf '  %-44s%-26s%s%s%s\n' "$1" "$2" "$color" "$3" "$plain"
@@ -157,7 +167,7 @@ usage: mc <command>
   stop                stop velocity + purpur (saves the world), warns players 10 sec before
   restart             stop + start, loads the files of the last apply, warns players 30 sec before
   status              whats running, plugins, datapacks + if they are up to date
-  state <server>      running, starting, stopping, failing or stopped
+  state <server>      running, starting, stopping, failing, stopped or unknown
   cmd <server> <command...>   run a console command + show what the log says, e.g. mc cmd purpur list
   console <server>    its log + type commands (ctrl+c leaves, the server keeps running)
   log <server>        follow its log file

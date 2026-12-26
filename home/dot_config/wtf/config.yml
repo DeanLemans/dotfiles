@@ -1,5 +1,5 @@
 # `dashboard` on the server, each box = `server-status part <name>`. docs: https://wtfutil.com/configuration/
-# needs 116x30, server-status checks that. ctrl+c = quit (q only w/o focused box), ctrl+r = refresh, tab or number = focus a box, then arrows scroll
+# needs 116x40, server-status checks that. ctrl+c = quit (q only w/o focused box), ctrl+r = refresh, tab or number = focus a box, then arrows scroll
 wtf:
   colors:
     border:
@@ -10,7 +10,7 @@ wtf:
   grid:
     # 0 = what is left
     columns: [66, 0]
-    rows: [6, 8, 4, 5, 6, 0]
+    rows: [6, 11, 6, 5, 6, 0]
   mods:
     status:
       type: cmdrunner
@@ -51,7 +51,15 @@ wtf:
       args: [part, last_apply]
       enabled: true
       refreshInterval: 30s
-      position: {top: 4, left: 0, width: 1, height: 2}
+      position: {top: 4, left: 0, width: 1, height: 1}
+    memory:
+      type: cmdrunner
+      title: memory by program
+      cmd: ~/.local/bin/server-status
+      args: [part, memory]
+      enabled: true
+      refreshInterval: 10s
+      position: {top: 5, left: 0, width: 1, height: 1}
     checks:
       type: cmdrunner
       title: checks
@@ -67,4 +75,13 @@ wtf:
       args: [part, minecraft]
       enabled: true
       refreshInterval: 1m
-      position: {top: 3, left: 1, width: 1, height: 3}
+      position: {top: 3, left: 1, width: 1, height: 2}
+    minecraft_log:
+      type: cmdrunner
+      title: minecraft log
+      cmd: ~/.local/bin/server-status
+      args: [part, minecraft_log]
+      enabled: true
+      refreshInterval: 5s
+      tail: true
+      position: {top: 5, left: 1, width: 1, height: 1}

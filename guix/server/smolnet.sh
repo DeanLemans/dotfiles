@@ -59,8 +59,13 @@ case $protocol in
 		case $request in
 			'GET /resourcepack.zip '*)
 				pack=/etc/minecraft/resourcepack.zip
+				# 200 w/ 0 bytes = client doesnt try backup name
+				size=$(wc -c < "$pack") || {
+					printf 'HTTP/1.0 500 no resource pack\r\nConnection: close\r\n\r\n'
+					exit 1
+				}
 				printf 'HTTP/1.0 200 OK\r\nContent-Type: application/zip\r\nContent-Length: %d\r\nConnection: close\r\n\r\n' \
-					"$(wc -c < "$pack")"
+					"$size"
 				cat "$pack"
 				exit 0
 				;;

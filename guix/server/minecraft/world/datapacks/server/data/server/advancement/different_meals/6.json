@@ -1,0 +1,24 @@
+{
+	"parent": "server:different_meals/3",
+	"display": {
+		"icon": {
+			"id": "minecraft:poisonous_potato",
+			"components": {
+				"minecraft:item_model": "matcha:meat_pizza"
+			}
+		},
+		"title": "home cook",
+		"description": "eat 6 different meals that heal 4 hearts or more: 5 obols",
+		"frame": "goal"
+	},
+	"criteria": {
+		"eaten": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"rewards": {
+		"loot": [
+			"matcha:advancement/obol_5"
+		]
+	}
+}

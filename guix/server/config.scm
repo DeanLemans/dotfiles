@@ -9,6 +9,7 @@
              (guix channels)
              (guix packages)
              (guix utils)
+             (ice-9 match)
              (ice-9 rdelim)
              (ice-9 regex)
              (sops secrets)
@@ -143,10 +144,10 @@
                  (nftables-configuration
                   (ruleset %nftables-ruleset)))
         (service openntpd-service-type)
-        ;; low ram: asks biggest process to quit ∴ java still saves world, kernel would just kill it. never what i need to get back in
+        ;; low ram: asks biggest process to quit, kernel would just kill it. java + what i need to get back in only when nothing else is left
         (service earlyoom-service-type
                  (earlyoom-configuration
-                  (avoid-regexp "^(shepherd|sshd.*|yggdrasil)$")))
+                  (avoid-regexp "^(shepherd|sshd.*|yggdrasil|java)$")))
         (service zram-device-service-type
                  (zram-device-configuration
                   (size "4G")
@@ -155,18 +156,6 @@
         ;; weekly like logs of services, these arent from one
         (simple-service 'more-logs log-rotation-service-type
                         '("/var/log/monit.log" "/var/log/server-apply.log" "/var/log/server-build.log"))
-        ;; 1st of month: drops generations older than 1 month. nostr is built outside system, build.sh keeps its libraries
-        (simple-service 'guix-gc shepherd-root-service-type
-                        (list (shepherd-timer '(guix-gc) "0 12 1 * *"
-                                              #~(#$(file-append (specification->package "guix") "/bin/guix")
-                                                 "gc" "--delete-generations=1m")
-                                              #:requirement '(user-processes guix-daemon))))
-        ;; disk tests itself, 2nd sunday ≠ scrub week. failed = monit smart check (-l selftest)
-        (simple-service 'disk-self-test shepherd-root-service-type
-                        (list (shepherd-timer '(disk-self-test) "0 6 8-14 * 0"
-                                              #~(#$(file-append (specification->package "smartmontools") "/sbin/smartctl")
-                                                 "-t" "long" #$%smart-device)
-                                              #:requirement '(user-processes))))
         ;; reads everything once a month ∴ rotten blocks show up in monit (disk-errors) before backups are full of them
         (service btrfs-scrub-service-type
                  (btrfs-scrub-configuration
@@ -225,21 +214,60 @@
                                             #:log-file "/var/log/monit-daemon.log"))))
                                (stop #~(make-kill-destructor)))))
         ;; traffic row of dashboard
-        (service vnstat-service-type)
-        (simple-service 'alert shepherd-root-service-type
-                        (list (shepherd-timer '(alert) "*/5 * * * *"
-                                              #~(#$(script "alert" (local-file "alert.sh")
-                                                           "coreutils" "curl" "grep" "sed" "s6")
-                                                 #$%server-status #$%user)
-                                              #:requirement '(networking user-processes sops-secrets monit))))))
+        (service vnstat-service-type)))
+
+;; every timer except server-apply: name, schedule, time limit, requirement, command
+;; server-job.sh reports when 1 fails ∴ requirement only what it cant start without, else it waits + nobody knows
+(define %jobs
+  (list
+   (list 'alert "*/5 * * * *" "4m" '(networking user-processes)
+         (script "alert" (local-file "alert.sh") "coreutils" "curl" "grep" "sed" "s6")
+         %server-status %user)
+   (list 'service-check "*/5 * * * *" "4m" '(user-processes)
+         (program-file "service-check" #~(primitive-load #$(local-file "service-check.scm"))))
+   ;; for finger + status page (smolnet.sh)
+   (list 'status-snapshot "*/10 * * * *" "9m" '(user-processes)
+         (script "status-snapshot" (local-file "status-snapshot.sh") "coreutils" "curl" "grep" "sed" "s6")
+         %server-status)
+   ;; players use name ∵ ip changes
+   (list 'dns-update "*/5 * * * *" "4m" '(networking user-processes)
+         (script "dns-update" (local-file "dns-update.sh") "coreutils" "curl" "grep")
+         (shared "publicName") (shared "publicNameBackup"))
+   (list 'backup "30 4 * * *" "8h" '(user-processes)
+         (script "backup" (local-file "backup.sh")
+                 "btrbk" "btrfs-progs" "coreutils" "grep" "tar" "zstd" "age")
+         (local-file "btrbk.conf") (local-file "backup-recipient.txt"))
+   (list 'build-binaries "0 5 * * *" "8h" '(networking user-processes guix-daemon)
+         (script "build-binaries" (local-file "build.sh") "coreutils" "grep" "s6" "diffutils")
+         (local-file "../channels.scm"))
+   ;; 1st of month: drops generations older than 1 month. nostr is built outside system, build.sh keeps its libraries
+   (list 'guix-gc "0 12 1 * *" "8h" '(user-processes guix-daemon)
+         (file-append (specification->package "guix") "/bin/guix") "gc" "--delete-generations=1m")
+   ;; disk tests itself, 2nd sunday ≠ scrub week. failed = monit smart check (-l selftest)
+   (list 'disk-self-test "0 6 8-14 * 0" "5m" '(user-processes)
+         (file-append (specification->package "smartmontools") "/sbin/smartctl") "-t" "long" %smart-device)))
+
+(define %server-job
+  (script "server-job" (local-file "server-job.sh") "coreutils" "grep" "util-linux"))
+
+(define %services-jobs
+  (list (simple-service 'jobs shepherd-root-service-type
+                        (map (match-lambda
+                               ((name schedule limit requirement command ...)
+                                (shepherd-timer (list name) schedule
+                                                #~(#$%server-job #$(symbol->string name) #$limit #$@command)
+                                                #:requirement requirement)))
+                             %jobs))))
 
 ;; reconfigure leaves running services on old config ∴ server-apply restarts these. nftables + sops-secrets are one-shot
+;; timers too: they keep their old script till restart. stops a running backup, next one is tomorrow
 (define %services-restart-list
   (list (simple-service 'restart-list etc-service-type
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
                                          (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd")
+                                                 (map (compose symbol->string car) %jobs)
                                                  (filter-map (lambda (entry)
                                                                (and (cadddr entry)
                                                                     (symbol->string (car entry))))
@@ -257,12 +285,7 @@
         (simple-service 'server-apply shepherd-root-service-type
                         (list (shepherd-timer '(server-apply) "* * * * *"
                                               #~("/etc/server-apply")
-                                              #:requirement '(networking user-processes))
-                              (shepherd-timer '(build-binaries) "0 5 * * *"
-                                              #~(#$(script "build-binaries" (local-file "build.sh")
-                                                           "coreutils" "grep" "s6" "diffutils" "util-linux")
-                                                 #$(local-file "../channels.scm"))
-                                              #:requirement '(networking user-processes guix-daemon))))))
+                                              #:requirement '(networking user-processes))))))
 
 ;; where server can be reached, for server-status. onion only has ports in arti.toml
 (define %addresses
@@ -292,33 +315,8 @@
                         (map (lambda (protocol) (url protocol onion (protocol-port protocol))) '(http gemini gopher finger)))
                  "  gnunet: gnunet-search deanlemans\n"))))
 
-;; for finger + status page (smolnet.sh)
-(define %services-status-snapshot
-  (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))
-        (simple-service 'status-snapshot shepherd-root-service-type
-                        (list (shepherd-timer '(status-snapshot) "*/10 * * * *"
-                                              #~(#$(script "status-snapshot" (local-file "status-snapshot.sh")
-                                                           "coreutils" "curl" "grep" "sed" "s6")
-                                                 #$%server-status)
-                                              #:requirement '(user-processes monit))))))
-
-(define %services-backup
-  (list (simple-service 'backup shepherd-root-service-type
-                        (list (shepherd-timer '(backup) "30 4 * * *"
-                                              #~(#$(script "backup" (local-file "backup.sh")
-                                                           "btrbk" "btrfs-progs" "coreutils" "grep" "tar" "zstd" "age")
-                                                 #$(local-file "btrbk.conf")
-                                                 #$(local-file "backup-recipient.txt"))
-                                              #:requirement '(user-processes))))))
-
-;; players use name ∵ ip changes
-(define %services-dns-update
-  (list (simple-service 'dns-update shepherd-root-service-type
-                        (list (shepherd-timer '(dns-update) "*/5 * * * *"
-                                              #~(#$(script "dns-update" (local-file "dns-update.sh")
-                                                           "coreutils" "curl" "grep")
-                                                 #$(shared "publicName") #$(shared "publicNameBackup"))
-                                              #:requirement '(networking user-processes sops-secrets))))))
+(define %services-addresses
+  (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))))
 
 ;; always #t ∵ failed fastfetch must not block console login
 (define %services-console
@@ -358,14 +356,13 @@
           %services-home
           %services-secrets
           %services-monitoring
-          %services-dns-update
+          %services-jobs
           %services-console
           %services-minecraft
           %services-site
           %services-boot-report
-          %services-backup
           %services-apply
-          %services-status-snapshot
+          %services-addresses
           %services-networks
           %services-restart-list))
 

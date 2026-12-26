@@ -19,7 +19,7 @@ status_lines() {
 	# chat has no fixed width ∴ squeeze columns
 	{ cat /run/server-status.txt 2> /dev/null || echo "no status yet, its written every 10 min"; } |
 		sed 's/^ *//; s/  */ /g' |
-		grep -E '^(written|last backup:|minecraft [0-9]|(purpur|velocity) (running|starting|stopping|stopped|failing)$|no status yet)'
+		grep -E '^(written|last backup:|minecraft [0-9]|(purpur|velocity) (running|starting|stopping|stopped|failing|unknown)$|no status yet)'
 }
 
 # -F follows new latest.log, -n 0 = old chat stays unanswered

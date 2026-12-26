@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "redstone",
+	"ingredients": [
+		"minecraft:redstone_block"
+	],
+	"result": {
+		"id": "minecraft:redstone",
+		"count": 9
+	},
+	"show_notification": false
+}

@@ -1,10 +1,12 @@
 ;; site on every protocol: (protocol-port name) + yggdrasil address > services
 ;; server user needs to own /srv/site, as root: chown -R <user>:users /srv/site
 (use-modules (gnu)
-             (guix packages))
+             (guix packages)
+             (srfi srfi-1))
 (use-service-modules networking shepherd)
 
 (define daemon (load "daemon.scm"))
+(define system-account (load "system-account.scm"))
 (define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
 (define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
@@ -26,8 +28,11 @@
 (lambda (protocol-port address)
   (define (port-string name) (number->string (protocol-port name)))
 
+  ;; w/o timeout dead connections stay forever + at 100 shepherd closes every new one
+  ;; 10 min ∵ resource pack on slow internet
   (define (smolnet name)
-    (list %smolnet (symbol->string name)))
+    (list (file-append (specification->package "coreutils") "/bin/timeout") "600"
+          %smolnet (symbol->string name)))
 
   ;; started /connection
   (define (inetd-service name)
@@ -41,26 +46,26 @@
                  (list (endpoint (make-socket-address AF_INET INADDR_ANY #$port))
                        (endpoint (make-socket-address AF_INET6 IN6ADDR_ANY #$port)))
                  #:service-name-stem #$(symbol->string name)
-                 #:user "nobody" #:group "nogroup"))
+                 #:user "smolnet" #:group "smolnet"))
        (stop #~(make-inetd-destructor)))))
 
   ;; socat does tls, target = what it connects client to
   (define (tls-service name target)
     (let ((port (protocol-port name)))
       (daemon (list name) (format #f "~a on tls ~a (socat)" name port)
-              (list (file-append (specification->package "socat") "/bin/socat")
-                    (format #f "OPENSSL-LISTEN:~a,pf=ip6,reuseaddr,fork,cert=/var/lib/smolnet-tls/cert.pem,key=/var/lib/smolnet-tls/key.pem,verify=0" port)
+              (list (file-append (specification->package "socat") "/bin/socat") "-T" "600"
+                    (format #f "OPENSSL-LISTEN:~a,pf=ip6,reuseaddr,keepalive,fork,max-children=100,cert=/var/lib/smolnet-tls/cert.pem,key=/var/lib/smolnet-tls/key.pem,verify=0" port)
                     target)
-              #:user "nobody" #:group "nogroup"
+              #:user "smolnet" #:group "smolnet"
               #:requirement '(networking user-processes smolnet-tls))))
 
   (define (script-address name)
-    #~(string-append "EXEC:" #$%smolnet " " #$(symbol->string name)))
+    #~(string-append "EXEC:" (string-join (list #$@(smolnet name)))))
 
   (define gmid.conf
     (plain-file "gmid.conf"
-                (format #f "# chroot defaults to the home of user = /nonexistent for nobody. paths are relative to it, cert + key not
-user \"nobody\"
+                (format #f "# chroot defaults to the home of user. paths are relative to it, cert + key not
+user \"gmid\"
 chroot \"/srv/site/gemini\"
 server \"*\" {
 	# not * : w/o a host name (visitors use the bare address) gmid compares the request w/ the listen
@@ -77,7 +82,7 @@ server \"*\" {
   ;; relative paths (pid, temp files) are in -p
   (define nginx.conf
     (mixed-text-file "nginx.conf" "daemon off;
-user nobody nogroup;
+user nginx nginx;
 pid nginx.pid;
 events {}
 http {
@@ -105,6 +110,10 @@ http {
 "))
 
   (list
+   ;; own user each ∴ hole in 1 cant kill/read others
+   (simple-service 'site-accounts account-service-type
+                   (append-map (lambda (name) (system-account name "/var/empty"))
+                               '("nginx" "geomyidae" "gmid" "guppy" "smolnet")))
    (simple-service 'site-dirs activation-service-type
                    #~(begin
                        (use-modules (guix build utils))
@@ -120,14 +129,14 @@ http {
              (list (file-append (specification->package "geomyidae") "/bin/geomyidae")
                    "-d" "-e" "-b" "/srv/site/gopher"
                    "-p" (port-string 'gopher) "-o" (port-string 'gopher)
-                   "-u" "nobody" "-g" "nogroup")
+                   "-u" "geomyidae" "-g" "geomyidae")
              #:log "geomyidae")
      (daemon '(gemini gmid) "gemini (gmid), self signed cert in /var/lib/gmid."
              (list (file-append (specification->package "gmid") "/bin/gmid") "-f" "-c" gmid.conf)
              #:requirement '(networking user-processes yggdrasil)
              #:prepare (self-signed-cert "/var/lib/gmid")
              #:log "gmid")
-     (daemon '(guppy) "guppy (udp), chroots into /srv/site/gemini + drops to nobody."
+     (daemon '(guppy) "guppy (udp), chroots into /srv/site/gemini + drops to user guppy."
              (list (file-append %guppys "/bin/guppys"))
              #:directory "/srv/site/gemini")))
    (simple-service
@@ -136,14 +145,14 @@ http {
            (provision '(smolnet-tls))
            (requirement '(user-processes))
            (one-shot? #t)
-           (documentation "Self signed cert for the tls protocols, owned by nobody.")
+           (documentation "Self signed cert for the tls protocols, key readable by group smolnet.")
            (start #~(lambda _
                       #$(self-signed-cert "/var/lib/smolnet-tls")
-                      (let ((pw (getpwnam "nobody")))
-                        (for-each (lambda (file) (chown file (passwd:uid pw) (passwd:gid pw)))
-                                  '("/var/lib/smolnet-tls"
-                                    "/var/lib/smolnet-tls/cert.pem"
-                                    "/var/lib/smolnet-tls/key.pem")))
+                      ;; folder first + root owned ∵ chown follows symlinks, it wasnt always root owned
+                      (chown "/var/lib/smolnet-tls" 0 0)
+                      (chown "/var/lib/smolnet-tls/cert.pem" 0 0)
+                      (chown "/var/lib/smolnet-tls/key.pem" 0 (passwd:gid (getpwnam "smolnet")))
+                      (chmod "/var/lib/smolnet-tls/key.pem" #o640)
                       #t)))
           (inetd-service 'finger)
           (inetd-service 'status)

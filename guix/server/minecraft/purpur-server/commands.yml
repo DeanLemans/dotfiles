@@ -1,0 +1,8 @@
+# short commands, run as the player who types them ∴ they need permission for the real one
+aliases:
+  goon:
+    - trigger goon
+  hidename:
+    - trigger hide_name
+  johnpork:
+    - trigger john_pork

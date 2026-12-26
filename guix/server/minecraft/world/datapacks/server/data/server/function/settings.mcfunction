@@ -20,6 +20,9 @@ execute in minecraft:overworld run difficulty easy
 execute in minecraft:the_nether run difficulty easy
 execute in minecraft:the_end run difficulty easy
 
+# everyone w/o a bed spawns exactly on worldspawn, default is up to 10 blocks around it
+execute in minecraft:overworld run gamerule respawn_radius 0
+
 # border is per dimension world data, no config for it. nether + end stay default (none)
 execute in minecraft:overworld run worldborder set 60000
 
@@ -40,3 +43,8 @@ function server:metal_armor/check
 scoreboard objectives add last_yaw dummy
 scoreboard objectives add checks_without_looking dummy
 function server:slow_healing/check
+
+scoreboard objectives add hide_name trigger
+scoreboard objectives add goon trigger
+scoreboard objectives add john_pork trigger
+function server:triggers

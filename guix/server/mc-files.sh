@@ -81,7 +81,7 @@ other() { # path url
 			build=$(printf '%s' "$2" | sed 's|.*/purpur/[^/]*/\([0-9]*\)/download|\1|')
 			version="build $build"
 			link=https://purpurmc.org/download/purpur
-			latest=$(get "https://api.purpurmc.org/v2/purpur/$minecraft" | jq -r .builds.latest) || return 1
+			latest=$(get "https://api.purpurmc.org/v2/purpur/$minecraft" | jq -er .builds.latest) || return 1
 			[ "$latest" = "$build" ] || new_url=https://api.purpurmc.org/v2/purpur/$minecraft/$latest/download
 			new_version="build $latest"
 			;;
@@ -89,20 +89,21 @@ other() { # path url
 			version=$(printf '%s' "${2##*/velocity-}" | sed 's/\.jar$//')
 			link=https://papermc.io/downloads/velocity
 			newest=$(get https://fill.papermc.io/v3/projects/velocity/versions |
-				jq -r '[.versions[].version.id | select(test("SNAPSHOT") | not)][0]') || return 1
+				jq -er '[.versions[].version.id | select(test("SNAPSHOT") | not)][0]') || return 1
 			latest=$(get "https://fill.papermc.io/v3/projects/velocity/versions/$newest/builds/latest") || return 1
-			candidate=$(printf '%s' "$latest" | jq -r '.downloads["server:default"].url')
+			candidate=$(printf '%s' "$latest" | jq -er '.downloads["server:default"].url') || return 1
+			id=$(printf '%s' "$latest" | jq -er .id) || return 1
 			[ "$candidate" = "$2" ] || new_url=$candidate
-			new_version="$newest-$(printf '%s' "$latest" | jq -r .id)"
+			new_version="$newest-$id"
 			;;
 		https://download.geysermc.org/v2/projects/*)
 			project=$(printf '%s' "$2" | sed 's|.*/projects/\([^/]*\)/.*|\1|')
 			platform=${2##*/}
 			version=$(printf '%s' "$2" | sed 's|.*/versions/\([^/]*\)/builds/\([^/]*\)/.*|\1 build \2|')
 			link=https://geysermc.org/download
-			newest=$(get "https://download.geysermc.org/v2/projects/$project" | jq -r '.versions[-1]') || return 1
+			newest=$(get "https://download.geysermc.org/v2/projects/$project" | jq -er '.versions[-1]') || return 1
 			build=$(get "https://download.geysermc.org/v2/projects/$project/versions/$newest/builds" |
-				jq -r '.builds[-1].build') || return 1
+				jq -er '.builds[-1].build') || return 1
 			candidate=https://download.geysermc.org/v2/projects/$project/versions/$newest/builds/$build/downloads/$platform
 			[ "$candidate" = "$2" ] || new_url=$candidate
 			new_version="$newest build $build"
@@ -177,6 +178,7 @@ while read -r hash path url; do
 		printf '%s\t%s\t%s\t%s\n' "$path" "$version" "$state" "$link"
 		continue
 	fi
+	case $state in "NOT CHECKED" | GONE) echo "$path: $state, stays. $link" >&2 ;; esac
 	[ -n "$new_url" ] || continue
 	if [ -z "$new_hash" ]; then
 		get -m 300 -L -o "$work/download" "$new_url" || {

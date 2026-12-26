@@ -1,0 +1,10 @@
+name: sort
+version: '1'
+author: Dean
+main: Sort
+api-version: '26.3'
+depend: [Minepacks]
+commands:
+  sort:
+    description: sorts your inventory + backpack, hotbar stays
+    usage: only for players

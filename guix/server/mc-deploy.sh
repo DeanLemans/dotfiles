@@ -33,15 +33,14 @@ management=$(cat /run/secrets/mc-management-secret)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 : > "$work/deployed"
+# server-status problems shows it till next deploy
+problems=$MC_DATA_DIR/.deploy-problems-$server
+rm -f "$problems"
 
 put() { # source destination mode
 	cmp -s "$1" "$2" && return 0
-	mkdir -p "${2%/*}"
-	rm -f "$2.new"
-	cp "$1" "$2.new"
-	chmod "$3" "$2.new"
-	mv "$2.new" "$2"
-	echo "updated $2"
+	mkdir -p "${2%/*}" && rm -f "$2.new" && cp "$1" "$2.new" && chmod "$3" "$2.new" && mv "$2.new" "$2" &&
+		echo "updated $2"
 }
 
 # destinations relative to $MC_DATA_DIR
@@ -53,9 +52,9 @@ done < /etc/minecraft/downloads
 
 # as yq paths, deleted ∴ server writes its default
 removed_keys() { # format last current
-	yq -p "$1" -o json "$2" > "$work/last.json"
-	yq -p "$1" -o json "$3" > "$work/current.json"
-	jq -rn --slurpfile last "$work/last.json" --slurpfile current "$work/current.json" '
+	yq -p "$1" -o json "$2" > "$work/last.json" &&
+		yq -p "$1" -o json "$3" > "$work/current.json" &&
+		jq -rn --slurpfile last "$work/last.json" --slurpfile current "$work/current.json" '
 		def leaves: to_entries[] | .key as $k
 			| if (.value | type) == "object" then .value | leaves | [$k] + . else [$k] end;
 		[$current[0] // {} | leaves] as $keep
@@ -64,7 +63,8 @@ removed_keys() { # format last current
 }
 
 # overrides get merged into servers own file ∴ it keeps defaults + migrations. > $work/merged
-merge() { # repo_file filled_file destination
+# set -e doesnt work in here (called w/ if) ∴ || return
+merge() { # repo_file filled_file destination mode
 	case $3 in
 		*.properties) format=props ;;
 		*.json) format=json ;;
@@ -76,15 +76,14 @@ merge() { # repo_file filled_file destination
 	else
 		cp -f "$3" "$work/merged"
 		if [ -f "$last" ]; then
-			removed=$(removed_keys "$format" "$last" "$1")
-			[ -z "$removed" ] || yq -i -p "$format" -o "$format" "del($removed)" "$work/merged"
+			removed=$(removed_keys "$format" "$last" "$1") || return 1
+			[ -z "$removed" ] || yq -i -p "$format" -o "$format" "del($removed)" "$work/merged" || return 1
 		fi
 		yq eval-all -p "$format" -o "$format" 'select(fileIndex == 0) * select(fileIndex == 1)' \
-			"$work/merged" "$2" > "$work/merged.new"
+			"$work/merged" "$2" > "$work/merged.new" || return 1
 		mv "$work/merged.new" "$work/merged"
 	fi
-	mkdir -p "${last%/*}"
-	cp -f "$1" "$last"
+	put "$work/merged" "$3" "$4" && mkdir -p "${last%/*}" && cp -f "$1" "$last"
 }
 
 (cd /etc/minecraft/configs && find . -type f) > "$work/configs"
@@ -105,8 +104,15 @@ while IFS= read -r file; do
 	case $file in
 		world/datapacks/*) ;;
 		*.yml | *.json | *.properties)
-			merge "$source" "$filled" "$file"
-			filled=$work/merged
+			if ! merge "$source" "$filled" "$file" "$mode"; then
+				# w/ secret = who may log in ∴ never start w/ smth else
+				[ "$mode" != 600 ] || {
+					echo "mc-deploy: cant merge $file, it has a secret in it ∴ $server doesnt start" >&2
+					exit 1
+				}
+				echo "$server: cant merge $file, runs w/ its old one. why: ~minecraft/.local/state/$server.log" | tee -a "$problems"
+			fi
+			continue
 			;;
 	esac
 	put "$filled" "$file" "$mode"

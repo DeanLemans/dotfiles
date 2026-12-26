@@ -42,6 +42,13 @@ oneTimeSetUp() {
 			{\"type\": \"minecraft:item\", \"name\": \"minecraft:raw\"}]}]}]}"
 	done
 	cp "$matcha/data/minecraft/loot_table/blocks/gold_ingot.json" "$matcha/data/minecraft/loot_table/blocks/nether_gold_ore.json"
+	for ore in redstone_ore deepslate_redstone_ore; do
+		file "$matcha" "data/minecraft/loot_table/blocks/$ore.json" "{\"pools\": [{\"rolls\": 1, \"entries\": [{\"type\": \"minecraft:alternatives\", \"children\": [
+			$silk, {\"type\": \"minecraft:item\", \"name\": \"minecraft:bone\"}]}]}]}"
+	done
+	file "$matcha" data/minecraft/loot_table/entities/witch.json '{"pools": [
+		{"rolls": 3, "entries": [{"type": "minecraft:item", "name": "minecraft:spider_eye"}]},
+		{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:glowstone_dust"}], "condition": {"type": "minecraft:killed_by_player"}}]}'
 	for number in $(seq 20); do
 		file "$matcha" "data/matcha/recipe/food/meal$number.json" "$(food "meal$number" 96)"
 	done
@@ -56,6 +63,9 @@ oneTimeSetUp() {
 	file "$lib" overlay-107/data/minecraft/loot_table/entities/zombie.json "{\"type\": \"minecraft:entity\", \"pools\": [$vanilla, $(pool mob_heads)]}"
 	file "$lib" overlay-129/data/minecraft/loot_table/entities/zombie.json "{\"pools\": [$vanilla, $(pool future)]}"
 	file "$lib" overlay-129/data/lib/enchantment/future.json '{"max_cost": {"base": 30}}'
+	file "$lib" data/minecraft/loot_table/entities/witch.json '{"pools": [
+		{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "vanilla:entities/witch"}]},
+		{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "mob_heads:entities/witch"}]}]}'
 	file "$lib" data/minecraft/loot_table/entities/cow.json "{\"pools\": [$(pool mob_heads)]}"
 	file "$lib" pack.mcmeta '{"pack": {"min_format": [88, 0], "max_format": [129, 0]}, "overlays": {"entries": [
 		{"directory": "overlay-107", "min_format": 107, "max_format": [129, 0]},
@@ -176,6 +186,17 @@ testBlastFurnaceAndKiln() {
 	assertFalse "nether gold doubled" "[ -e '$tables/blocks/nether_gold_ore.json' ]"
 }
 
+testRedstoneDrops() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	for ore in redstone_ore deepslate_redstone_ore; do
+		assertEquals "$ore, silk touch only gives the ore" \
+			'[["minecraft:ore","minecraft:bone"],[null,"minecraft:redstone"]]' \
+			"$(jq -c '[.pools[].entries[0].children | map(.name)]' "$tables/blocks/$ore.json")"
+	done
+	assertEquals '["minecraft:spider_eye","minecraft:glowstone_dust","mob_heads:entities/witch","minecraft:redstone"]' "$(pools_of entities/witch)"
+	assertEquals "only when a player kills it" '{"type":"minecraft:killed_by_player"}' "$(jq -c '.pools[-1].condition' "$tables/entities/witch.json")"
+}
+
 testFurnaceLikeVanilla() {
 	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	furnace=$pack/data/server/recipe/furnace
@@ -205,6 +226,8 @@ testMeals() {
 	assertEquals 20 "$(find "$advancements/new_meal" -name '*.json' | wc -l)"
 	assertFalse "snack is a meal" "[ -e '$advancements/new_meal/snack.json' ]"
 	assertEquals '[20,20]' "$(jq -c '[(.criteria | length), (.requirements[0] | length)]' "$advancements/meal_eaten.json")"
+	assertEquals "every meal needed" '[20,20,1]' \
+		"$(jq -c '[(.criteria | length), (.requirements | length), (.requirements[0] | length)]' "$advancements/different_meals/all.json")"
 }
 
 costs_of() { # enchantment: min max weight anvil
@@ -227,7 +250,8 @@ testTableCosts() {
 
 testOverpoweredWorn() {
 	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
-	assertEquals "$(printf 'function server:overpowered_worn/count {enchantment:"%s"}\n' matcha:big vane_enchantments:wings)" \
+	assertEquals "$(printf 'function server:overpowered_worn/count {enchantment:"%s"}\n' matcha:big vane_enchantments:wings &&
+		echo 'execute if items entity @s armor.* *[minecraft:enchantments~[{enchantments:"matcha:angry"}]] run scoreboard players add @s overpowered_worn 1')" \
 		"$(cat "$pack/data/server/function/overpowered_worn/count_all.mcfunction")"
 	assertContains "$(cat "$pack/data/matcha/function/setup/scoreboard/player_setup.mcfunction")" "execute unless score @s Hearts matches 1.. store result score @s Hearts run"
 }

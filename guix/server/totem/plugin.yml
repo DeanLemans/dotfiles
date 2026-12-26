@@ -1,0 +1,9 @@
+name: totem
+version: '1'
+author: Dean
+main: Totem
+api-version: '26.3'
+commands:
+  totem:
+    description: totems work anywhere in your inventory, on/off
+    usage: only for players

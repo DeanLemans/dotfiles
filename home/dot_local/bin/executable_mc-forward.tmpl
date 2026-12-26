@@ -2,7 +2,10 @@
 # neoforge client cant connect to ipv6 ∴ join 127.0.0.1:{{ .minecraftPort }}, forwarded to server over yggdrasil
 set -u
 . "$HOME/.local/lib/daemon-lock.sh"
-command -v socat > /dev/null 2>&1 || exit 0
+command -v socat > /dev/null 2>&1 || {
+	echo "mc-forward: no socat installed, not started" >&2
+	exit 0
+}
 daemon_lock mc-forward || exit 0
 
 host={{ .serverAddress }}

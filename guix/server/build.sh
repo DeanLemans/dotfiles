@@ -6,9 +6,6 @@ PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
 export HOME=/root SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs
 channels=$1
 
-# kernel drops lock when run dies
-exec 9> /run/server-build.flock
-flock -n 9 || exit 0
 exec >> /var/log/server-build.log 2>&1
 echo "== $(date '+%F %T')"
 
@@ -16,31 +13,34 @@ build=/var/lib/build
 install -d -o build -g build -m 700 "$build"
 # s6-setuidgid ∵ guix util-linux has no runuser/setpriv. fixed target dir ∴ retry reuses what compiled
 as_build() {
-	# 9>&- ∵ smth a crate leaves running would keep lock
-	s6-setuidgid build env HOME="$build" CARGO_TARGET_DIR="$build/target" "$@" 9>&-
+	s6-setuidgid build env HOME="$build" CARGO_TARGET_DIR="$build/target" "$@"
 }
 cargo_install() { # packages... -- cargo install ...
 	as_build guix time-machine -C "$channels" -- shell "$@" --root "$build"
 }
 
 # read as build ∴ planted symlink cant reach root files. gc roots ∵ guix doesnt know this binary
+# set -e doesnt work in here (called w/ ||) ∴ && + return. new gc roots before the binary, else gc could break it
 changed=
 put_binary() { # name file
 	dir=/var/lib/$1-bin
-	mkdir -p "$dir"
-	as_build cat "$build/bin/$2" > "$dir/$2.new" || return 1
-	chmod 755 "$dir/$2.new"
+	roots=/var/guix/gcroots/$1
+	mkdir -p "$dir" "$roots" &&
+		as_build cat "$build/bin/$2" > "$dir/$2.new" &&
+		chmod 755 "$dir/$2.new" || return 1
 	if cmp -s "$dir/$2.new" "$dir/$2"; then
 		rm "$dir/$2.new"
 		return 0
 	fi
-	mv "$dir/$2.new" "$dir/$2"
-	rm -rf "/var/guix/gcroots/$1"
-	mkdir "/var/guix/gcroots/$1"
-	grep -a -o '/gnu/store/[a-z0-9]\{32\}-[A-Za-z0-9._+-]*' "$dir/$2" | sort -u |
-		while IFS= read -r path; do
-			ln -s "$path" "/var/guix/gcroots/$1/${path##*/}"
-		done
+	libraries=$(grep -a -o '/gnu/store/[a-z0-9]\{32\}-[A-Za-z0-9._+-]*' "$dir/$2.new" | sort -u)
+	[ -n "$libraries" ] || return 1
+	for path in $libraries; do
+		ln -sfn "$path" "$roots/${path##*/}" || return 1
+	done
+	mv "$dir/$2.new" "$dir/$2" || return 1
+	for root in "$roots"/*; do
+		case "$libraries" in *"${root##*/}"*) ;; *) rm "$root" ;; esac
+	done
 	changed="$changed $1"
 }
 
@@ -62,9 +62,7 @@ if [ -n "$changed" ] && herd status nostr | grep -q 'It is running'; then
 fi
 
 if [ -n "$failed" ]; then
-	echo "server-build: failed:$failed"
-	echo "failed $(date '+%F %R'):$failed, the old binaries stay" > /var/log/server-build.status
+	echo "server-build: failed:$failed, the old binaries stay"
 	exit 1
 fi
-echo "server-build: ok"
-echo "ok $(date '+%F %R')${changed:+, new:$changed}" > /var/log/server-build.status
+echo "server-build: ok${changed:+, new:$changed}"

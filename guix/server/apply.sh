@@ -17,7 +17,12 @@ rm -f "$requests/request"
 exec >> /var/log/server-apply.log 2>&1
 status=/var/log/server-apply.status
 echo "== $(date '+%F %T')"
+# died w/o fail (set -e, reboot, killed) ≠ still ok from last time
+finished=
+trap '[ -n "$finished" ] || fail "stopped halfway, see /var/log/server-apply.log"' EXIT
+trap 'exit 1' HUP INT TERM
 fail() {
+	finished=1
 	echo "server-apply: failed, $1"
 	echo "failed $(date '+%F %R'), $1" > "$status"
 	exit 1
@@ -37,6 +42,10 @@ mkdir -m 700 "$keyring"
 GNUPGHOME=$keyring gpg --batch --quiet --no-autostart --import /etc/server-apply-key.asc ||
 	fail "cant import /etc/server-apply-key.asc"
 GNUPGHOME=$keyring git -C "$repo" verify-commit "$head" || fail "$head isnt signed w/ my key, not applied"
+# old commits are signed too ∴ stolen login could bring back fixed holes. HEAD = applied last
+# date ≠ ancestor ∵ i rewrite pushed commits. older on purpose = git revert, not reset
+[ "$(git -C "$repo" show -s --format=%ct "$head")" -ge "$(git -C "$repo" show -s --format=%ct HEAD)" ] ||
+	fail "$head is older than what was applied last, not applied"
 git -C "$repo" reset --hard "$head" || fail "git"
 commit=$(git -C "$repo" rev-parse --short HEAD)
 echo "commit $commit"
@@ -71,3 +80,4 @@ herd trigger status-snapshot || failed="$failed status-snapshot"
 [ -z "$failed" ] || fail "$commit, restart failed:$failed"
 echo "server-apply: ok"
 echo "ok $(date '+%F %R'), $commit" > "$status"
+finished=1

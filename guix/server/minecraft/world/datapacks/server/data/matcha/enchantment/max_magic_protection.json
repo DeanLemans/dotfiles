@@ -8,8 +8,8 @@
 				"color": "#c96691"
 			},
 			{
-				"text": " [overpowered]",
-				"color": "red"
+				"text": " [strong]",
+				"color": "gold"
 			}
 		]
 	},
@@ -44,9 +44,9 @@
 		"per_level_above_first": 0
 	},
 	"min_cost": {
-		"base": 30,
+		"base": 20,
 		"per_level_above_first": 5
 	},
-	"anvil_cost": 8,
+	"anvil_cost": 4,
 	"weight": 1
 }

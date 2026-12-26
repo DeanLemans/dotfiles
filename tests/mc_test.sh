@@ -61,6 +61,18 @@ mc() { # command, state of servers: what it asks herd
 	HOME=$SHUNIT_TMPDIR PURPUR_DIR=$PURPUR_DIR MC_SHEPHERD_SOCKET=socket PATH=$SHUNIT_TMPDIR/bin:$PATH sh "$SHUNIT_TMPDIR/mc" "$1"
 }
 
+# backup.sh only copies world w/o save-off when purpur really is off
+testNoAnswerIsntStopped() {
+	mc state > /dev/null 2>&1 # makes the stubs
+	printf '#!/bin/sh\nexit 1\n' > "$SHUNIT_TMPDIR/bin/herd"
+	state() { # socket
+		HOME=$SHUNIT_TMPDIR PURPUR_DIR=$PURPUR_DIR MC_SHEPHERD_SOCKET=$1 PATH=$SHUNIT_TMPDIR/bin:$PATH sh "$SHUNIT_TMPDIR/mc" state purpur
+	}
+	assertEquals stopped "$(state "$SHUNIT_TMPDIR/nothing")"
+	guile -c '(bind (socket PF_UNIX SOCK_STREAM 0) AF_UNIX (cadr (command-line)))' "$SHUNIT_TMPDIR/dead"
+	assertEquals unknown "$(state "$SHUNIT_TMPDIR/dead")"
+}
+
 testStartLoadsNewWatch() {
 	assertEquals "$(printf 'start velocity\nrestart mc-watch')" "$(mc start)"
 	assertEquals "$(printf 'stop purpur\nstart velocity\nrestart mc-watch')" "$(mc restart)"

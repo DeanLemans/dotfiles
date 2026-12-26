@@ -14,7 +14,6 @@ everyone:
     purpur.sign.color: true
     purpur.anvil.color: true
     purpur.mending_shift_click: true
-    purpur.inventory_totem: true
     # imageframe: own pictures on maps, only ops by default
     imageframe.create: true
     imageframe.get: true

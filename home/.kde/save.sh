@@ -8,11 +8,13 @@ if [ ! -d "$src/.kde/$machine" ]; then
 	echo "save.sh: no $src/.kde/$machine, wrong machine in chezmoi config?" >&2
 	exit 1
 fi
+failed=0
 for f in "$src/.kde/$machine"/*; do
 	n=$(basename "$f")
 	case $n in
 		kde-portals.conf) live="$HOME/.config/xdg-desktop-portal/$n" ;;
 		*) live="$HOME/.config/$n" ;;
 	esac
-	[ -f "$live" ] && cp "$live" "$f" && echo "saved $n"
+	if cp "$live" "$f"; then echo "saved $n"; else failed=1; fi
 done
+exit "$failed"

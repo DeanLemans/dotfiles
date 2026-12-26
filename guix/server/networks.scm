@@ -8,6 +8,7 @@
 (use-service-modules shepherd)
 
 (define daemon (load "daemon.scm"))
+(define system-account (load "system-account.scm"))
 (define %binaries (load "binaries.scm"))
 (define %arti (load "arti.scm"))
 (define %nomadnet (load "reticulum.scm"))
@@ -16,15 +17,6 @@
 
 (define lokinet (assq-ref %binaries 'lokinet))
 (define tildefriends (assq-ref %binaries 'tildefriends))
-
-;; home /var/lib/<name>, only that user can read it
-(define (system-account name)
-  (list (user-group (name name) (system? #t))
-        (user-account (name name)
-                      (group name)
-                      (system? #t)
-                      (home-directory (string-append "/var/lib/" name))
-                      (shell (file-append (specification->package "shadow") "/sbin/nologin")))))
 
 (define (own-directory name)
   #~(let ((user (getpwnam #$name))
