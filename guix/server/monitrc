@@ -52,14 +52,7 @@ check process vnstatd matching "vnstatd"
 
 check process i2pd matching "bin/i2pd"
     group networks
-check process nomadnet matching "nomadnet"
-    group networks
 check process arti matching "arti proxy"
-    group networks
-check host navidrome with address 127.0.0.1
-    group networks
-    if failed port 4533 protocol http request "/ping" then alert
-check process gnunet matching "gnunet-service-arm"
     group networks
 
 # not started at boot. as root after `herd start <name>`:
@@ -74,6 +67,16 @@ check host nncp with address 127.0.0.1
     onreboot nostart
     group networks
     if failed port @NNCP_PORT@ then alert
+check process nomadnet matching "nomadnet"
+    onreboot nostart
+    group networks
+check process gnunet matching "gnunet-service-arm"
+    onreboot nostart
+    group networks
+check host navidrome with address 127.0.0.1
+    onreboot nostart
+    group networks
+    if failed port 4533 protocol http request "/ping" then alert
 check program nftables with path "@NFT@ list chain inet filter input"
     group system
     if status != 0 then alert

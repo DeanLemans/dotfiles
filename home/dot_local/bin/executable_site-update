@@ -1,5 +1,5 @@
 #!/bin/sh
-# vault > /srv/site + html on gnunet
+# vault > /srv/site
 # first time: git clone --depth 1 https://github.com/DeanLemans/deanlemans.github.io.git ~/vault (https ∴ server holds no key that can push)
 # failing publish doesnt stop others, exit status says if any failed
 set -eu
@@ -40,8 +40,8 @@ publish_ipfs() {
 # }
 
 failed=0
-# ipfs is off, add publish_ipfs here to turn it on
-for publish in publish_gnunet; do
+# all off. herd start gnunet/ipfs, then add publish_gnunet/publish_ipfs here
+for publish in; do
 	"$publish" || {
 		echo "$publish failed" >&2
 		failed=1

@@ -123,7 +123,6 @@ print_verdict() { # problems
 print_last_runs() {
 	echo "last backup: $(last_change "$server_backup")"
 	echo "last apply: $(job_status apply)"
-	echo "last build (nostr): $(job_status build-binaries)"
 }
 print_backup_sizes() {
 	sizes=
@@ -345,7 +344,6 @@ print_backups() {
 }
 print_last_apply() {
 	print_row config "$(job_status apply)"
-	print_row build "$(job_status build-binaries)"
 	print_row packages "from $(print_packages_age)"
 	[ "$(readlink -f /run/booted-system/kernel)" = "$(readlink -f /run/current-system/kernel)" ] ||
 		print_row reboot "${yellow}needed$plain, running kernel isnt the applied one"

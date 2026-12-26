@@ -75,7 +75,7 @@ guix system, all of it in `guix/server/`. only my own machines, no paid vps / co
 
 commit (signed), push, then `server-apply` on the server. no sudo needed, a timer picks it up within a minute. root has its own clone and only applies commits signed with my key (`guix/server/signing-key.asc`), then reconfigures and restarts whatever is still on the old config. log is `/var/log/server-apply.log`.
 
-after that build.sh builds nostr as its own user (also daily, log is `/var/log/server-build.log`). if that fails the apply itself is still fine.
+nostr isnt in guix, `build.sh` builds it by hand as its own user (command is on top of `networks.scm`, log is `/var/log/server-build.log`).
 
 minecraft only gets the new files when it starts, so `mc restart`. `mc status` says if its behind. a service with a new name needs a reboot, shepherd cant swap those while running.
 
@@ -161,17 +161,19 @@ keys only, no passwords, same key as main pc. the server has no github key, it c
 
 ### site
 
-`site-update` pulls `~/vault` and builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher), also puts the html on gnunet. the converter is in `site/`, sh + awk + lowdown, no pandoc.
+`site-update` pulls `~/vault` and builds every note with `publish: true` into `/srv/site` (html, gemtext, gopher). the converter is in `site/`, sh + awk + lowdown, no pandoc.
 
 anyone can see the server status at `http://<server>:8079/`, curl works too. on yggdrasil + tor also `finger status@<server>`.
 
 `git clone git://[<server>]/dotfiles` works on yggdrasil, `git-mirror.sh` copies my public repos from github every night (list is in `config.scm`). if github locks my account i still have the code + history, also of branches that got deleted there.
 
-ipfs is off, it ate 240mb ram for nothing. to turn it back on: `herd start ipfs` as root + put publish_ipfs back in the loop of site-update.
+ipfs is off, it ate 240mb ram for nothing. gnunet too, it used more cpu than minecraft. to turn one back on: `herd start ipfs` / `herd start gnunet` as root + put publish_ipfs / publish_gnunet back in the loop of site-update. nomadnet is also off: `herd start nomadnet`.
 
 ### music
 
 navidrome on `http://[<server>]:4533`, plays `/srv/music`. only main pc can reach it, for phone add its yggdrasil address in `nftables.conf`. fill it from main pc: `rsync -rt --info=progress2 ~/Music/ server:/srv/music/`. first one to open the page makes the admin account.
+
+off by default (ram), as root: `herd start navidrome`.
 
 no backup of the music itself bc main pc has it, only of the db (playlists, play counts).
 

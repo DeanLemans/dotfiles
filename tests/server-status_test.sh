@@ -137,7 +137,6 @@ testDashboard() {
 	assertContains "$page" "main pc   copied + tested 2"
 	assertContains "$page" "0h ago"
 	assertContains "$page" "config    ok 2026-12-24 00:15, abc"
-	assertContains "$page" "build     never"
 	assertContains "$page" "3d ago"
 	assertContains "$page" "traffic   today 1.20 GiB in, 3.40 GiB out, month 90 GiB"
 	assertContains "$page" "  purpur    running"

@@ -72,8 +72,6 @@ while read -r service; do
 	}
 done < /etc/restart-services
 
-# own status ∵ failed rust build ≠ failed apply
-herd trigger build-binaries || failed="$failed build-binaries"
 # status page shows it now, not in 10 min
 herd trigger status-snapshot || failed="$failed status-snapshot"
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# root, after each apply + daily: nostr (not in guix). built as user build ∵ crates run code while building
+# root, by hand (networks.scm): nostr (not in guix). built as user build ∵ crates run code while building
 # $1 = channels.scm of applied system
 set -eu
 PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
