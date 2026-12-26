@@ -1,0 +1,30 @@
+# only for checking the trading bot, server runs it w/o any of this. started by tests/trading-bot_test.sh
+[project]
+name = "dotfiles"
+version = "0"
+requires-python = "==3.12.*" # same as guix has on server
+
+[dependency-groups]
+dev = ["hypothesis", "pytest", "pytest-xdist", "ruff", "ty"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+include = ["guix/server/trading-bot/*.py", "tests/trading-bot/*.py"]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["ANN"] # every function needs type hints
+ignore = ["ANN401"] # json is Any
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN", "B023"] # functions made in loop are only used in that same round
+
+[tool.ty.src]
+include = ["guix/server/trading-bot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/trading-bot"]
+pythonpath = ["guix/server/trading-bot"]
+addopts = "-n auto" # 1 process takes 20 s

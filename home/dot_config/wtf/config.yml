@@ -1,4 +1,4 @@
-# `dashboard` on the server, each box = `server-status part <name>`. docs: https://wtfutil.com/configuration/
+# `dashboard` on the server, each box = `server-status part <name>`, trading_bot = file of status-snapshot.sh. docs: https://wtfutil.com/configuration/
 # needs 116x40, server-status checks that. ctrl+c = quit (q only w/o focused box), ctrl+r = refresh, tab or number = focus a box, then arrows scroll
 wtf:
   colors:
@@ -10,7 +10,7 @@ wtf:
   grid:
     # 0 = what is left
     columns: [66, 0]
-    rows: [6, 11, 6, 5, 6, 0]
+    rows: [6, 11, 2, 4, 1, 4, 6, 1, 0]
   mods:
     status:
       type: cmdrunner
@@ -35,7 +35,7 @@ wtf:
       args: [part, last_24h]
       enabled: true
       refreshInterval: 5m
-      position: {top: 2, left: 0, width: 1, height: 1}
+      position: {top: 2, left: 0, width: 1, height: 2}
     backups:
       type: cmdrunner
       title: backups
@@ -43,7 +43,7 @@ wtf:
       args: [part, backups]
       enabled: true
       refreshInterval: 5m
-      position: {top: 3, left: 0, width: 1, height: 1}
+      position: {top: 4, left: 0, width: 1, height: 2}
     last_apply:
       type: cmdrunner
       title: last apply
@@ -51,7 +51,7 @@ wtf:
       args: [part, last_apply]
       enabled: true
       refreshInterval: 30s
-      position: {top: 4, left: 0, width: 1, height: 1}
+      position: {top: 6, left: 0, width: 1, height: 1}
     memory:
       type: cmdrunner
       title: memory by program
@@ -59,7 +59,7 @@ wtf:
       args: [part, memory]
       enabled: true
       refreshInterval: 10s
-      position: {top: 5, left: 0, width: 1, height: 1}
+      position: {top: 7, left: 0, width: 1, height: 2}
     checks:
       type: cmdrunner
       title: checks
@@ -68,6 +68,14 @@ wtf:
       enabled: true
       refreshInterval: 30s
       position: {top: 1, left: 1, width: 1, height: 2}
+    trading_bot:
+      type: cmdrunner
+      title: trading bot
+      cmd: cat
+      args: [/run/trading-bot.txt]
+      enabled: true
+      refreshInterval: 5m
+      position: {top: 3, left: 1, width: 1, height: 2}
     minecraft:
       type: cmdrunner
       title: minecraft
@@ -75,7 +83,7 @@ wtf:
       args: [part, minecraft]
       enabled: true
       refreshInterval: 1m
-      position: {top: 3, left: 1, width: 1, height: 2}
+      position: {top: 5, left: 1, width: 1, height: 3}
     minecraft_log:
       type: cmdrunner
       title: minecraft log
@@ -84,4 +92,4 @@ wtf:
       enabled: true
       refreshInterval: 5s
       tail: true
-      position: {top: 5, left: 1, width: 1, height: 1}
+      position: {top: 8, left: 1, width: 1, height: 1}

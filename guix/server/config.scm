@@ -272,6 +272,18 @@
          "/var/lib/git"
          "https://github.com/deanlemans/dotfiles.git"
          "https://github.com/deanlemans/deanlemans.github.io.git")
+   ;; fake orders w/ real prices. real ones: "bitvavo", needs keys.json in its home
+   (list 'trading-bot "7 * * * *" "10m" '(networking user-processes)
+         (file-append (specification->package "s6") "/bin/s6-setuidgid") "trading-bot"
+         (file-append (specification->package "python") "/bin/python3")
+         (file-append (local-file "trading-bot" #:recursive? #t) "/bot.py")
+         "/home/trading-bot" "bitvavo-paper")
+   ;; only collects, bot doesnt use it yet
+   (list 'trading-news "37 * * * *" "10m" '(networking user-processes)
+         (file-append (specification->package "s6") "/bin/s6-setuidgid") "trading-bot"
+         (file-append (specification->package "python") "/bin/python3")
+         (file-append (local-file "trading-bot" #:recursive? #t) "/news.py")
+         "/home/trading-bot")
    ;; 1st of month: drops generations older than 1 month. nostr is built outside system, build.sh keeps its libraries
    (list 'guix-gc "0 12 1 * *" "8h" '(user-processes guix-daemon)
          (file-append (specification->package "guix") "/bin/guix") "gc" "--delete-generations=1m")
@@ -285,7 +297,9 @@
                          ;; bad plugin only gets servers, not my account
                          (system-account "minecraft" "/home/minecraft")
                          ;; compiles nostr
-                         (system-account "build")))))
+                         (system-account "build")
+                         ;; in /home ∵ btrbk doesnt cover /var/lib
+                         (system-account "trading-bot" "/home/trading-bot")))))
 
 (define %server-job
   (script "server-job" (local-file "server-job.sh") "coreutils" "grep" "util-linux"))

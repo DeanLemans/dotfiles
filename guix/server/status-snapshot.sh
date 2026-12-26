@@ -1,6 +1,7 @@
 #!/bin/sh
 # root, every 10 min: server-status public > /run/server-status.txt for finger + status page, + 1 line of history for dashboard
 # file ∵ mc status asks modrinth, not once /visitor. as minecraft ∵ mc status needs it
+# + /run/trading-bot.txt, only for dashboard
 set -eu
 out=/run/server-status.txt
 esc=$(printf '\033')
@@ -42,3 +43,10 @@ temperature=$(cat "${sensor%name}temp1_input" 2> /dev/null) || temperature=0
 } > "$history.new"
 chmod 644 "$history.new"
 mv "$history.new" "$history"
+
+# only bot can read its home. ⚠ amounts ∴ never in $out, other users of server cant read it either
+bot=/run/trading-bot.txt
+page=$(s6-setuidgid trading-bot cat /home/trading-bot/*.txt) || page="  no status yet, bot runs every hour"
+(umask 027 && printf '%s\n' "$page" > "$bot.new")
+chgrp users "$bot.new"
+mv "$bot.new" "$bot"

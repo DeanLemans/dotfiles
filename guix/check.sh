@@ -1,12 +1,12 @@
 #!/bin/sh
-# quick checks before commit/reconfigure. needs chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs nft
+# quick checks before commit/reconfigure. needs chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs nft uv (first time downloads ~60 MB)
 # `guix/check.sh minecraft` also tests w/ real game + jars, after changing datapacks/plugins (needs java 25+, first time ~180 MB)
 # `guix/check.sh config` also loads server config here w/ pinned guix, no build + no server (needs guix, first time after new pins minutes)
 # `guix/check.sh server` also evaluates config on server (dry run, few minutes)
 set -eu
 set -o pipefail
 cd "$(dirname "$0")/.."
-for tool in chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs nft; do
+for tool in chezmoi guile shellcheck shfmt shunit2 jq yq bsdtar wak qjs nft uv; do
 	command -v "$tool" > /dev/null || {
 		echo "check: no $tool installed" >&2
 		exit 1
