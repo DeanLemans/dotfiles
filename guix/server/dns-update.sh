@@ -1,32 +1,22 @@
 #!/bin/sh
 # root, timer: A record of both names = current public ipv4. each is own try. $1 = dynv6 name, $2 = duckdns name
-# dynv6 ipv6=- keeps AAAA empty ∵ it once filled in my main pcs
-# url goes over stdin ∵ in arguments every user sees token in ps
 status=0
 
-if token=$(cat /run/secrets/dynv6-token); then
-	printf 'url = "https://ipv4.dynv6.com/api/update?zone=%s&ipv4=auto&ipv6=-&token=%s"\n' "$1" "$token" |
-		curl -fsS -m 30 -K - &&
-		echo "dynv6 OK" || {
-		echo "dynv6 failed"
+# url goes over stdin ∵ in arguments every user sees token in ps
+update() { # provider, url w/o token, what answer has to be
+	if token=$(cat "/run/secrets/$1-token") &&
+		answer=$(printf 'url = "%s&token=%s"\n' "$2" "$token" | curl -fsS -m 30 -K -) &&
+		printf '%s\n' "$answer" | grep -qx "$3"; then
+		echo "$1 OK"
+	else
+		echo "$1 failed"
 		status=1
-	}
-else
-	echo "dynv6 failed: no /run/secrets/dynv6-token"
-	status=1
-fi
+	fi
+}
 
-# duckdns answers OK/KO w/ http 200 ∴ check body
-if token=$(cat /run/secrets/duckdns-token); then
-	printf 'url = "https://www.duckdns.org/update?domains=%s&token=%s"\n' "${2%.duckdns.org}" "$token" |
-		curl -fsS -m 30 -K - | grep -qx OK &&
-		echo "duckdns OK" || {
-		echo "duckdns failed"
-		status=1
-	}
-else
-	echo "duckdns failed: no /run/secrets/duckdns-token"
-	status=1
-fi
+# ipv6=- keeps AAAA empty ∵ it once filled in my main pcs
+update dynv6 "https://ipv4.dynv6.com/api/update?zone=$1&ipv4=auto&ipv6=-" '.*'
+# answers OK/KO w/ http 200 ∴ check body
+update duckdns "https://www.duckdns.org/update?domains=${2%.duckdns.org}" OK
 
 exit "$status"

@@ -5,11 +5,8 @@
              (srfi srfi-1))
 (use-service-modules networking shepherd)
 
-(define daemon (load "daemon.scm"))
-(define system-account (load "system-account.scm"))
-(define %low-priority (load "low-priority.scm"))
 (define %guppys (load "guppy.scm"))
-(define %smolnet ((assq-ref (load "store-path.scm") 'script) "smolnet" (local-file "smolnet.sh") "coreutils"))
+(define %smolnet (script "smolnet" (local-file "smolnet.sh") "coreutils"))
 
 ;; made once
 (define (self-signed-cert directory)

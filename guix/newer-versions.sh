@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/server"
 
 pinned_version() { # name
-	cat ./*.scm | sed -n "s/.*(release-binary \"$1\" \"\([^\"]*\)\".*/\1/p
+	cat ./*.scm | sed -n "s/.*([a-z][a-z-]* \"$1\" \"\([^\"]*\)\".*/\1/p
 		/(name \"$1\")/,/(version/s/.*(version \"\([^\"]*\)\").*/\1/p"
 }
 # tag w/ letters behind version = beta ETC

@@ -1,18 +1,20 @@
+;; what the other files share. config.scm loads it first ∴ they can use every name in here
 ;; programs come from store, never /run/current-system ∴ missing package fails reconfigure, not script
 (use-modules (gnu)
              (srfi srfi-1))
+(use-service-modules shepherd)
 
 (define %sh (file-append (specification->package "bash-minimal") "/bin/sh"))
 
 ;; packages (names/packages) > bin + sbin of each
-(define (path . packages)
+(define (packages-path . packages)
   (cdr (append-map (lambda (package)
                      (let ((package (if (string? package) (specification->package package) package)))
                        (list ":" (file-append package "/bin") ":" (file-append package "/sbin"))))
                    packages)))
 
-(define (environment . packages)
-  #~(string-append "PATH=" #$@(apply path packages)))
+(define (path-variable . packages)
+  #~(string-append "PATH=" #$@(apply packages-path packages)))
 
 ;; file w/ only these packages on PATH. executable ∴ also for socat EXEC
 (define (script name file . packages)
@@ -20,7 +22,7 @@
                  #~(begin
                      (call-with-output-file #$output
                        (lambda (port)
-                         (display (string-append "#!" #$%sh "\nexport PATH=" #$@(apply path packages)
+                         (display (string-append "#!" #$%sh "\nexport PATH=" #$@(apply packages-path packages)
                                                  "\nexec " #$%sh " " #$file " \"$@\"\n")
                                   port)))
                      (chmod #$output #o555))))
@@ -46,5 +48,41 @@
                                          #:encoding "UTF-8"))))
                                  (find-files #$output))))))
 
-`((path . ,path) (environment . ,environment) (script . ,script) (sh . ,%sh)
-  (with-substitutions . ,with-substitutions))
+;; group + user of 1 daemon, cant log in. home /var/lib/<name>, only that user can read it
+;; w/ "/var/empty" as home it owns nothing
+(define* (system-account name #:optional (home (string-append "/var/lib/" name)))
+  (list (user-group (name name) (system? #t))
+        (user-account (name name)
+                      (group name)
+                      (system? #t)
+                      (home-directory home)
+                      (shell (file-append (specification->package "shadow") "/sbin/nologin")))))
+
+;; purpur gets cpu first
+(define %low-priority
+  (list (file-append (specification->package "coreutils") "/bin/nice") "-n" "10"))
+
+;; service of every long running daemon: lower priority than purpur, restarted when it dies, logs in /var/log
+(define* (daemon names documentation command
+                 #:key user (group user) directory environment (prepare #~#t)
+                 (requirement '(networking user-processes))
+                 (auto-start? #t) (log (symbol->string (car names))))
+  (shepherd-service
+   (provision names)
+   (documentation documentation)
+   (requirement requirement)
+   (auto-start? auto-start?)
+   (respawn-delay 5)
+   ;; prepare = gexp, runs as root before each start
+   (start #~(lambda _
+              #$prepare
+              ((make-forkexec-constructor
+                (list #$@%low-priority #$@command)
+                #:user #$user
+                #:group #$group
+                #:directory #$(or directory "/")
+                #:environment-variables #$(if environment
+                                              #~(list #$@environment)
+                                              #~(default-environment-variables))
+                #:log-file #$(string-append "/var/log/" log ".log")))))
+   (stop #~(make-kill-destructor))))

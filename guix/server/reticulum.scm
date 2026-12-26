@@ -6,74 +6,60 @@
              (guix build-system pyproject)
              ((guix licenses) #:prefix license:))
 
-(define python-rns
+(define (markqvist-git repository hash)
+  (lambda (name version)
+    (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url (string-append "https://github.com/markqvist/" repository))
+            (commit version)))
+      (file-name (git-file-name name version))
+      (sha256 (base32 hash)))))
+
+;; source = (name version) > origin
+(define (reticulum-package name version source inputs home-page license synopsis description)
   (package
-    (name "python-rns")
-    (version "1.6.2")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "rns" version))
-              (sha256
-               (base32 "0w2zirz8syalxj3080f82mf64qs0wfl5fqw53ni9fjwk3x94z32r"))))
+    (name name)
+    (version version)
+    (source (source name version))
     (build-system pyproject-build-system)
     ;; sanity-check imports rnodeconf, which touches $HOME = fails in build
     (arguments (list #:tests? #f
                      #:phases #~(modify-phases %standard-phases
                                   (delete 'sanity-check))))
-    (propagated-inputs (map specification->package '("python-cryptography" "python-pyserial")))
+    (propagated-inputs inputs)
     (native-inputs (list (specification->package "python-setuptools")))
-    (home-page "https://reticulum.network/")
-    (synopsis "Encrypted mesh networking stack")
-    (description "Reticulum, a self-configuring encrypted mesh networking stack.")
-    (license (license:non-copyleft "https://github.com/markqvist/Reticulum/blob/master/LICENSE"))))
+    (home-page home-page)
+    (synopsis synopsis)
+    (description description)
+    (license license)))
+
+(define python-rns
+  (reticulum-package "python-rns" "1.6.2"
+                     (lambda (name version)
+                       (origin
+                         (method url-fetch)
+                         (uri (pypi-uri "rns" version))
+                         (sha256 (base32 "0w2zirz8syalxj3080f82mf64qs0wfl5fqw53ni9fjwk3x94z32r"))))
+                     (map specification->package '("python-cryptography" "python-pyserial"))
+                     "https://reticulum.network/"
+                     (license:non-copyleft "https://github.com/markqvist/Reticulum/blob/master/LICENSE")
+                     "Encrypted mesh networking stack"
+                     "Reticulum, a self-configuring encrypted mesh networking stack."))
 
 (define python-lxmf
-  (package
-    (name "python-lxmf")
-    (version "1.3.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/markqvist/lxmf")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32 "1bc9a6yg0s00sfrxd4bvxk0yjryfmxa78sbwwnqmkpsxbsiy1a5b"))))
-    (build-system pyproject-build-system)
-    ;; same sanity-check problem
-    (arguments (list #:tests? #f
-                     #:phases #~(modify-phases %standard-phases
-                                  (delete 'sanity-check))))
-    (propagated-inputs (list python-rns))
-    (native-inputs (list (specification->package "python-setuptools")))
-    (home-page "https://github.com/markqvist/lxmf")
-    (synopsis "Lightweight Extensible Message Format for Reticulum")
-    (description "Lightweight Extensible Message Format for Reticulum.")
-    (license (license:non-copyleft "https://github.com/markqvist/LXMF/blob/master/LICENSE"))))
+  (reticulum-package "python-lxmf" "1.3.2"
+                     (markqvist-git "lxmf" "1bc9a6yg0s00sfrxd4bvxk0yjryfmxa78sbwwnqmkpsxbsiy1a5b")
+                     (list python-rns)
+                     "https://github.com/markqvist/lxmf"
+                     (license:non-copyleft "https://github.com/markqvist/LXMF/blob/master/LICENSE")
+                     "Lightweight Extensible Message Format for Reticulum"
+                     "Lightweight Extensible Message Format for Reticulum."))
 
-(define python-nomadnet
-  (package
-    (name "python-nomadnet")
-    (version "1.5.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/markqvist/nomadnet")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32 "00yq83x0j6qvahmflq2a2bki52m2xdc6k0nx86y725dv0fi7ybcf"))))
-    (build-system pyproject-build-system)
-    ;; same sanity-check problem
-    (arguments (list #:tests? #f
-                     #:phases #~(modify-phases %standard-phases
-                                  (delete 'sanity-check))))
-    (propagated-inputs (cons python-lxmf
-                             (map specification->package '("python-qrcode" "python-urwid"))))
-    (native-inputs (list (specification->package "python-setuptools")))
-    (home-page "https://github.com/markqvist/nomadnet")
-    (synopsis "Terminal client and node for Reticulum")
-    (description "Nomad Network, a TUI messenger and page node on Reticulum.")
-    (license license:expat)))
-
-python-nomadnet
+(reticulum-package "python-nomadnet" "1.5.2"
+                   (markqvist-git "nomadnet" "00yq83x0j6qvahmflq2a2bki52m2xdc6k0nx86y725dv0fi7ybcf")
+                   (cons python-lxmf (map specification->package '("python-qrcode" "python-urwid")))
+                   "https://github.com/markqvist/nomadnet"
+                   license:expat
+                   "Terminal client and node for Reticulum"
+                   "Nomad Network, a TUI messenger and page node on Reticulum.")

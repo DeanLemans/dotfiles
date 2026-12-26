@@ -5,7 +5,6 @@
              (nongnu system linux-initrd)
              (nonguix transformations)
              (gnu packages shells)
-             (gnu packages admin)
              (guix channels)
              (guix packages)
              (guix utils)
@@ -34,10 +33,8 @@
       (error "not in home/.chezmoidata.toml:" name)))
 
 (define %channels (load "../channels.scm"))
-(define %store-path (load "store-path.scm"))
-(define script (assq-ref %store-path 'script))
-(define with-substitutions (assq-ref %store-path 'with-substitutions))
-(define %sh (assq-ref %store-path 'sh))
+;; script, daemon, system-account ETC, other files need it too
+(load "helpers.scm")
 
 ;; differs /machine (+ home/.chezmoidata.toml)
 (define %user (shared "serverUser"))
@@ -111,25 +108,15 @@
                                  (else #f))))
                        %protocols))))))
 
-;; only ones in %packages-enabled get installed
-
-(define %packages-base
-  (specifications->packages '("btrfs-progs" "curl" "git" "monit" "rsync" "smartmontools")))
-
-(define %packages-backup
-  (specifications->packages '("btrbk" "age")))
-
-(define %packages-minecraft
-  (specifications->packages '("openjdk@25" "jq" "unzip")))
-
-(define %packages-files
-  (specifications->packages '("diod" "netcat-openbsd")))
-
-(define %packages-enabled
-  (append %packages-base
-          %packages-backup
-          %packages-minecraft
-          %packages-files))
+(define %packages
+  (specifications->packages
+   '("btrfs-progs" "curl" "git" "monit" "rsync" "smartmontools"
+     ;; backup
+     "btrbk" "age"
+     ;; minecraft
+     "openjdk@25" "jq" "unzip"
+     ;; 9p
+     "diod" "netcat-openbsd")))
 
 ;; only ones in %services-enabled run
 
@@ -206,38 +193,58 @@
 (define %server-status
   (local-file "../../home/dot_local/bin/executable_server-status" "server-status"))
 
-;; monit refuses config readable by others ∴ copy out of store
-(define %services-monitoring
-  (list (simple-service 'monit shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(monit))
-                               (requirement '(user-processes networking))
-                               (documentation "monit, see guix/server/monitrc.")
-                               (start #~(lambda _
-                                          (unless (file-exists? "/var/lib/monit")
-                                            (mkdir "/var/lib/monit"))
-                                          (copy-file #$%monitrc "/var/lib/monit/monitrc")
-                                          (chmod "/var/lib/monit/monitrc" #o700)
-                                          ((make-forkexec-constructor
-                                            (list #$(file-append (specification->package "monit") "/bin/monit")
-                                                  "-I" "-c" "/var/lib/monit/monitrc")
-                                            #:log-file "/var/log/monit-daemon.log"))))
-                               (stop #~(make-kill-destructor)))))
+;; the ones that only this machine needs: checks, reset + what tty1 shows at boot
+(define %services-machine
+  (list (simple-service
+         'machine shepherd-root-service-type
+         (list
+          ;; monit refuses config readable by others ∴ copy out of store
+          (shepherd-service
+           (provision '(monit))
+           (requirement '(user-processes networking))
+           (documentation "monit, see guix/server/monitrc.")
+           (start #~(lambda _
+                      (unless (file-exists? "/var/lib/monit")
+                        (mkdir "/var/lib/monit"))
+                      (copy-file #$%monitrc "/var/lib/monit/monitrc")
+                      (chmod "/var/lib/monit/monitrc" #o700)
+                      ((make-forkexec-constructor
+                        (list #$(file-append (specification->package "monit") "/bin/monit")
+                              "-I" "-c" "/var/lib/monit/monitrc")
+                        #:log-file "/var/log/monit-daemon.log"))))
+           (stop #~(make-kill-destructor)))
+          ;; not `daemon` ∵ low priority = resets machine thats just busy
+          (shepherd-service
+           (provision '(watchdog))
+           (requirement '(user-processes udev))
+           (documentation "Reset the machine when the kernel hangs, see watchdog.sh.")
+           (respawn-delay 5)
+           (start #~(make-forkexec-constructor
+                     (list #$(script "watchdog" (local-file "watchdog.sh") "watchdogd") #$%watchdog)
+                     #:log-file "/var/log/watchdog.log"))
+           (stop #~(make-kill-destructor)))
+          ;; always #t ∵ failed fastfetch must not block console login
+          (shepherd-service
+           (provision '(fastfetch-console))
+           (requirement '(user-processes host-name udev virtual-terminal))
+           (one-shot? #t)
+           (documentation "Print fastfetch on tty1 once at boot.")
+           (start #~(lambda _
+                      (spawn-command
+                       (list #$%sh "-c"
+                             (string-append #$(file-append (specification->package "fastfetch") "/bin/fastfetch")
+                                            " >/dev/tty1 2>&1")))
+                      #t)))
+          (shepherd-service
+           (provision '(boot-report))
+           (requirement '(user-processes))
+           (one-shot? #t)
+           (documentation "Print the status checks on tty1 after boot.")
+           (start #~(make-forkexec-constructor
+                     (list #$(script "boot-report" (local-file "boot-report.sh") "coreutils" "grep" "iproute2")
+                           #$%user #$(shared "minecraftPort")))))))
         ;; traffic row of dashboard
         (service vnstat-service-type)))
-
-;; not `daemon` ∵ low priority = resets machine thats just busy
-(define %services-watchdog
-  (list (simple-service 'watchdog shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(watchdog))
-                               (requirement '(user-processes udev))
-                               (documentation "Reset the machine when the kernel hangs, see watchdog.sh.")
-                               (respawn-delay 5)
-                               (start #~(make-forkexec-constructor
-                                         (list #$(script "watchdog" (local-file "watchdog.sh") "watchdogd") #$%watchdog)
-                                         #:log-file "/var/log/watchdog.log"))
-                               (stop #~(make-kill-destructor)))))))
 
 ;; every timer except server-apply: name, schedule, time limit, requirement, command
 ;; server-job.sh reports when 1 fails ∴ requirement only what it cant start without, else it waits + nobody knows
@@ -260,9 +267,6 @@
          (script "backup" (local-file "backup.sh")
                  "btrbk" "btrfs-progs" "coreutils" "grep" "tar" "zstd" "age")
          (local-file "btrbk.conf") (local-file "backup-recipient.txt"))
-   (list 'build-binaries "0 5 * * *" "8h" '(networking user-processes guix-daemon)
-         (script "build-binaries" (local-file "build.sh") "coreutils" "grep" "s6" "diffutils")
-         (local-file "../channels.scm"))
    (list 'git-mirror "0 3 * * *" "2h" '(networking user-processes git)
          (script "git-mirror" (local-file "git-mirror.sh") "coreutils" "git" "s6")
          "/var/lib/git"
@@ -274,6 +278,14 @@
    ;; disk tests itself, 2nd sunday ≠ scrub week. failed = monit smart check (-l selftest)
    (list 'disk-self-test "0 6 8-14 * 0" "5m" '(user-processes)
          (file-append (specification->package "smartmontools") "/sbin/smartctl") "-t" "long" %smart-device)))
+
+(define %services-accounts
+  (list (simple-service 'accounts account-service-type
+                        (append
+                         ;; bad plugin only gets servers, not my account
+                         (system-account "minecraft" "/home/minecraft")
+                         ;; compiles nostr
+                         (system-account "build")))))
 
 (define %server-job
   (script "server-job" (local-file "server-job.sh") "coreutils" "grep" "util-linux"))
@@ -294,7 +306,7 @@
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
-                                         (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd" "navidrome")
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd")
                                                  (map (compose symbol->string car) %jobs)
                                                  (filter-map (lambda (entry)
                                                                (and (cadddr entry)
@@ -341,40 +353,11 @@
                  "  tor:\n"
                  (apply string-append
                         (map (lambda (protocol) (url protocol onion (protocol-port protocol))) '(http gemini gopher finger)))
-                 "  gnunet: gnunet-search deanlemans\n"
                  "code\n"
                  "  git clone git://" ygg "/dotfiles\n"))))
 
 (define %services-addresses
   (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))))
-
-;; always #t ∵ failed fastfetch must not block console login
-(define %services-console
-  (list (simple-service 'fastfetch-console shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(fastfetch-console))
-                               (requirement '(user-processes host-name udev virtual-terminal))
-                               (one-shot? #t)
-                               (documentation "Print fastfetch on tty1 once at boot.")
-                               (start #~(lambda _
-                                          (spawn-command
-                                           (list #$%sh "-c"
-                                                 (string-append #$(file-append (specification->package "fastfetch")
-                                                                               "/bin/fastfetch")
-                                                                " >/dev/tty1 2>&1")))
-                                          #t)))))))
-
-(define %services-boot-report
-  (list (simple-service 'boot-report shepherd-root-service-type
-                        (list (shepherd-service
-                               (provision '(boot-report))
-                               (requirement '(user-processes))
-                               (one-shot? #t)
-                               (documentation "Print the status checks on tty1 after boot.")
-                               (start #~(make-forkexec-constructor
-                                         (list #$(script "boot-report" (local-file "boot-report.sh")
-                                                       "coreutils" "grep" "iproute2")
-                                               #$%user #$(shared "minecraftPort")))))))))
 
 (define %services-minecraft ((load "minecraft.scm") shared))
 (define %services-networks ((load "networks.scm") %user protocol-port))
@@ -386,17 +369,24 @@
           %services-yggdrasil
           %services-home
           %services-secrets
-          %services-monitoring
-          %services-watchdog
+          %services-machine
+          %services-accounts
           %services-jobs
-          %services-console
           %services-minecraft
           %services-site
-          %services-boot-report
           %services-apply
           %services-addresses
           %services-networks
           %services-restart-list))
+
+;; no compression
+(define* (btrfs-subvolume directory subvolume #:optional (mount-flags '(no-suid no-dev)))
+  (file-system
+    (mount-point directory)
+    (device (file-system-label %disk-label))
+    (type "btrfs")
+    (options (string-append "subvol=" subvolume))
+    (flags mount-flags)))
 
 ((compose (nonguix-transformation-guix #:channel? #f) ; already in channels.scm
           (nonguix-transformation-linux))
@@ -420,32 +410,13 @@
                 (bootloader (if %efi? grub-efi-bootloader grub-bootloader))
                 (targets (list %boot-target))))
 
-   ;; rootfs/gnu/store is nested ∴ no mount needed. no compression
+   ;; rootfs/gnu/store is nested ∴ no mount needed
    (file-systems (append
-                  (list (file-system
-                          (mount-point "/")
-                          (device (file-system-label %disk-label))
-                          (type "btrfs")
-                          (options "subvol=rootfs"))
-                        (file-system
-                          (mount-point "/home")
-                          (device (file-system-label %disk-label))
-                          (type "btrfs")
-                          (options "subvol=home")
-                          (flags '(no-suid no-dev)))
-                        (file-system
-                          (mount-point "/srv/minecraft")
-                          (device (file-system-label %disk-label))
-                          (type "btrfs")
-                          (options "subvol=world")
-                          (flags '(no-suid no-dev)))
+                  (list (btrfs-subvolume "/" "rootfs" '())
+                        (btrfs-subvolume "/home" "home")
+                        (btrfs-subvolume "/srv/minecraft" "world")
                         ;; on disk ≠ tmpfs ∵ guix builds in /tmp + minecraft = out of ram. noexec breaks guix builds
-                        (file-system
-                          (mount-point "/tmp")
-                          (device (file-system-label %disk-label))
-                          (type "btrfs")
-                          (options "subvol=tmp")
-                          (flags '(no-suid no-dev))))
+                        (btrfs-subvolume "/tmp" "tmp"))
                   (if %efi?
                       (list (file-system
                               (mount-point %boot-target)
@@ -454,32 +425,14 @@
                       '())
                   %base-file-systems))
 
-   ;; compiles nostr
-   (groups (cons* (user-group (name "minecraft") (system? #t))
-                  (user-group (name "build") (system? #t))
-                  %base-groups))
-
-   ;; bad plugin only gets servers, not my account
-   (users (cons* (user-account
-                   (name %user)
-                   (group "users")
-                   (shell (file-append fish "/bin/fish"))
-                   ;; ⚠ wheel only till root has working password (`su -`), then remove it: break-in on my user should not reach root
-                   ;; minecraft: read its files
-                   (supplementary-groups '("wheel" "netdev" "minecraft")))
-                 (user-account
-                   (name "minecraft")
-                   (group "minecraft")
-                   (system? #t)
-                   (home-directory "/home/minecraft")
-                   (shell (file-append shadow "/sbin/nologin")))
-                 (user-account
-                   (name "build")
-                   (group "build")
-                   (system? #t)
-                   (home-directory "/var/lib/build")
-                   (shell (file-append shadow "/sbin/nologin")))
-                 %base-user-accounts))
+   (users (cons (user-account
+                 (name %user)
+                 (group "users")
+                 (shell (file-append fish "/bin/fish"))
+                 ;; ⚠ wheel only till root has working password (`su -`), then remove it: break-in on my user should not reach root
+                 ;; minecraft: read its files
+                 (supplementary-groups '("wheel" "netdev" "minecraft")))
+                %base-user-accounts))
 
    ;; mc runs itself as minecraft w/o password: fewer rights than i have
    (sudoers-file (plain-file "sudoers"
@@ -487,7 +440,7 @@
                                             "%wheel ALL=ALL\n"
                                             %user " ALL=(minecraft) NOPASSWD: ALL\n")))
 
-   (packages (append %packages-enabled
+   (packages (append %packages
                      %base-packages))
 
    (services (append %services-enabled

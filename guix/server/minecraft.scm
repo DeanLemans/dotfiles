@@ -9,10 +9,6 @@
              (srfi srfi-1))
 (use-service-modules shepherd)
 
-(define %store-path (load "store-path.scm"))
-(define %sh (assq-ref %store-path 'sh))
-(define with-substitutions (assq-ref %store-path 'with-substitutions))
-
 ;; "sha512 path url" > (path download)
 (define %downloads
   (call-with-input-file (string-append (current-source-directory) "/minecraft-files.txt")
@@ -173,7 +169,7 @@
         (string-append "MC_SHEPHERD_SOCKET=" %socket)
         "SSL_CERT_DIR=/etc/ssl/certs" "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         #~(string-append "MC_OPENSSL_LIB=" #$(specification->package "openssl") "/lib")
-        ((assq-ref %store-path 'environment)
+        (path-variable
          "bash-minimal" "coreutils" "grep" "sed" "gawk" "findutils" "diffutils" "gzip" "jq" "yq" "curl"
          "openjdk@25" %shepherd)))
 
