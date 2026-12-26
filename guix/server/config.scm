@@ -14,7 +14,7 @@
              (ice-9 regex)
              (sops secrets)
              (sops services sops))
-(use-service-modules admin desktop guix linux monitoring networking shepherd ssh sysctl)
+(use-service-modules admin desktop dns guix linux monitoring networking shepherd ssh sysctl)
 
 ;; shared w/ chezmoi
 (define %shared
@@ -47,6 +47,7 @@
 (define %efi-label "EFI")                 ; only for efi
 (define %boot-target "/boot/efi")         ; efi: the mount point. bios: the disk, e.g. "/dev/sda"
 (define %smart-device "/dev/sda")         ; monit checks its smart status
+(define %watchdog "iTCO_wdt")             ; chip that resets it, cat /sys/class/watchdog/*/identity
 (define %lan-subnet "192.168.178.0/24")   ; may ssh in
 
 ;; same port twice = error
@@ -161,6 +162,15 @@
                  (btrfs-scrub-configuration
                   (schedule "0 6 1-7 * 0")))))
 
+;; asks root servers itself + remembers ∴ dns of provider can break. only for this machine (127.0.0.1)
+;; provider stays behind it in /etc/resolv.conf ∴ unbound down = slower, not offline
+(define %services-dns
+  (list (service unbound-service-type)
+        (simple-service 'dns-order etc-service-type
+                        `(("resolvconf.conf"
+                           ,(plain-file "resolvconf.conf"
+                                        "resolv_conf=/etc/resolv.conf\nname_servers=127.0.0.1\nresolv_conf_local_only=NO\n"))))))
+
 ;; private key in /etc/yggdrasil-private.conf, never in repo
 ;; no relay yet ∴ public NL peers, tls only
 (define %services-yggdrasil
@@ -216,6 +226,19 @@
         ;; traffic row of dashboard
         (service vnstat-service-type)))
 
+;; not `daemon` ∵ low priority = resets machine thats just busy
+(define %services-watchdog
+  (list (simple-service 'watchdog shepherd-root-service-type
+                        (list (shepherd-service
+                               (provision '(watchdog))
+                               (requirement '(user-processes udev))
+                               (documentation "Reset the machine when the kernel hangs, see watchdog.sh.")
+                               (respawn-delay 5)
+                               (start #~(make-forkexec-constructor
+                                         (list #$(script "watchdog" (local-file "watchdog.sh") "watchdogd") #$%watchdog)
+                                         #:log-file "/var/log/watchdog.log"))
+                               (stop #~(make-kill-destructor)))))))
+
 ;; every timer except server-apply: name, schedule, time limit, requirement, command
 ;; server-job.sh reports when 1 fails ∴ requirement only what it cant start without, else it waits + nobody knows
 (define %jobs
@@ -240,6 +263,11 @@
    (list 'build-binaries "0 5 * * *" "8h" '(networking user-processes guix-daemon)
          (script "build-binaries" (local-file "build.sh") "coreutils" "grep" "s6" "diffutils")
          (local-file "../channels.scm"))
+   (list 'git-mirror "0 3 * * *" "2h" '(networking user-processes git)
+         (script "git-mirror" (local-file "git-mirror.sh") "coreutils" "git" "s6")
+         "/var/lib/git"
+         "https://github.com/deanlemans/dotfiles.git"
+         "https://github.com/deanlemans/deanlemans.github.io.git")
    ;; 1st of month: drops generations older than 1 month. nostr is built outside system, build.sh keeps its libraries
    (list 'guix-gc "0 12 1 * *" "8h" '(user-processes guix-daemon)
          (file-append (specification->package "guix") "/bin/guix") "gc" "--delete-generations=1m")
@@ -266,7 +294,7 @@
                         `(("restart-services"
                            ,(plain-file "restart-services"
                                         (string-join
-                                         (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd")
+                                         (append '("sops-secrets" "monit" "nftables" "diod" "arti" "i2pd" "navidrome")
                                                  (map (compose symbol->string car) %jobs)
                                                  (filter-map (lambda (entry)
                                                                (and (cadddr entry)
@@ -313,7 +341,9 @@
                  "  tor:\n"
                  (apply string-append
                         (map (lambda (protocol) (url protocol onion (protocol-port protocol))) '(http gemini gopher finger)))
-                 "  gnunet: gnunet-search deanlemans\n"))))
+                 "  gnunet: gnunet-search deanlemans\n"
+                 "code\n"
+                 "  git clone git://" ygg "/dotfiles\n"))))
 
 (define %services-addresses
   (list (simple-service 'server-addresses etc-service-type `(("server-addresses" ,%addresses)))))
@@ -352,10 +382,12 @@
 
 (define %services-enabled
   (append %services-base
+          %services-dns
           %services-yggdrasil
           %services-home
           %services-secrets
           %services-monitoring
+          %services-watchdog
           %services-jobs
           %services-console
           %services-minecraft
@@ -480,7 +512,7 @@
                                             (sysctl-configuration
                                              (settings (append '(("kernel.yama.ptrace_scope" . "1")
                                                                  ("kernel.kptr_restrict" . "2")
-                                                                ("kernel.dmesg_restrict" . "1")
+                                                                 ("kernel.dmesg_restrict" . "1")
                                                                  ("net.ipv4.conf.all.accept_redirects" . "0")
                                                                  ("net.ipv4.conf.default.accept_redirects" . "0")
                                                                  ("net.ipv4.conf.all.send_redirects" . "0")
@@ -494,6 +526,10 @@
                                                                  ("net.ipv6.conf.all.accept_source_route" . "-1")
                                                                  ("net.ipv6.conf.default.accept_source_route" . "-1")
                                                                  ("net.core.bpf_jit_harden" . "2")
+                                                                 ;; had many root holes, nothing here uses it (java has epoll)
+                                                                 ("kernel.io_uring_disabled" . "2")
+                                                                 ;; else any user loads old tty modules
+                                                                 ("dev.tty.ldisc_autoload" . "0")
                                                                  ("fs.protected_fifos" . "2")
                                                                  ("fs.protected_regular" . "2")
                                                                  ;; better for players on bad connections (?)

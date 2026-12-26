@@ -33,5 +33,7 @@ guix time-machine -C channels.scm -- weather --substitute-urls=https://substitut
 	echo "update-channels: no prebuilt kernel for these pins, server would compile it for hours. run again later, old pins: git restore guix/channels.scm" >&2
 	exit 1
 }
+# failed one says so itself, pins are still good
+./newer-versions.sh || :
 cd ..
 exec lazygit

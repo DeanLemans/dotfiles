@@ -97,6 +97,11 @@
                         (github "wtfutil/wtf" "v0.51.1" "wtf_0.51.1_linux_amd64.tar.gz")
                         (base16-string->bytevector "f03eadc5b3db8036aa62163339e938a765fcbb5b035c6e52b52b1c4f6d187d32")
                         '(("wtfutil" "bin/")) "https://wtfutil.com" license:mpl2.0)))
+ (cons 'navidrome
+       (release-binary "navidrome" "0.66.0"
+                       (github "navidrome/navidrome" "v0.66.0" "navidrome_0.66.0_linux_amd64.tar.gz")
+                       (base16-string->bytevector "97e01f314a3539e3a9d6d5872180a41a51aa1de027aa9ba336fb7bedd0a9d916")
+                       '(("navidrome" "bin/")) "https://www.navidrome.org" license:gpl3))
  (cons 'lokinet
        (release-binary "lokinet" "0.9.14"
                        (github "oxen-io/lokinet" "v0.9.14" "lokinet-linux-amd64-v0.9.14.tar.xz")

@@ -99,6 +99,8 @@ http {
 	# file.gz from site/build.sh
 	gzip_static on;
 	gzip_vary on;
+	# no nginx version in headers + error pages
+	server_tokens off;
 	# w/o host in redirects ∵ site has many addresses
 	absolute_redirect off;
 	server {

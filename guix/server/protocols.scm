@@ -18,5 +18,6 @@
   (guppy 6775 udp "guppys")
   (gophers 7070 tcp #t)
   ;; networks.scm
+  (git 9418 tcp #t)
   (nostr 7777 tcp #f)
   (ssb 8008 tcp #f))

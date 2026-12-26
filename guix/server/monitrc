@@ -40,6 +40,11 @@ check process yggdrasil matching "yggdrasil"
     group networks
 check process ntpd matching "ntpd"
     group system
+check host dns with address 127.0.0.1
+    group system
+    if failed port 53 type udp protocol dns then alert
+check process watchdog matching "sbin/watchdogd"
+    group system
 check process elogind matching "elogind"
     group system
 check process vnstatd matching "vnstatd"
@@ -51,6 +56,9 @@ check process nomadnet matching "nomadnet"
     group networks
 check process arti matching "arti proxy"
     group networks
+check host navidrome with address 127.0.0.1
+    group networks
+    if failed port 4533 protocol http request "/ping" then alert
 check process gnunet matching "gnunet-service-arm"
     group networks
 

@@ -7,6 +7,8 @@ name=$1
 limit=$2
 shift 2
 status=/var/log/server-$name.status
+# shepherd gives services none ∴ every https failed: no mail, no dns-update
+export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs
 
 # trigger also starts it next to running one. kernel drops lock when run dies
 exec 9> "/run/server-job-$name.flock"

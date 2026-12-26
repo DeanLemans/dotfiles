@@ -16,6 +16,12 @@ testOk() {
 	assertContains "$(cat "$status")" "ok 2"
 }
 
+# shepherd starts it w/ nearly empty environment
+testHttpsFindsCertificates() {
+	assertEquals "/etc/ssl/certs/ca-certificates.crt /etc/ssl/certs" \
+		"$(env -i PATH="$PATH" sh "$SHUNIT_TMPDIR/server-job.sh" test 5s sh -c 'echo "$SSL_CERT_FILE $SSL_CERT_DIR"')"
+}
+
 # alert.sh only mails line thats same 2x
 testFailedKeepsFirstDate() {
 	assertFalse "job 5s false"

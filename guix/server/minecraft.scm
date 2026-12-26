@@ -277,7 +277,7 @@
                                                "--foreground" "--no-auth" "--no-hostname-lookup"
                                                "--allsquash" "--squashuser" "minecraft"
                                                "--listen" "[::]:564"
-                                               "--export" "/srv/minecraft")
+                                               "--export" "/srv/minecraft" "--export" "/srv/music")
                                          #:log-file "/var/log/diod.log"))
                                (stop #~(make-kill-destructor)))))
         ;; stops velocity first

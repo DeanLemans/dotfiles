@@ -45,11 +45,13 @@ yggdrasil:reach server
 tor:reach server when yggdrasil is down
 openbsd-netcat:ssh over tor
 socat:mc-forward, minecraft over yggdrasil
+libnotify:server-watch, server is down
 rsync:server-backup-fetch
 age:open server backups
 sops:edit guix/secrets
 guile:guix/check.sh
 shunit2:guix/check.sh
+nftables:guix/check.sh
 quickjs-ng:guix/check.sh
 lowdown:site build
 floorp-bin:browser"

@@ -109,8 +109,8 @@ for path in etc/yggdrasil-private.conf etc/ssh var/lib/i2pd var/lib/gmid var/lib
 		fail system "no /$path, rest of it is still saved"
 	fi
 done
-# off by default ∴ can be missing
-for path in var/lib/lokinet var/lib/tildefriends var/lib/nostr var/lib/nncp var/lib/ipfs/config; do
+# off by default or not there yet ∴ can be missing
+for path in var/lib/lokinet var/lib/tildefriends var/lib/nostr var/lib/nncp var/lib/ipfs/config var/lib/navidrome/backup; do
 	[ ! -e "/$path" ] || set -- "$@" "$path"
 done
 # 1 = file changed while reading, 2 = real error

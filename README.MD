@@ -45,7 +45,7 @@ memories + skills for agents, see [home/dot_agents/README.md](home/dot_agents/RE
 
 ### background stuff
 
-plain posix sh scripts in `~/.local/bin`, no systemd. `start-user-daemons` starts all of them (link-agents-watch, promnesia-daemon, mc-forward) and gets called from pretty much everywhere: autostart, fish login, .profile, chezmoi apply, claude hook. calling it twice does nothing.
+plain posix sh scripts in `~/.local/bin`, no systemd. `start-user-daemons` starts all of them (link-agents-watch, promnesia-daemon, mc-forward, server-watch) and gets called from pretty much everywhere: autostart, fish login, .profile, chezmoi apply, claude hook. calling it twice does nothing.
 
 link-agents-watch is instant if you have inotifywait or fswatch, otherwise it checks every few seconds.
 
@@ -67,7 +67,7 @@ guix system, all of it in `guix/server/`. only my own machines, no paid vps / co
 - `protocols.scm`: every site port. services, firewall + monit checks are made from this
 - `site.scm`, `networks.scm`, `minecraft.scm`: the services. `daemon.scm` is what they share
 - `home.scm`: user packages
-- `binaries.scm`: shit guix doesnt have, update by hand
+- `binaries.scm`: shit guix doesnt have, update by hand. `guix/newer-versions.sh` says what has a newer version, `update-channels.sh` runs it too
 - `channels.scm`: pinned guix + nonguix + sops-guix. `guix/update-channels.sh` makes a new pin, read the diff before reconfigure
 - `guix/check.sh`: checks every scm + sh file and runs the tests, also runs before a commit that touches them. `guix/check.sh minecraft` loads the datapacks in the real game code, for when i change those. `guix/check.sh server` does a dry run on the server too, takes minutes but finds errors the quick one cant
 
@@ -85,7 +85,11 @@ minecraft only gets the new files when it starts, so `mc restart`. `mc status` s
 
 history + disk growth get measured every 10 min, traffic comes from vnstat. `server-status public` is the long one with every monit check + plugin, thats also whats on the status page. `server-status problems` prints only whats broken. shepherd gives up on a service after a few failed starts in a row.
 
-`alert.sh` checks the same problems every 5 min and mails me when smth breaks and when its fixed. only after 2 times in a row, so a restart doesnt mail. if the whole server or its internet is down theres no mail, it cant send one. log is `/var/log/alert.log`.
+`alert.sh` checks the same problems every 5 min and mails me when smth breaks and when its fixed. only after 2 times in a row, so a restart doesnt mail. if the whole server or its internet is down theres no mail, it cant send one. `server-watch` on main pc sees that: notification after 10 min without answer. log, as root: `herd status alert`, same for every other timer in `config.scm`.
+
+dns goes through unbound on the server itself, so the one of the provider can break. it stays as fallback in `/etc/resolv.conf`.
+
+if the kernel hangs the mainboard resets the machine after 2 min (`watchdog.sh`). `/var/log/watchdog.log` has the reset cause of last boot.
 
 root stuff goes through `su -` (idk man, still need to configure it so i dont use as much sudo)
 
@@ -161,7 +165,15 @@ keys only, no passwords, same key as main pc. the server has no github key, it c
 
 anyone can see the server status at `http://<server>:8079/`, curl works too. on yggdrasil + tor also `finger status@<server>`.
 
+`git clone git://[<server>]/dotfiles` works on yggdrasil, `git-mirror.sh` copies my public repos from github every night (list is in `config.scm`). if github locks my account i still have the code + history, also of branches that got deleted there.
+
 ipfs is off, it ate 240mb ram for nothing. to turn it back on: `herd start ipfs` as root + put publish_ipfs back in the loop of site-update.
+
+### music
+
+navidrome on `http://[<server>]:4533`, plays `/srv/music`. only main pc can reach it, for phone add its yggdrasil address in `nftables.conf`. fill it from main pc: `rsync -rt --info=progress2 ~/Music/ server:/srv/music/`. first one to open the page makes the admin account.
+
+no backup of the music itself bc main pc has it, only of the db (playlists, play counts).
 
 ### secrets
 

@@ -1,0 +1,17 @@
+# https://www.navidrome.org/docs/usage/configuration/options/
+MusicFolder = "/srv/music"
+DataFolder = "/var/lib/navidrome"
+Address = "[::]"
+Port = 4533
+EnforceNonRootUser = true
+
+# no calls to lastfm, deezer, statistics ETC
+EnableExternalServices = false
+Plugins.Enabled = false
+# 400 MB ram during first scan w/ it
+EnableArtworkPrecache = false
+
+# copying db while its used = broken copy ∴ it makes own one, before backup.sh (04:30) takes that
+Backup.Path = "/var/lib/navidrome/backup"
+Backup.Schedule = "0 4 * * *"
+Backup.Count = 2

@@ -1,0 +1,26 @@
+#!/bin/sh
+# server cant mail that itself or its internet is down (alert.sh) ∴ main pc looks at its status page, notification when that changes
+# 3 misses in a row ∵ restarts + applies are shorter. own internet down = doesnt count
+set -u
+. "$HOME/.local/lib/daemon-lock.sh"
+command -v notify-send > /dev/null 2>&1 || {
+	echo "server-watch: no notify-send installed, not started" >&2
+	exit 0
+}
+daemon_lock server-watch || exit 0
+
+answers() { curl -gfsS -m 20 -o /dev/null "$1" 2> /dev/null; }
+
+misses=0
+while :; do
+	# yggdrasil or normal internet, 1 is enough
+	if answers 'http://[{{ .serverAddress }}]:8079/' || answers 'http://{{ .publicName }}:8079/'; then
+		[ "$misses" -lt 3 ] || notify-send -a server "server is back"
+		misses=0
+	elif answers https://deanlemans.github.io/; then
+		misses=$((misses + 1))
+		[ "$misses" -ne 3 ] || notify-send -a server -u critical "server is down" "doesnt answer since 10 min, not over yggdrasil + not over internet"
+	fi
+	sleep 300 &
+	wait "$!"
+done

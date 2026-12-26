@@ -3,7 +3,7 @@
 # $1 = channels.scm of applied system
 set -eu
 PATH=$PATH:/run/current-system/profile/bin:/run/current-system/profile/sbin
-export HOME=/root SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs
+export HOME=/root
 channels=$1
 
 exec >> /var/log/server-build.log 2>&1

@@ -16,6 +16,7 @@
 (define %store-path (load "store-path.scm"))
 
 (define lokinet (assq-ref %binaries 'lokinet))
+(define navidrome (assq-ref %binaries 'navidrome))
 (define tildefriends (assq-ref %binaries 'tildefriends))
 
 (define (own-directory name)
@@ -62,9 +63,14 @@
 
   (list
    (simple-service 'network-accounts account-service-type
-                   (append-map system-account '("i2pd" "tildefriends" "nostr" "arti" "nncp" "ipfs")))
+                   (append-map system-account '("i2pd" "tildefriends" "nostr" "arti" "nncp" "ipfs" "git" "navidrome")))
    ;; arti.toml needs fixed path
    (simple-service 'arti-config etc-service-type `(("arti.toml" ,(local-file "arti.toml"))))
+   ;; mine ∴ rsync works w/o root. navidrome + 9p only read it
+   (simple-service 'music-directory activation-service-type
+                   #~(begin
+                       (use-modules (gnu build activation))
+                       (mkdir-p/perms "/srv/music" (getpwnam #$user) #o755)))
    (simple-service
     'networks shepherd-root-service-type
     (list
@@ -97,6 +103,23 @@
                                             (zero? (system* #$(file-append coreutils "/bin/chown") "-R" "-h" "arti:arti" copy)))
                                  (error "couldnt copy arti keys from" old))
                                (rename-file copy new)))))
+     ;; packing a big repo eats ram ∴ max 4 at once
+     (daemon '(git) "git daemon, read only copies of git-mirror.sh."
+             (list (file-append (specification->package "git") "/bin/git") "daemon"
+                   "--export-all" "--base-path=/var/lib/git"
+                   (string-append "--port=" (number->string (protocol-port 'git)))
+                   "--max-connections=4" "--init-timeout=10" "--timeout=600")
+             #:user "git" #:directory "/var/lib/git"
+             #:environment '("HOME=/var/lib/git")
+             #:prepare (own-directory "git"))
+     ;; ⚠ first visitor makes the admin account. no ffmpeg ∴ always sends original file, phone has to play flac
+     (daemon '(navidrome) "navidrome, plays /srv/music, see navidrome.toml."
+             (list (file-append navidrome "/bin/navidrome")
+                   "--configfile" (local-file "navidrome.toml"))
+             #:user "navidrome" #:directory "/var/lib/navidrome"
+             ;; 60 MB idle, first scan 250
+             #:environment '("HOME=/var/lib/navidrome" "GOMEMLIMIT=100MiB")
+             #:prepare (own-directory "navidrome"))
      ;; starts its services in background + exits
      (shepherd-service
       (provision '(gnunet))
