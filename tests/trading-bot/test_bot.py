@@ -643,7 +643,7 @@ class Test(unittest.TestCase):
         paper.get_market = exchange.get_market
         paper.get_daily_candles = exchange.get_daily_candles
         self.assertEqual(run_main_at(today, 0, paper), 0)
-        self.assertIn(", waiting: no budget yet", (folder / "bitvavo-paper.txt").read_text())
+        self.assertIn(", waiting: no budget yet for bitvavo-paper", (folder / "bitvavo-paper.txt").read_text())
         fake = sqlite3.connect(folder / "bitvavo-paper.sqlite")
         fake.execute("insert into budget values (0, '100')")
         fake.commit()

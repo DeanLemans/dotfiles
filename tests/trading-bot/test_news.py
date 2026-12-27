@@ -1,6 +1,7 @@
 import contextlib
 import http.server
 import io
+import json
 import pathlib
 import tempfile
 import threading
@@ -33,12 +34,12 @@ class Test(unittest.TestCase):
         self.addCleanup(self.database.close)
 
     def collect(self, feeds, now=NOW):
-        """feeds = {source: items or an error}"""
+        """feeds = {source: items, a whole feed or an error}"""
 
         def fetch(source):
             if isinstance(feeds[source], Exception):
                 raise feeds[source]
-            return RSS.format(feeds[source]).encode()
+            return feeds[source] if isinstance(feeds[source], bytes) else RSS.format(feeds[source]).encode()
 
         with mock.patch("news.fetch_feed", fetch), mock.patch("time.time", lambda: now / 1000):
             return news.collect_news(self.database, {source: source for source in feeds}, SYMBOLS)
@@ -52,8 +53,61 @@ class Test(unittest.TestCase):
         self.assertEqual(article, news.Article("abc", "a b", "they & me lost it31m", "https://a.example/1", NOW - HOUR))
         (article,) = news.read_feed(RSS.format(write_item("a", published="Sat, 26 Dec 2026 06:00:00 -0500")).encode())
         self.assertEqual((article.id, article.published), ("https://a.example/1", NOW - HOUR))
+        (article,) = news.read_feed(RSS.format(write_item("a", published="Sat, 26 Dec 2026 UTC")).encode())
+        self.assertEqual(article.published, NOW - DAY // 2)
         long = write_item("a", rest=f"<description>{'b' * 9999}</description>")
         self.assertEqual(len(news.read_feed(RSS.format(long).encode())[0].summary), 500)
+
+    def test_read_atom(self):
+        entry = """<entry><title type="html">a &amp;amp; b</title><link href="https://a.example/comments" rel="replies"/>
+            <link href="https://a.example/1"/><id>abc</id>{}<updated>2026-12-26T12:00:00Z</updated>
+            <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">they <b>lost</b> it</div></content></entry>"""
+        feed = '<feed xmlns="http://www.w3.org/2005/Atom"><title>x</title><id>x</id>{}</feed>'
+        expected = news.Article("abc", "a & b", "they lost it", "https://a.example/1", NOW)
+        self.assertEqual(news.read_feed(feed.format(entry.format("")).encode()), [expected])
+        published = "<published>2026-12-26T12:00:00+01:00</published><summary></summary>"
+        self.assertEqual(
+            news.read_feed(feed.format(entry.format(published)).encode()), [expected._replace(published=NOW - HOUR)]
+        )
+        for wrong in (entry.format("").replace("<link ", "<x "), entry.format("").replace("2026-12-26T", "soon")):
+            with self.assertRaises(ValueError):
+                news.read_feed(feed.format(wrong).encode())
+
+    def test_feed_about_1_coin(self):
+        self.collect({"getmonero": write_item("new release"), "x": write_item("cats", "u")})
+        with contextlib.closing(news.open_database(self.folder)) as database:
+            self.assertEqual(database.execute("select count(*) from mentions").fetchone(), (0,), "XMR isnt in SYMBOLS")
+        self.collect({"stacker news": write_item("new release", "u2")})
+        self.assertEqual(self.get_titles("BTC"), ["new release"])
+        self.assertLessEqual(set(news.FEED_SYMBOLS), set(news.FEEDS))
+
+    def test_talk(self):
+        def write_talk(**counts):
+            rows = [{"ticker": ticker.replace("_", "."), "mentions": count} for ticker, count in counts.items()]
+            return json.dumps({"results": rows}).encode()
+
+        self.assertEqual(self.collect({"4chan": write_talk(BTC_X=10, SOL=99, AAPL=3, OTHER=1)}), (0, "0 new"))
+        self.collect({"4chan": write_talk(BTC_X=40)}, NOW + HOUR)
+        self.collect({"wallstreetbets": write_talk(BTC_X=7)}, NOW + HOUR)
+        talk = news.get_talk(self.database, "BTC", NOW, NOW + HOUR)
+        later = NOW + HOUR
+        self.assertEqual(talk, [("4chan", later, 40, 25), ("wallstreetbets", later, 7, 7)])
+        self.assertEqual(news.get_talk(self.database, "BTC", 0, NOW), [("4chan", NOW, 10, 10)], "knows the future")
+        # not in the 100 anymore
+        self.assertEqual(news.get_talk(self.database, "AAPL", 0, later), [("4chan", later, 0, 1.5)])
+        # that one is a stock w/ same symbol
+        self.assertEqual(news.get_talk(self.database, "SOL", 0, NOW), [])
+
+    def test_broken_talk(self):
+        for number, broken in enumerate(
+            (b"", b"[]", b"{}", b'{"results": []}', b'{"results": [{"ticker": "BTC.X", "mentions": "5"}]}', b"\xff")
+        ):
+            with self.subTest(broken):
+                now = NOW + number * 7 * DAY
+                self.assertEqual(self.collect({"4chan": broken}, now)[0], number > 0)
+                self.assertIn("\n4chan: ", self.collect({"4chan": broken}, now)[1])
+                self.assertEqual(self.collect({"4chan": broken}, now + 2 * DAY)[0], 1)
+        self.assertEqual(news.get_talk(self.database, "BTC", 0, NOW * 2), [])
 
     def test_find_symbols(self):
         for text, expected in {
@@ -69,7 +123,7 @@ class Test(unittest.TestCase):
                 self.assertEqual(news.find_symbols(text, SYMBOLS), expected)
 
     def test_names_have_markets(self):
-        symbols = " ".join(news.MARKETS.values()).split()
+        symbols = " ".join([*news.MARKETS.values(), news.ONLY_NEWS]).split()
         self.assertEqual(set(news.NAMES) - set(symbols), set())
 
     def test_same_article_only_once(self):
@@ -97,6 +151,25 @@ class Test(unittest.TestCase):
         newest = news.get_news(self.database, "BTC", 0, NOW + HOUR)[0]
         self.assertEqual(newest.published, NOW + HOUR)
 
+    def test_mention_doesnt_know_future(self):
+        """found out about it later: in feed of that coin, or w/ a new title"""
+        self.collect({"x": write_item("big hack")})
+        self.collect({"x": write_item("big hack of solana")}, NOW + HOUR)
+        self.assertEqual(self.get_titles("SOL"), [])
+        self.collect({"SOL": write_item("big hack")}, NOW + 2 * HOUR)
+        self.assertEqual(self.get_titles("SOL", end=NOW + 2 * HOUR - 1), [])
+        self.assertEqual(self.get_titles("SOL", end=NOW + 2 * HOUR), ["big hack"])
+
+    def test_old_database(self):
+        self.collect({"x": write_item("bitcoin")})
+        self.database.execute("alter table mentions drop column found")
+        self.database.commit()
+        with contextlib.closing(news.open_database(self.folder)) as database:
+            self.assertEqual(len(news.get_news(database, "BTC", 0, NOW)), 1)
+            self.assertEqual(
+                news.save_articles(database, "SOL", [news.Article("b", "b", "", "u", NOW)], SYMBOLS, NOW), 1
+            )
+
     def test_broken_feed(self):
         good = write_item("bitcoin")
         old = write_item("bitcoin", "u", "Mon, 27 Jan 2025 14:26:00 -0500")
@@ -115,6 +188,10 @@ class Test(unittest.TestCase):
                 # works again, so it counts from there
                 self.assertEqual(self.collect({name: good}, NOW + DAY + 2 * HOUR)[0], 0)
                 self.assertEqual(self.collect({name: broken}, NOW + 2 * DAY)[0], 0)
+
+    def test_quiet_feed(self):
+        self.assertEqual(self.collect({"x": write_item("bitcoin")}, NOW + 70 * DAY), (0, "1 new"))
+        self.assertIn("nothing new", self.collect({"x": write_item("bitcoin")}, NOW + 121 * DAY)[1])
 
     @given(st.one_of(st.binary(), st.text().map(str.encode), st.text().map(lambda text: RSS.format(text).encode())))
     def test_garbage(self, garbage):
@@ -160,15 +237,18 @@ class Test(unittest.TestCase):
 
         def fetch(url):
             fetched.append(url)
+            if url in news.TALK_FEEDS.values():
+                return b'{"results": [{"ticker": "BTC.X", "mentions": 5}]}'
             now = time.strftime("%a, %d %b %Y %H:%M:%S +0000", time.gmtime())
             return RSS.format(write_item("Bitcoin drama", published=now)).encode()
 
         with mock.patch("news.fetch_feed", fetch), contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(news.main(self.folder, []), 0)
             self.assertEqual(news.main(self.folder, ["show", "BTC", "0.5"]), 0)
-        self.assertEqual(len(fetched), len(news.FEEDS) + len(news.MARKETS["alpaca"].split()))
+        self.assertEqual(len(fetched), len(news.FEEDS | news.TALK_FEEDS) + len(news.MARKETS["alpaca"].split()))
         self.assertRegex(
-            output.getvalue(), r"^1 new\n\d{4}-\d\d-\d\d \d\d:\d\d  Bitcoin drama\n +https://a.example/1\n$"
+            output.getvalue(),
+            r"^1 new\n(\d{4}-\d\d-\d\d \d\d:\d\d  .+: named 5x in 24 hours, average 5\n){4}\d{4}-\d\d-\d\d \d\d:\d\d  Bitcoin drama\n +https://a.example/1\n$",
         )
         with self.assertRaises(ValueError):
             news.main(self.folder, ["show", "btc", "1"])

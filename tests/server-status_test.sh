@@ -128,8 +128,8 @@ testBotWaits() {
 	run="  run       2026-12-26 18:07, "
 	printf 'bitvavo   no decision yet\n%sbought\n' "$run" > "$SHUNIT_TMPDIR/trading-bot.txt"
 	assertEquals "" "$(server_status problems)"
-	printf 'bitvavo   no decision yet\n%swaiting: no budget yet, see bot.py\n' "$run" > "$SHUNIT_TMPDIR/trading-bot.txt"
-	assertEquals "trading-bot waiting: no budget yet, see bot.py" "$(server_status problems)"
+	printf 'bitvavo   no decision yet\n%swaiting: no budget yet for bitvavo-paper, see bot.py\n' "$run" > "$SHUNIT_TMPDIR/trading-bot.txt"
+	assertEquals "trading-bot waiting: no budget yet for bitvavo-paper, see bot.py" "$(server_status problems)"
 	assertContains "$(server_status)" "BROKEN: 1"
 	assertNotContains "$(server_status public)" "trading-bot"
 }

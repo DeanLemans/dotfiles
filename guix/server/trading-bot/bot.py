@@ -1,11 +1,11 @@
-"""trades coins on bitvavo, stocks + funds on alpaca. 1 decision per day.
+"""trades coins on hyperliquid (own wallet) + bitvavo, stocks + funds on alpaca. 1 decision per day.
 
 everything it knows is in sqlite + at the exchange.
 
-python3 bot.py folder exchange              1 run. exchange = bitvavo, bitvavo-paper, alpaca, alpaca-paper
-python3 bot.py folder exchange budget 100   gives it 100 euros (alpaca: dollars) more, -100 takes them out
+python3 bot.py folder exchange              1 run. exchange = hyperliquid, bitvavo or alpaca, w/ -paper = fake money
+python3 bot.py folder exchange budget 100   gives it 100 euros (others: dollars) more, -100 takes them out
 
-paper = fake money. all besides bitvavo-paper need their key in folder/keys.json, see open_exchange.
+all besides bitvavo-paper + hyperliquid-paper need their key in folder/keys.json, see open_exchange.
 run it as user of the bot, sqlite makes files. every exchange has its own money + files, <exchange>.txt = how its doing.
 a file STOP in folder stops all of them
 """
@@ -29,6 +29,8 @@ from exchange import DAY, MINUTE, Candle, Exchange, open_exchange
 # what it can pick from. add or remove whatever you want: it sells what isnt in here anymore
 MARKETS = {
     "bitvavo": "BTC ETH XRP SOL ADA DOGE LTC LINK DOT XLM BCH TRX",
+    # more = also in HYPERLIQUID_MARKETS
+    "hyperliquid": "BTC ETH SOL ZEC HYPE",
     # usa, tech, europe + japan, poor countries, gold, silver, bonds, oil, then normal stocks
     "alpaca": "SPY QQQ EFA EEM GLD SLV TLT USO AAPL MSFT NVDA AMZN GOOGL ASML",
 }
@@ -40,12 +42,10 @@ AVERAGE_DAYS = 50
 BAND = Decimal("0.02")
 MOVEMENT_DAYS = 30
 
-# bitvavo takes an order until 10 seconds after `created`, rest is for slow answers
+# exchanges take an order until 10 seconds after `created`, rest is for slow answers
 ORDER_CAN_STILL_ARRIVE = MINUTE
-# bitvavos minimum is 5, but its minimum in coins follows the price too late
-MINIMUM_ORDER = Decimal(6)
-# 2x, otherwise what it buys is too small to sell after a drop
-MINIMUM_FIRST_BUY = 2 * MINIMUM_ORDER
+# minimum orders. less, and what it buys is too small to sell after a drop
+SMALLEST_FIRST_BUY = 2
 BIGGEST_PRICE_CHANGE = Decimal("0.5")
 # price of an old day only changes that much when 1 share became more shares, or new coins
 BIGGEST_CORRECTION = Decimal("0.2")
@@ -70,6 +70,8 @@ create table if not exists orders (
     state text not null check (state in ('planned', 'done', 'dead', 'empty')),
     coins text, money text, fee text
 ) strict;
+-- exchange said yes to these
+create table if not exists accepted (id text primary key references orders) strict;
 -- rank: 1 = strongest, null = doesnt want it. problem: does nothing with it that day
 create table if not exists decisions (
     day integer not null,
@@ -155,6 +157,12 @@ def update_planned_orders(database: sqlite3.Connection, exchange: Exchange, mark
         order = exchange_orders.get(order_id)
         if order is None and now < created + ORDER_CAN_STILL_ARRIVE:
             raise Later(f"order {order_id} can still arrive")
+        elif order is None and database.execute("select 1 from accepted where id = ?", (order_id,)).fetchone():
+            # otherwise it buys again every hour
+            raise Refused(
+                f"exchange took order {order_id}, but doesnt show it. right account? "
+                "really not there: make its state 'dead' in table orders"
+            )
         elif order is None:
             database.execute("update orders set state = 'dead' where id = ?", (order_id,))
         elif not order.is_finished:
@@ -172,24 +180,31 @@ def update_planned_orders(database: sqlite3.Connection, exchange: Exchange, mark
 
 
 def count_pot(database: sqlite3.Connection) -> Pot:
+    """less than the smallest amount it can sell isnt from the bot anymore: hyperliquid sells that by itself every night"""
     budget = sum((Decimal(money) for (money,) in database.execute("select money from budget")), Decimal(0))
     left, all_coins, held = budget, collections.defaultdict(Decimal), set()
-    for market, side, coins, money, fee in database.execute(
-        "select market, side, coins, money, fee from orders where state = 'done' order by day, rowid"
+    for market, side, coins, money, fee, decimals in database.execute(
+        "select market, side, coins, money, fee, decimals from orders left join decisions using (day, market) "
+        "where state = 'done' order by day, orders.rowid"
     ):
         sign = 1 if side == "buy" else -1
         all_coins[market] += sign * Decimal(coins)
         left -= sign * Decimal(money) + Decimal(fee)
-        if side == "buy":
+        if decimals is not None and 0 < all_coins[market] < Decimal(1).scaleb(-decimals):
+            all_coins[market] = Decimal(0)
+        if side == "buy" and all_coins[market]:
             held.add(market)
         else:
             held.discard(market)
     return Pot(budget, left, all_coins, held)
 
 
-def check_balances(exchange: Exchange, pot: Pot) -> None:
+def check_balances(database: sqlite3.Connection, exchange: Exchange) -> None:
     """raises Refused when account has less than the bot thinks"""
+    pot = count_pot(database)
     balances = exchange.get_balances()
+    if count_pot(database) != pot or database.execute("select 1 from orders where state = 'planned'").fetchone():
+        raise Later("another run traded in the meantime")
     if balances[exchange.currency] < pot.money:
         raise Refused(f"less on the account than bot should have, {exchange.currency}")
     for market, coins in pot.coins.items():
@@ -255,13 +270,13 @@ def get_last_prices(database: sqlite3.Connection) -> dict[str, Decimal]:
     return {market: Decimal(price) for market, price, _day in rows}
 
 
-def get_owned_markets(database: sqlite3.Connection) -> list[str]:
+def get_owned_markets(database: sqlite3.Connection, minimum_order: Decimal) -> list[str]:
     """without what is too small to sell, that stays there forever"""
     prices = get_last_prices(database)
     return [
         market
         for market, coins in count_pot(database).coins.items()
-        if coins and (market not in prices or coins * prices[market] >= MINIMUM_ORDER)
+        if coins and (market not in prices or coins * prices[market] >= minimum_order)
     ]
 
 
@@ -277,15 +292,16 @@ def decide(database: sqlite3.Connection, exchange: Exchange, markets: list[str],
         return last_day
     pot = count_pot(database)
     candles, decimals, problems = {}, {}, {}
-    for market in dict.fromkeys(markets + get_owned_markets(database)):
+    for market in dict.fromkeys(markets + get_owned_markets(database, exchange.minimum_order)):
         try:
+            # before the candles: hyperliquid answers 500 there for a pair that doesnt exist
+            is_trading, decimals[market] = exchange.get_market(market)
+            if not is_trading:
+                raise Refused("halted")
             found = [candle for candle in exchange.get_daily_candles(market) if candle.opened + DAY <= now]
             check_candles(found, now, exchange)
             if pot.coins[market]:
                 check_correction(database, market, found)
-            is_trading, decimals[market] = exchange.get_market(market)
-            if not is_trading:
-                raise Refused("halted")
             candles[market] = found
         except (Refused, urllib.error.HTTPError) as problem:
             if isinstance(problem, urllib.error.HTTPError) and not is_rejected(problem):
@@ -301,8 +317,8 @@ def decide(database: sqlite3.Connection, exchange: Exchange, markets: list[str],
 
     prices = get_last_prices(database) | {market: found[-1].close for market, found in candles.items()}
     value = pot.get_value(prices)
-    if pot.money < MINIMUM_FIRST_BUY and all(
-        coins * prices[market] < MINIMUM_ORDER for market, coins in pot.coins.items() if coins
+    if pot.money < SMALLEST_FIRST_BUY * exchange.minimum_order and all(
+        coins * prices[market] < exchange.minimum_order for market, coins in pot.coins.items() if coins
     ):
         raise Refused(f"only {value:.2f} left, too small to do anything")
     closes = {market: [candle.close for candle in found] for market, found in candles.items() if market in markets}
@@ -322,7 +338,7 @@ def decide(database: sqlite3.Connection, exchange: Exchange, markets: list[str],
 
 
 def choose_order(
-    database: sqlite3.Connection, day: int, slots: int, skipped: set[str]
+    database: sqlite3.Connection, day: int, slots: int, skipped: set[str], minimum_order: Decimal
 ) -> tuple[str, str, Decimal] | None:
     """next step to what it decided that day: (market, side, amount). first sells, buys need that money. None = got there"""
     pot = count_pot(database)
@@ -334,8 +350,11 @@ def choose_order(
     ).fetchall()
     decisions = [row for row in decisions if row[0] not in traded | skipped]
     for market, price, decimals, rank in decisions:
-        if rank is None and pot.coins[market] * Decimal(price) >= MINIMUM_ORDER:
-            return market, "sell", pot.coins[market].quantize(Decimal(1).scaleb(-decimals), ROUND_DOWN)
+        if rank is None:
+            # round first, that can push it under the minimum
+            coins = pot.coins[market].quantize(Decimal(1).scaleb(-decimals), ROUND_DOWN)
+            if coins * Decimal(price) >= minimum_order:
+                return market, "sell", coins
 
     # everything it could sell is sold here, so whats left of these is too small + doesnt need a slot
     full_slots = pot.held - {market for market, _price, _decimals, rank in decisions if rank is None}
@@ -343,10 +362,10 @@ def choose_order(
     empty_slots = slots - len(full_slots)
     if empty_slots > 0:
         candidates = [market for market in wanted if market not in full_slots]
-        parts = min(empty_slots, int(pot.money // MINIMUM_FIRST_BUY))
+        parts = min(empty_slots, int(pot.money // (SMALLEST_FIRST_BUY * minimum_order)))
     else:
         candidates = [market for market in wanted if market in full_slots]
-        parts = min(len(candidates), int(pot.money // MINIMUM_ORDER))
+        parts = min(len(candidates), int(pot.money // minimum_order))
     if not candidates or parts < 1:
         return None
     check_loss_before_buy(database, pot.budget, pot.get_value(get_last_prices(database)))
@@ -354,7 +373,7 @@ def choose_order(
 
 
 def plan_order(
-    database: sqlite3.Connection, day: int, slots: int, skipped: set[str], created: int
+    database: sqlite3.Connection, day: int, slots: int, skipped: set[str], minimum_order: Decimal, created: int
 ) -> tuple[str, str, str, Decimal] | None:
     """writes next order down, gives back (market, id, side, amount).
 
@@ -365,7 +384,7 @@ def plan_order(
         database.execute("begin immediate")
         if database.execute("select 1 from orders where state = 'planned'").fetchone():
             raise Later("another run is busy with an order")
-        order = choose_order(database, day, slots, skipped)
+        order = choose_order(database, day, slots, skipped, minimum_order)
         if order is None:
             return None
         market, side, amount = order
@@ -390,12 +409,12 @@ def trade_once(database: sqlite3.Connection, exchange: Exchange, markets: list[s
     safe to call again for the same day, at most 1 order per market gets filled. raises Later or Refused
     """
     planned = [market for (market,) in database.execute("select market from orders where state = 'planned'")]
-    for market in dict.fromkeys([*markets, *planned, *get_owned_markets(database)]):
+    for market in dict.fromkeys([*markets, *planned, *get_owned_markets(database, exchange.minimum_order)]):
         update_planned_orders(database, exchange, market)
-    check_balances(exchange, count_pot(database))
+    check_balances(database, exchange)
     # after the checks: orders at exchange but no budget here = lost database
     if not database.execute("select 1 from budget").fetchone():
-        return "waiting: no budget yet, see bot.py"
+        return f"waiting: no budget yet for {exchange.name}, see bot.py"
     day = decide(database, exchange, markets, slots)
 
     answers, skipped = [], set()
@@ -404,7 +423,7 @@ def trade_once(database: sqlite3.Connection, exchange: Exchange, markets: list[s
     else:
         while True:
             created = exchange.get_time()
-            order = plan_order(database, day, min(slots, len(markets)), skipped, created)
+            order = plan_order(database, day, min(slots, len(markets)), skipped, exchange.minimum_order, created)
             if order is None:
                 break
             market, order_id, side, amount = order
@@ -420,6 +439,8 @@ def trade_once(database: sqlite3.Connection, exchange: Exchange, markets: list[s
                 )
                 database.commit()
                 continue
+            database.execute("insert into accepted values (?)", (order_id,))
+            database.commit()
             update_planned_orders(database, exchange, market)
             if database.execute("select state from orders where id = ?", (order_id,)).fetchone() == ("empty",):
                 skipped.add(market)

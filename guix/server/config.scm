@@ -235,12 +235,17 @@
          "/var/lib/git"
          "https://github.com/deanlemans/dotfiles.git"
          "https://github.com/deanlemans/deanlemans.github.io.git")
-   ;; fake orders w/ real prices. real ones: "bitvavo", needs keys.json in its home
+   ;; fake orders w/ real prices. real ones: "bitvavo" / "hyperliquid", need keys.json in its home
    (list 'trading-bot "7 * * * *" "10m" '(networking user-processes)
          (file-append (specification->package "s6") "/bin/s6-setuidgid") "trading-bot"
          (file-append (specification->package "python") "/bin/python3")
          (file-append (local-file "trading-bot" #:recursive? #t) "/bot.py")
          "/home/trading-bot" "bitvavo-paper")
+   (list 'trading-bot-hyperliquid "17 * * * *" "10m" '(networking user-processes)
+         (file-append (specification->package "s6") "/bin/s6-setuidgid") "trading-bot"
+         (file-append (specification->package "python") "/bin/python3")
+         (file-append (local-file "trading-bot" #:recursive? #t) "/bot.py")
+         "/home/trading-bot" "hyperliquid-paper")
    ;; only collects, bot doesnt use it yet
    (list 'trading-news "37 * * * *" "10m" '(networking user-processes)
          (file-append (specification->package "s6") "/bin/s6-setuidgid") "trading-bot"

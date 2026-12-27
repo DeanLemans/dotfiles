@@ -5,6 +5,7 @@ import io
 import pathlib
 import sqlite3
 import tempfile
+import unittest
 from decimal import Decimal
 from unittest import mock
 
@@ -168,6 +169,20 @@ class AnyOrder(RuleBasedStateMachine):
 
 class AnyOrderManyMarkets(AnyOrder):
     markets, slots = ("BTC-EUR", "C150-EUR", "C620-EUR", "C1130-EUR"), 2
+
+
+class TestSecondRun(unittest.TestCase):
+    def test_sells_while_first_one_asks_balance(self):
+        for sending in ("fine", "answer lost"):
+            for questions_before in range(12):
+                with self.subTest(sending=sending, questions_before=questions_before):
+                    machine = AnyOrderManyMarkets()
+                    machine.start(day=639)
+                    machine.server_is_off(hours=2000)
+                    machine.run_with_faults([], "fine", 0, "1")
+                    machine.server_is_off(hours=447)
+                    machine.run_with_faults(["fine"] * questions_before + ["second run"], sending, 0, "1")
+                    machine.teardown()
 
 
 TestAnyOrder = AnyOrder.TestCase
