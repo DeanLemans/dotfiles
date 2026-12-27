@@ -30,6 +30,8 @@ environment:
   void-damage-amount: 3.0
 lootables:
   auto-replenish: true
+  # default true = refills, but never for players who already looted that chest
+  restrict-player-reloot: false
 max-growth-height:
   bamboo:
     max: 25
