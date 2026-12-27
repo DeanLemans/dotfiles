@@ -23,6 +23,7 @@
 # - zombies drop rotten flesh + iron, blazes blaze rods, next to matchas drops
 # - village chests: vanilla by hand in loot_table/chests/village ∵ matcha empties them
 # - days: 2.75x vanilla (55 min), matcha has 3x. sleeping counts in same ticks
+# - cooked food (1 ingredient): good effects last 3x as long, healing stays. golden ones are long already
 # - recipe_unlocks: recipes no advancement puts in the recipe book, got w/ any item its made of. join counts whats in inventory,
 #   backpack + chests count when taken out
 # - new_meal/* + meal_eaten + different_meals/all: matcha food that heals 3 hearts or more
@@ -452,6 +453,44 @@ jq --tab '(.criteria | keys) as $meals | {
 	requirements: ($meals | map([.])),
 	rewards: {experience: 1000, function: "server:whole_menu_eaten", loot: ["matcha:advancement/crystal_heart_2", "matcha:advancement/obol_10", "matcha:advancement/obol_10"]}}' \
 	"$pack/data/server/advancement/meal_eaten.json" > "$pack/data/server/advancement/different_meals/all.json"
+
+# recipes, loot + what /updateitem makes of old ones have to stay the same, else they dont stack
+layers matcha-flavoured | while IFS= read -r layer; do
+	[ ! -d "$layer/data/matcha/recipe/food/campfire" ] || find "$layer/data/matcha/recipe/food/campfire" -name '*.json'
+done | sed 's|.*/||; s|\.json$||' | grep -v golden | sort -u > "$work/cooked"
+# typo in matcha, its loot table has the right name
+! grep -qx brasied_warped_fungus "$work/cooked" || echo braised_warped_fungus >> "$work/cooked"
+layers matcha-flavoured | while IFS= read -r layer; do
+	for folder in matcha/recipe/food matcha/loot_table/food matcha_item/item_modifier/modify; do
+		[ ! -d "$layer/data/$folder" ] || (cd "$layer" && find "data/$folder" -name '*.json')
+	done
+done | sort -u | while IFS= read -r path; do
+	name=${path##*/}
+	name=${name%.json}
+	grep -qxF -- "${name%_from_*}" "$work/cooked" || continue
+	jq --tab '
+		def clock: (. / 20 | floor) as $seconds | "\($seconds / 60 | floor):\($seconds % 60 + 100 | tostring | .[1:])";
+		def helps: (.id == "minecraft:regeneration" and .show_icon == false
+			or IN(.id; "minecraft:weakness", "minecraft:poison", "minecraft:levitation")) | not;
+		def effects: ."minecraft:consumable".on_consume_effects[]?.effects | arrays | .[] | select(helps);
+		walk(if type == "object" and has("minecraft:consumable") and has("minecraft:lore") then
+			([effects.duration] | unique) as $old
+			| if $old == [] then .
+			elif ($old | length) > 1 or (."minecraft:lore" | tostring | contains($old[0] | clock) | not)
+			then error("cooked food: time in lore isnt the one of its effect")
+			else effects.duration *= 3
+				| (."minecraft:lore" | .. | strings) |= (split($old[0] | clock) | join($old[0] * 3 | clock)) end
+		else . end)' "$(effective matcha-flavoured "$path")" > "$work/food"
+	jq -e --slurpfile old "$(effective matcha-flavoured "$path")" '. == $old[0]' "$work/food" > /dev/null || {
+		mkdir -p "$pack/${path%/*}"
+		cp "$work/food" "$pack/$path"
+		echo "$path"
+	}
+done > "$work/longer"
+grep -q '/campfire/dried_kelp\.json$' "$work/longer" || {
+	echo "mc-server-pack: dried kelp has no effect to make longer anymore" >&2
+	exit 1
+}
 
 mkdir -p "$pack/data/minecraft/dimension_type"
 for dimension in overworld the_nether; do

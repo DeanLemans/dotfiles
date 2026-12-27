@@ -24,6 +24,11 @@ oneTimeSetUp() {
 	sleeping=data/matcha/function/mechanics/sleeping
 	file "$matcha" "$sleeping/calculate_sleep_duration.mcfunction" "$(printf '# 72000 = day\nadd 36000\nadd 69000\nadd 72000')"
 	file "$matcha" "$sleeping/calculate_sleep_rate.mcfunction" 'set rate 300'
+	for path in recipe/food/campfire/dried_kelp recipe/food/crafting/dried_kelp_from_dried_kelp_block loot_table/food/minecraft/dried_kelp; do
+		file "$matcha" "data/matcha/$path.json" "$(cooked water_breathing 200 0:10)"
+	done
+	file "$matcha" data/matcha/recipe/food/campfire/braised_crimson_fungus.json "$(cooked weakness 600 0:30)"
+	file "$matcha" data/matcha/recipe/food/campfire/golden_steamed_carrots.json "$(cooked night_vision 1200 1:00)"
 	file "$matcha" data/minecraft/loot_table/entities/pig.json '{"pools": []}'
 	file "$matcha" data/matcha/enchantment/low.json '{"min_cost": {"base": 1}, "max_cost": {"base": 1, "per_level_above_first": 1}}'
 	file "$matcha" data/matcha/enchantment/fine.json '{"min_cost": {"base": 5}, "max_cost": {"base": 30}}'
@@ -114,6 +119,15 @@ oneTimeSetUp() {
 food() { # name regeneration ticks
 	echo "{\"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"minecraft:x\", [\"minecraft:y\", \"minecraft:z\"]], \"result\": {\"components\": {\"minecraft:item_model\": \"matcha:$1\", \"minecraft:consumable\": {\"on_consume_effects\": [{\"effects\": [
 		{\"id\": \"minecraft:regeneration\", \"amplifier\": 2, \"duration\": $2, \"show_icon\": false}]}]}}}}"
+}
+
+cooked() { # effect ticks time
+	echo "{\"type\": \"minecraft:campfire_cooking\", \"ingredient\": \"minecraft:x\", \"result\": {\"id\": \"minecraft:x\", \"components\": {
+		\"minecraft:lore\": [{\"translate\": \"x\", \"with\": [\"$3\"]}], \"minecraft:consumable\": {\"on_consume_effects\": [
+			{\"type\": \"minecraft:apply_effects\", \"effects\": [
+				{\"id\": \"minecraft:regeneration\", \"amplifier\": 2, \"duration\": 24, \"show_icon\": false},
+				{\"id\": \"minecraft:$1\", \"duration\": $2, \"show_icon\": true}]},
+			{\"type\": \"minecraft:remove_effects\", \"effects\": \"#matcha:harmful\"}]}}}}"
 }
 
 pool() { # namespace: a lib pool w/ its loot table
@@ -258,6 +272,17 @@ testMadeAndByHandFails() {
 	touch "$pack/old"
 	assertContains "$(sh guix/server/minecraft/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/minecraft/timeline/day.json"
 	assertTrue "old pack gone when it fails" "[ -e '$pack/old' ]"
+}
+
+testCookedFoodLastsLonger() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	for path in recipe/food/campfire/dried_kelp recipe/food/crafting/dried_kelp_from_dried_kelp_block loot_table/food/minecraft/dried_kelp; do
+		assertEquals "$path" '[[24,600],"0:30"]' "$(jq -c '.result.components | [[."minecraft:consumable".on_consume_effects[0].effects[].duration],
+			."minecraft:lore"[0].with[0]]' "$pack/data/matcha/$path.json")"
+	done
+	for same in braised_crimson_fungus golden_steamed_carrots; do
+		assertFalse "$same changed" "[ -e '$pack/data/matcha/recipe/food/campfire/$same.json' ]"
+	done
 }
 
 testMeals() {

@@ -118,7 +118,7 @@
 				{ "text": "portals", "color": "aqua" },
 				" obsidian frame, netherite block in bottom, 3 air above it. sneak + right click enchanting table, then frame. table picks where it goes, lever on frame opens it\n",
 				{ "text": "spawners", "color": "aqua" },
-				" silk touch (iron, gold, diamond, netherite pickaxe) picks them up, redstone = off\n",
+				" silk touch (any pickaxe or dolabra) picks them up, redstone = off\n",
 				{ "text": "elevator", "color": "aqua" },
 				" drop 1 ender pearl on wool. jump = up, sneak = down, to next one with same color\n",
 				{ "text": "nether portals", "color": "aqua" },
@@ -178,6 +178,9 @@
 		{ "label": "skin", "tooltip": "pick one, /skins. of a mojang name: /skin <name>, own png: /skin url \"<link>\"", "width": 100, "action": { "type": "minecraft:run_command", "command": "skins" } },
 		{ "label": "hide name tag", "tooltip": "again = visible. /hidename", "width": 100, "action": { "type": "minecraft:run_command", "command": "hidename" } },
 		{ "label": "owners manual", "tooltip": "book about the build tools, /ownersmanual", "width": 100, "action": { "type": "minecraft:run_command", "command": "ownersmanual" } },
+		{ "label": "free item frame", "tooltip": "1 per 10 seconds, /itemframe", "width": 100, "action": { "type": "minecraft:run_command", "command": "itemframe" } },
+		{ "label": "/diddy", "tooltip": "baby oil, /diddy <player> = for them", "width": 100, "action": { "type": "minecraft:run_command", "command": "diddy" } },
+		{ "label": "/epstein", "tooltip": "releases the files, watch out after", "width": 100, "action": { "type": "minecraft:run_command", "command": "epstein" } },
 		{ "label": "john pork", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:pork" } },
 		{ "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }
 	]

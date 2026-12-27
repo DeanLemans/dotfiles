@@ -2,6 +2,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import io.papermc.paper.math.BlockPosition;
+import io.papermc.paper.math.Position;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -13,13 +15,21 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.Tag;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -33,7 +43,12 @@ public final class Goon implements BasicCommand, Listener {
 	private static final int TOO_MUCH = 8;
 	private static final Duration WITHIN = Duration.ofMinutes(1);
 	private static final Duration PUNISHMENT = Duration.ofMinutes(5);
+	// + under your feet, this far each way
+	private static final int CROSS_ARM = 3;
+	private static final int CROSS_SEEN_FROM = 48;
+	private static final int CROSS_TICKS = 5 * ServerTweaks.SECOND;
 	private final Plugin plugin;
+	private final List<Material> colors = List.copyOf(Tag.CONCRETE.getValues());
 	private final Map<UUID, List<Instant>> gooned = new HashMap<>();
 	// chat reads it from another thread
 	private final Map<UUID, Instant> punishedUntil = new ConcurrentHashMap<>();
@@ -82,11 +97,35 @@ public final class Goon implements BasicCommand, Listener {
 		var sound = ThreadLocalRandom.current().nextBoolean() ? Sound.BLOCK_SLIME_BLOCK_BREAK : Sound.BLOCK_HONEY_BLOCK_BREAK;
 		player.getWorld().playSound(player.getLocation(), sound, SoundCategory.PLAYERS, 1, 1);
 		player.getWorld().spawnParticle(Particle.WHITE_SMOKE, player.getLocation().add(0, 0.7, 0), 50, 0.15, 0.1, 0.15, 0.1);
+		colorGround(player);
 
 		var recent = recent(gooned.getOrDefault(player.getUniqueId(), List.of()), now);
 		gooned.put(player.getUniqueId(), recent);
 		if (recent.size() >= TOO_MUCH) punish(player, now);
 		return true;
+	}
+
+	// only what players see, real blocks stay. full blocks only, else they stand in it
+	private void colorGround(Player player) {
+		var middle = player.getLocation().subtract(0, 1, 0).getBlock();
+		var cross = Stream.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
+			.flatMap(way -> IntStream.rangeClosed(0, CROSS_ARM).mapToObj(steps -> middle.getRelative(way, steps)))
+			.distinct().filter(block -> block.getType().isOccluding()).toList();
+		if (cross.isEmpty()) return;
+		var color = colors.get(ThreadLocalRandom.current().nextInt(colors.size())).createBlockData();
+		var viewers = middle.getWorld().getNearbyPlayers(player.getLocation(), CROSS_SEEN_FROM);
+		for (var viewer : viewers) viewer.sendMultiBlockChange(blocks(cross, block -> color));
+		plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+			// unloaded = client forgot it too
+			var loaded = cross.stream().filter(block -> block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)).toList();
+			for (var viewer : viewers)
+				if (viewer.isOnline() && viewer.getWorld().equals(middle.getWorld()))
+					viewer.sendMultiBlockChange(blocks(loaded, Block::getBlockData));
+		}, CROSS_TICKS);
+	}
+
+	private static Map<BlockPosition, BlockData> blocks(List<Block> blocks, Function<Block, BlockData> look) {
+		return blocks.stream().collect(Collectors.toMap(block -> Position.block(block.getX(), block.getY(), block.getZ()), look));
 	}
 
 	// + the one now

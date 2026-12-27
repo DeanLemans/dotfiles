@@ -2,7 +2,7 @@
 	{
 		"name": "Ores",
 		"blocks": ["#c:ores"],
-		"tools": ["#minecraft:pickaxes"]
+		"tools": ["#minecraft:pickaxes", "#minecraft:axes"]
 	},
 	{
 		"name": "Trees",

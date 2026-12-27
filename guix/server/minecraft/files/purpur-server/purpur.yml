@@ -128,3 +128,17 @@ world-settings:
         shift-right-click-repairs-mending-points: 1
       silk-touch:
         enabled: true
+        # dolabras of matcha are axes w/ other stats, steel + shakudo + hepatizon ones are stone. normal axes still dont drop it
+        tools:
+          - minecraft:wooden_pickaxe
+          - minecraft:stone_pickaxe
+          - minecraft:copper_pickaxe
+          - minecraft:iron_pickaxe
+          - minecraft:golden_pickaxe
+          - minecraft:diamond_pickaxe
+          - minecraft:netherite_pickaxe
+          - minecraft:stone_axe
+          - minecraft:copper_axe
+          - minecraft:iron_axe
+          - minecraft:diamond_axe
+          - minecraft:netherite_axe

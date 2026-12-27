@@ -36,7 +36,7 @@
 				{ "text": "            ", "color": "dark_gray", "strikethrough": true },
 				"\n",
 				{ "text": "campfire ", "color": "aqua" },
-				"cooks food. light with 2 flint or 2 sticks + grass\n",
+				"cooks food. light with 2 flint or 2 sticks + grass. dried kelp, melon, carrots ETC give effects, 3x longer than in matcha\n",
 				{ "text": "", "hover_event": { "action": "show_text", "value": "2 sticks above 2 logs" }, "extra": [
 					{ "atlas": "items", "sprite": "item/stick" }, { "atlas": "items", "sprite": "item/stick" }, "\n",
 					{ "sprite": "block/oak_log" }, { "sprite": "block/oak_log" }, "\n"
@@ -165,7 +165,7 @@
 				{ "text": "/marry <player>", "color": "aqua" },
 				" needs priest. then /marry tp, home, gift + backpack\n",
 				{ "text": "!status !backup !help", "color": "aqua" },
-				" server status, last backup, this menu"
+				" server status, last backup, short list of commands"
 			]
 		},
 		{
