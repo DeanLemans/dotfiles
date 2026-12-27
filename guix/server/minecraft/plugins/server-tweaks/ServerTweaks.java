@@ -33,7 +33,7 @@ public final class ServerTweaks extends JavaPlugin {
 		var goon = new Goon(this);
 		var epstein = new Epstein(goon);
 		for (var listener : List.of(totem, goon, epstein, new Repair(), new AdminTag(this), new ChatQuestions(this), new AfkVote(this),
-			new ImageSize(this), new OwnersManual(), new DeathScroll()))
+			new ImageSize(this), new OwnersManual(), new DeathScroll(), new NamedMobs()))
 			getServer().getPluginManager().registerEvents(listener, this);
 		command("sort", "sorts your inventory + backpack, hotbar stays", Sort::sort);
 		command("totem", "totems work anywhere in your inventory, on/off", totem::toggle);

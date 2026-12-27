@@ -5,6 +5,7 @@
 # ⚠ world w/ these packs already in it: packs added later load after them, whatever name. then in console, nobody online:
 #   datapack disable + enable "file/server", same for "file/server-generated", restart
 # - loot tables matcha + 5555ff-lib both replace: matchas + lib pools w/o vanilla copy
+# - name tags drop from matchas sheep, creakings + wither skeletons too, lib doesnt have those
 # - frost_walker + piglin_bartering: matchas + head parts of mob-heads-powers
 # - mob-heads-powers: head off = matchas Hearts, not always 10 hearts
 # - heads w/ endless effects: max regeneration 1 + resistance 2, else food + potions are useless
@@ -110,6 +111,18 @@ while IFS= read -r path; do
 	echo "$path" >> "$work/merged"
 	merged=$((merged + 1))
 done < "$work/tables"
+
+# mobs matcha replaces + lib has no table for (sheep: only per color, matcha doesnt use those)
+if [ -d "$work/packs/name-tag-drops" ]; then
+	layers matcha-flavoured | while IFS= read -r layer; do
+		[ ! -d "$layer/data/minecraft/loot_table/entities" ] || (cd "$layer" && find data/minecraft/loot_table/entities -name '*.json')
+	done | sort -u | grep -vxF -f "$work/tables" > "$work/unhooked" || :
+	while IFS= read -r path; do
+		mkdir -p "$pack/${path%/*}"
+		jq --tab '.pools += [{rolls: 1, entries: [{type: "minecraft:loot_table", value: "name_tag_drops:name_tag"}]}]' \
+			"$(effective matcha-flavoured "$path")" > "$pack/$path"
+	done < "$work/unhooked"
+fi
 
 if [ -d "$work/packs/mob-heads-powers" ]; then
 	path=data/minecraft/enchantment/frost_walker.json

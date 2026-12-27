@@ -51,6 +51,10 @@ testDatapacksLoad() {
 		java "$server/patch-jar.java" "$cache/$pack" "$packs/${pack##*/}" || fail "patch-jar.java doesnt fit $pack"
 	done
 	assertEquals "collection checks every tick" 0 "$(bsdtar -xOf "$packs/mob-heads.zip" '*data/mob_heads/advancement/collection/*' | grep -c '"minecraft:tick"')"
+	assertContains "NamedMobs.java sets another tag than name-tag-drops wants" \
+		"$(bsdtar -xOf "$packs/name-tag-drops.zip" 'overlay-*/data/name_tag_drops/loot_table/name_tag.json')" \
+		"$(sed -n 's/.* NAMED = "\(.*\)";/\1/p' "$server/plugins/server-tweaks/NamedMobs.java")"
+	assertContains "sheep keep their name tag" "$(cat "$made/data/minecraft/loot_table/entities/sheep.json")" name_tag_drops:name_tag
 	# vane adds its enchantments in code ∴ stand-ins, else tags w/ them dont load
 	vane=$packs/vane/data/vane_enchantments/enchantment
 	mkdir -p "$vane"
