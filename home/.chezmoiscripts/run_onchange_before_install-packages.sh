@@ -108,5 +108,6 @@ fi
 
 if ! command -v promnesia > /dev/null 2>&1 && command -v uv > /dev/null 2>&1 &&
 	ask_yes_no "install promnesia (browser history, uv)?"; then
-	uv tool install promnesia --with browserexport --with sqlite_backup
+	uv tool install 'promnesia[all]' --with browserexport --with sqlite_backup --with google_takeout_parser \
+		--with git+https://github.com/karlicoss/rexport --with git+https://github.com/karlicoss/ghexport
 fi

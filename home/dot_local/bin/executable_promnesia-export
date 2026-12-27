@@ -1,0 +1,45 @@
+#!/bin/sh
+# history that floorp + websites throw away > ~/backups, promnesia reads it from there. promnesia-daemon runs it once a day
+# keys, never in dotfiles repo. no file = skipped:
+#   ~/.config/promnesia-keys/github.py: token = "..."
+#   ~/.config/promnesia-keys/reddit.py: username, password, client_id, client_secret = "..."
+set -u
+umask 077 # its all private
+out=$HOME/backups
+keys=$HOME/.config/promnesia-keys
+# exporters live in promnesias own venv
+python=$(dirname "$(readlink -f "$(command -v promnesia)")")/python
+failed=0
+
+fail() {
+	echo "promnesia-export: $1 failed" >&2
+	command -v notify-send > /dev/null 2>&1 && notify-send "promnesia-export: $1 failed" "see ~/.local/state/promnesia/export.log"
+	failed=1
+}
+has_newer_than() { # days folder
+	[ -n "$(find "$2" -type f ! -name '*.part' -mtime "-$1")" ]
+}
+mkdir -p "$out/floorp" "$out/google" "$out/github" "$out/reddit"
+
+# floorp keeps ~1 year ∴ once a month is enough, ~45 MB each
+has_newer_than 30 "$out/floorp" ||
+	"$python" -m browserexport save --path "$HOME/.floorp/xt6a3kwz.default-default/places.sqlite" --to "$out/floorp" ||
+	fail floorp
+
+# github only gives last 90 days / 300 events, reddit last 1000 of everything
+export_site() { # name module [options]
+	name=$1 module=$2
+	shift 2
+	[ -e "$keys/$name.py" ] || return 0
+	has_newer_than 7 "$out/$name" && return 0
+	file=$out/$name/$name-$(date +%Y-%m-%d).json
+	if "$python" -m "$module" --secrets "$keys/$name.py" "$@" > "$file.part" && gzip "$file.part"; then
+		mv "$file.part.gz" "$file.gz"
+	else
+		rm -f "$file.part"
+		fail "$name"
+	fi
+}
+export_site github ghexport.export --include events
+export_site reddit rexport.export
+exit "$failed"
