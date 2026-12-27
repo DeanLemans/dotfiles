@@ -1,0 +1,20 @@
+name: server-tweaks
+version: '1'
+author: Dean
+main: ServerTweaks
+api-version: '26.3'
+# /sort sorts backpack of minepacks too, ImageSize reads max size of imageframe
+depend: [Minepacks, ImageFrame]
+permissions:
+  # part of what op can. ⚠ no execute, op or tag: w/ those they can give themselves the rest
+  admin:
+    default: false
+    children:
+      minecraft.command.kick: true
+      minecraft.command.ban: true
+      minecraft.command.pardon: true
+      # also /tp
+      minecraft.command.teleport: true
+      minecraft.command.gamemode: true
+      minecraft.command.time: true
+      minecraft.command.weather: true

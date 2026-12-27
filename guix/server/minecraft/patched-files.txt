@@ -1,0 +1,7 @@
+# files from minecraft-files.txt that go through patch-jar.java
+purpur-server/plugins/Veinminer.jar
+purpur-server/plugins/vane-enchantments.jar
+velocity/plugins/HyperZoneLogin.jar
+world/datapacks/jakes-build-tools.zip
+world/datapacks/mob-heads.zip
+world/datapacks/universal-cutter.zip

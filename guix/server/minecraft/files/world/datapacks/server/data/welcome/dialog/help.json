@@ -194,7 +194,7 @@
 		{ "label": "/graves list", "tooltip": "where stuff is after dying", "width": 100, "action": { "type": "minecraft:run_command", "command": "graves list" } },
 		{ "label": "/heads", "tooltip": "32000 for decoration, 1 bone each", "width": 100, "action": { "type": "minecraft:run_command", "command": "heads" } },
 		{ "label": "/marry help", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry help" } },
-		{ "label": "/goon", "tooltip": "shits crazy", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger goon" } },
+		{ "label": "/goon", "tooltip": "shits crazy, /goon <player> = to them", "width": 100, "action": { "type": "minecraft:run_command", "command": "goon" } },
 		{ "label": "/totem", "tooltip": "totems work anywhere in inventory, again = off", "width": 100, "action": { "type": "minecraft:run_command", "command": "totem" } },
 		{ "label": "/sort", "tooltip": "inventory + backpack", "width": 100, "action": { "type": "minecraft:run_command", "command": "sort" } }
 	]

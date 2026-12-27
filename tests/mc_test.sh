@@ -73,9 +73,9 @@ testNoAnswerIsntStopped() {
 	assertEquals unknown "$(state "$SHUNIT_TMPDIR/dead")"
 }
 
-testStartLoadsNewWatch() {
-	assertEquals "$(printf 'start velocity\nrestart mc-watch')" "$(mc start)"
-	assertEquals "$(printf 'stop purpur\nstart velocity\nrestart mc-watch')" "$(mc restart)"
+testStartAndStop() {
+	assertEquals "start velocity" "$(mc start)"
+	assertEquals "$(printf 'stop purpur\nstart velocity')" "$(mc restart)"
 	assertEquals "stop purpur" "$(mc stop)"
 }
 

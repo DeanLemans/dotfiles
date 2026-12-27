@@ -1,0 +1,54 @@
+{
+	"clock": "minecraft:overworld",
+	"period_ticks": 66000,
+	"tracks": {
+		"minecraft:gameplay/baby_villager_activity": {
+			"keyframes": [
+				{
+					"ticks": 28,
+					"value": "minecraft:idle"
+				},
+				{
+					"ticks": 8250,
+					"value": "minecraft:play"
+				},
+				{
+					"ticks": 16500,
+					"value": "minecraft:idle"
+				},
+				{
+					"ticks": 27500,
+					"value": "minecraft:play"
+				},
+				{
+					"ticks": 33000,
+					"value": "minecraft:rest"
+				}
+			]
+		},
+		"minecraft:gameplay/villager_activity": {
+			"keyframes": [
+				{
+					"ticks": 28,
+					"value": "minecraft:idle"
+				},
+				{
+					"ticks": 5500,
+					"value": "minecraft:work"
+				},
+				{
+					"ticks": 24750,
+					"value": "minecraft:meet"
+				},
+				{
+					"ticks": 30250,
+					"value": "minecraft:idle"
+				},
+				{
+					"ticks": 33000,
+					"value": "minecraft:rest"
+				}
+			]
+		}
+	}
+}

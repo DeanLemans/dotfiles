@@ -86,8 +86,6 @@ check program nftables with path "@NFT@ list chain inet filter input"
 check host ssh with address 127.0.0.1
     group system
     if failed port 22 then alert
-check process mc-watch matching "mc-watch.sh"
-    group minecraft
 check host velocity with address 127.0.0.1
     group minecraft
     if failed port @MINECRAFT_PORT@ then alert

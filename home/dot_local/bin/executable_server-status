@@ -121,7 +121,7 @@ print_verdict() { # problems
 	fi
 }
 
-# mc-watch.sh greps ^last backup:
+# ChatQuestions.java looks for ^last backup:
 print_last_runs() {
 	echo "last backup: $(last_change "$server_backup")"
 	echo "last apply: $(job_status apply)"

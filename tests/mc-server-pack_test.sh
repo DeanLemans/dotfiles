@@ -2,7 +2,8 @@
 # zips from file:// urls, made w/ bsdtar
 oneTimeSetUp() {
 	repo=$SHUNIT_TMPDIR/repo
-	pack=$repo/files/world/datapacks/server
+	hand=$repo/files/world/datapacks/server
+	pack=$repo/files/world/datapacks/server-generated
 	tables=$pack/data/minecraft/loot_table
 	matcha=$SHUNIT_TMPDIR/matcha
 	lib=$SHUNIT_TMPDIR/lib
@@ -10,7 +11,19 @@ oneTimeSetUp() {
 	vane=$SHUNIT_TMPDIR/vane
 	heads=$SHUNIT_TMPDIR/heads
 
-	file "$matcha" data/minecraft/loot_table/entities/zombie.json '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:rabbit_hide"}]}]}'
+	file "$matcha" data/minecraft/loot_table/entities/zombie.json '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:rabbit_hide"}],
+		"condition": {"type": "minecraft:all_of", "terms": [{"type": "minecraft:inverted", "term": "NoDrops"}]}}]}'
+	file "$matcha" data/minecraft/loot_table/entities/blaze.json '{"pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:blaze_powder"}]}]}'
+	file "$matcha" data/matcha/recipe/crafting/stabilised_estus.json '{"type": "minecraft:crafting_shapeless", "ingredients": ["minecraft:x"],
+		"result": {"id": "minecraft:blaze_rod", "components": {"minecraft:item_name": "Stabilised Estus"}}}'
+	file "$matcha" data/minecraft/timeline/day.json '{"period_ticks": 72000, "time_markers": {"minecraft:day": 3000, "minecraft:noon": {"ticks": 18000}},
+		"tracks": {"sky": {"keyframes": [{"ticks": 36000, "value": 1}]}}}'
+	for timeline in moon villager_schedule early_game; do
+		file "$matcha" "data/minecraft/timeline/$timeline.json" '{"tracks": {"x": {"keyframes": [{"ticks": 72000, "value": 1}]}}}'
+	done
+	sleeping=data/matcha/function/mechanics/sleeping
+	file "$matcha" "$sleeping/calculate_sleep_duration.mcfunction" "$(printf '# 72000 = day\nadd 36000\nadd 69000\nadd 72000')"
+	file "$matcha" "$sleeping/calculate_sleep_rate.mcfunction" 'set rate 300'
 	file "$matcha" data/minecraft/loot_table/entities/pig.json '{"pools": []}'
 	file "$matcha" data/matcha/enchantment/low.json '{"min_cost": {"base": 1}, "max_cost": {"base": 1, "per_level_above_first": 1}}'
 	file "$matcha" data/matcha/enchantment/fine.json '{"min_cost": {"base": 5}, "max_cost": {"base": 30}}'
@@ -66,6 +79,9 @@ oneTimeSetUp() {
 	file "$lib" data/minecraft/loot_table/entities/witch.json '{"pools": [
 		{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "vanilla:entities/witch"}]},
 		{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "mob_heads:entities/witch"}]}]}'
+	file "$lib" data/minecraft/loot_table/entities/blaze.json '{"pools": [
+		{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "vanilla:entities/blaze"}]},
+		{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "mob_heads:entities/blaze"}]}]}'
 	file "$lib" data/minecraft/loot_table/entities/cow.json "{\"pools\": [$(pool mob_heads)]}"
 	file "$lib" pack.mcmeta '{"pack": {"min_format": [88, 0], "max_format": [129, 0]}, "overlays": {"entries": [
 		{"directory": "overlay-107", "min_format": 107, "max_format": [129, 0]},
@@ -118,17 +134,15 @@ shared_pack() {
 	[ -e "$SHUNIT_TMPDIR/shared" ] || { make_pack && touch "$SHUNIT_TMPDIR/shared"; }
 }
 
-# pack has stale files from older run
+# generated pack has a stale file from older run
 make_pack() {
 	rm -f "$SHUNIT_TMPDIR/shared"
 	rm -rf "$repo"
 	file "$tables" old/stale.json '{}'
-	file "$pack" data/matcha/enchantment/stale.json '{}'
-	file "$pack" data/server/recipe/furnace/stale.json '{}'
-	file "$pack" data/server/recipe/vanilla/bread.json '{"type": "minecraft:crafting_shaped", "key": {"W": "minecraft:wheat", "#": "#x:tag"}}'
-	file "$pack" data/server/advancement/recipe_unlocks/server/stale.json '{"rewards": {"recipes": ["server:vanilla/bread"]}}'
-	file "$pack" data/server/tags/enchantment/overpowered.json "{\"values\": [\"matcha:big\", \"${overpowered:-vane_enchantments:wings}\"]}"
-	file "$pack" data/server/tags/enchantment/strong.json '{"values": ["matcha:angry"]}'
+	file "$hand" data/server/recipe/vanilla/bread.json '{"type": "minecraft:crafting_shaped", "key": {"W": "minecraft:wheat", "#": "#x:tag"}}'
+	file "$hand" data/server/advancement/by_hand.json '{"rewards": {"recipes": ["matcha:food/meal2"]}}'
+	file "$hand" data/server/tags/enchantment/overpowered.json "{\"values\": [\"matcha:big\", \"${overpowered:-vane_enchantments:wings}\"]}"
+	file "$hand" data/server/tags/enchantment/strong.json '{"values": ["matcha:angry"]}'
 	printf '%s\n' "$matcha_mcmeta" > "$matcha/pack.mcmeta"
 	for name in matcha lib other heads vane; do
 		rm -f "$SHUNIT_TMPDIR/$name.zip"
@@ -155,7 +169,7 @@ pools_of() { # table: the item or loot table of every pool
 testMergeKeepsBoth() {
 	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	# matchas pools + lib ones of overlay that applies, w/o vanilla copy
-	assertEquals '["minecraft:rabbit_hide","mob_heads:entities/zombie"]' "$(pools_of entities/zombie)"
+	assertEquals '["minecraft:rabbit_hide","mob_heads:entities/zombie","minecraft:rotten_flesh","minecraft:iron_ingot"]' "$(pools_of entities/zombie)"
 	assertEquals minecraft:entity "$(jq -r .type "$tables/entities/zombie.json")"
 	assertFalse "lib only table merged" "[ -e '$tables/entities/cow.json' ]"
 	assertFalse "matcha only table merged" "[ -e '$tables/entities/pig.json' ]"
@@ -204,8 +218,6 @@ testFurnaceLikeVanilla() {
 		"$(jq -c '[.ingredient, .result, .cookingtime]' "$furnace/iron_ingot.json")"
 	assertEquals '["minecraft:iron_sword"]' "$(jq -c .ingredient "$furnace/iron_nugget.json")"
 	assertEquals 16 "$(find "$furnace" -name '*_glazed_terracotta.json' | wc -l)"
-	assertFalse "stale recipe stays" "[ -e '$furnace/stale.json' ]"
-	assertTrue "recipe made by hand deleted" "[ -e '$pack/data/server/recipe/vanilla/bread.json' ]"
 }
 
 testRecipeUnlocks() {
@@ -217,7 +229,35 @@ testRecipeUnlocks() {
 	assertTrue "made recipe without unlock" "[ -e '$unlocks/server/furnace/iron_ingot.json' ]"
 	assertFalse "matcha unlocks it already" "[ -e '$unlocks/matcha/food/snack.json' ]"
 	assertFalse "stonecutter has no book" "[ -e '$unlocks/matcha/cut.json' ]"
-	assertFalse "stale unlock stays" "[ -e '$unlocks/server/stale.json' ]"
+	assertFalse "server pack unlocks it already" "[ -e '$unlocks/matcha/food/meal2.json' ]"
+}
+
+# next to matchas drops
+testMobDrops() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertEquals "not from mobs that drop nothing" '["NoDrops","NoDrops"]' \
+		"$(jq -c '[.pools[-2:][].condition | [.. | .term? | strings][0]]' "$tables/entities/zombie.json")"
+	assertEquals '["minecraft:blaze_powder","mob_heads:entities/blaze","minecraft:blaze_rod"]' "$(pools_of entities/blaze)"
+	assertEquals "stacks w/ crafted ones" '{"minecraft:item_name":"Stabilised Estus"}' \
+		"$(jq -c '.pools[-1].entries[0].modifier.functions[-1].components' "$tables/entities/blaze.json")"
+}
+
+# 11/12 of matchas
+testShorterDays() {
+	shared_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	assertEquals '[66000,2750,16500,33000]' "$(jq -c '[.period_ticks, .time_markers["minecraft:day"], .time_markers["minecraft:noon"].ticks,
+		.tracks.sky.keyframes[0].ticks]' "$pack/data/minecraft/timeline/day.json")"
+	assertEquals 66000 "$(jq '.tracks.x.keyframes[0].ticks' "$pack/data/minecraft/timeline/moon.json")"
+	assertEquals "$(printf '# 72000 = day\nadd 33000\nadd 63250\nadd 66000')" "$(cat "$pack/$sleeping/calculate_sleep_duration.mcfunction")"
+	assertEquals 'set rate 275' "$(cat "$pack/$sleeping/calculate_sleep_rate.mcfunction")"
+}
+
+testMadeAndByHandFails() {
+	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
+	file "$hand" data/minecraft/timeline/day.json '{}'
+	touch "$pack/old"
+	assertContains "$(sh guix/server/minecraft/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/minecraft/timeline/day.json"
+	assertTrue "old pack gone when it fails" "[ -e '$pack/old' ]"
 }
 
 testMeals() {
@@ -264,7 +304,7 @@ testLaterPackWinsFails() {
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
 	line late world/datapacks/zz-late.zip >> "$repo/minecraft-files.txt"
 	assertTrue "nothing of it overridden" "sh guix/server/minecraft/mc-server-pack.sh '$repo/minecraft-files.txt'"
-	file "$pack" data/late/recipe/x.json '{"type": "minecraft:stonecutting"}'
+	file "$hand" data/late/recipe/x.json '{"type": "minecraft:stonecutting"}'
 	assertContains "$(sh guix/server/minecraft/mc-server-pack.sh "$repo/minecraft-files.txt" 2>&1)" "data/late/recipe/x.json: zz-late"
 }
 
@@ -320,7 +360,7 @@ testSetupWithoutTellraw() {
 testFormatFromMatcha() {
 	matcha_mcmeta='{"pack": {"min_format": [129, 0], "max_format": [129, 0]}}'
 	make_pack || fail "$(cat "$SHUNIT_TMPDIR/out")"
-	assertEquals '["minecraft:rabbit_hide","future:entities/zombie"]' "$(pools_of entities/zombie)"
+	assertEquals '["minecraft:rabbit_hide","future:entities/zombie","minecraft:rotten_flesh","minecraft:iron_ingot"]' "$(pools_of entities/zombie)"
 	matcha_mcmeta='{"pack": {"min_format": [107, 0], "max_format": [121, 0]}}'
 	assertFalse "made w/ a format range" make_pack
 	assertContains "$(cat "$SHUNIT_TMPDIR/out")" "one data pack format"

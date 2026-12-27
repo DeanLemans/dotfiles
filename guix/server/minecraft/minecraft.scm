@@ -9,6 +9,7 @@
   #:use-module (guix utils)
   #:use-module (ice-9 match)
   #:use-module (ice-9 rdelim)
+  #:use-module (ice-9 textual-ports)
   #:use-module (srfi srfi-1)
   #:export (%services-minecraft))
 (use-service-modules shepherd)
@@ -37,7 +38,6 @@
 (define (jdk tool)
   #~(string-append (ungexp (specification->package "openjdk@25") "jdk") "/bin/" #$tool))
 
-;; no config/datapack for it, see patch-jar.java
 (define (patched-jar path download)
   (computed-file (basename path)
                  (with-imported-modules '((guix build utils))
@@ -45,64 +45,45 @@
                        (use-modules (guix build utils))
                        (invoke #$(jdk "java") #$(local-file "patch-jar.java") #$download #$output)))))
 
+;; no config/datapack for these, see patch-jar.java
+(define %patched-files
+  (string-split (call-with-input-file (string-append (current-source-directory) "/patched-files.txt") get-string-all)
+                #\newline))
+
+;; plugins/<name of the jar>, all its java files.
 ;; api of both servers. purpur.jar has it as jars inside, w/o guava, thats only in velocity.jar
-(define (own-plugin name source java-file description)
-  (computed-file name
-                 (with-imported-modules '((guix build utils))
-                   #~(begin
-                       (use-modules (guix build utils))
-                       (invoke #$(jdk "jar") "--extract" "--file"
-                               #$(second (assoc "purpur-server/purpur.jar" %downloads)) "META-INF/libraries")
-                       (invoke #$(jdk "javac") "-proc:none" "-d" "classes"
-                               "-cp" (string-join (cons #$(second (assoc "velocity/velocity.jar" %downloads))
+(define (own-plugin path)
+  (let* ((name (basename path ".jar"))
+         (source (local-file (assume-source-relative-file-name (string-append "plugins/" name)) name
+                             #:recursive? #t)))
+    (computed-file (basename path)
+                   (with-imported-modules '((guix build utils))
+                     #~(begin
+                         (use-modules (guix build utils))
+                         (invoke #$(jdk "jar") "--extract" "--file"
+                                 #$(second (assoc "purpur-server/purpur.jar" %downloads)) "META-INF/libraries")
+                         (apply invoke #$(jdk "javac") "-proc:none" "-d" "classes"
+                                "-cp" (string-join (cons #$(second (assoc "velocity/velocity.jar" %downloads))
                                                          (find-files "META-INF" "\\.jar$")) ":")
-                               (string-append #$source "/" #$java-file))
-                       (invoke #$(jdk "jar") "--create" "--file" #$output "--date=1980-01-01T00:00:02Z"
-                               "-C" "classes" "." "-C" #$source #$description)))))
+                                (find-files #$source "\\.java$"))
+                         (copy-recursively #$source "classes")
+                         (for-each delete-file (find-files "classes" "\\.java$"))
+                         (invoke #$(jdk "jar") "--create" "--file" #$output "--date=1980-01-01T00:00:02Z"
+                                 "-C" "classes" "."))))))
 
-;; tries the backup name when the resource pack doesnt download
-(define %pack-fallback
-  (own-plugin "pack-fallback.jar" (local-file "plugins/pack-fallback" "pack-fallback" #:recursive? #t)
-              "PackFallback.java" "velocity-plugin.json"))
-
-;; /sort
-(define %sort
-  (own-plugin "sort.jar" (local-file "plugins/sort" "sort" #:recursive? #t)
-              "Sort.java" "plugin.yml"))
-
-;; 2 damaged tools in crafting table. ⚠ never w/o it: datapack has vanillas recipe back, that one makes matchas gear plain
-(define %repair
-  (own-plugin "repair.jar" (local-file "plugins/repair" "repair" #:recursive? #t)
-              "Repair.java" "plugin.yml"))
-
-;; /totem
-(define %totem
-  (own-plugin "totem.jar" (local-file "plugins/totem" "totem" #:recursive? #t)
-              "Totem.java" "plugin.yml"))
-
-;; few op commands for players w/ tag admin
-(define %admin
-  (own-plugin "admin.jar" (local-file "plugins/admin" "admin" #:recursive? #t)
-              "Admin.java" "plugin.yml"))
+(define %own-plugins
+  '(;; tries the backup name when the resource pack doesnt download
+    "velocity/plugins/pack-fallback.jar"
+    ;; own commands, admins, slow healing.
+    ;; ⚠ never w/o it: datapack has vanillas recipe for 2 damaged tools back, that one makes matchas gear plain
+    "purpur-server/plugins/server-tweaks.jar"))
 
 (define %deployed
-  (cons* (list "velocity/plugins/pack-fallback.jar" %pack-fallback)
-         (list "purpur-server/plugins/sort.jar" %sort)
-         (list "purpur-server/plugins/repair.jar" %repair)
-         (list "purpur-server/plugins/totem.jar" %totem)
-         (list "purpur-server/plugins/admin.jar" %admin)
-         (map (match-lambda
-                ((path download)
-                 (list path
-                       (if (member path '("purpur-server/plugins/Veinminer.jar"
-                                          "purpur-server/plugins/vane-enchantments.jar"
-                                          "velocity/plugins/HyperZoneLogin.jar"
-                                          "world/datapacks/jakes-build-tools.zip"
-                                          "world/datapacks/mob-heads.zip"
-                                          "world/datapacks/universal-cutter.zip"))
-                           (patched-jar path download)
-                           download))))
-              %downloads)))
+  (append (map (lambda (path) (list path (own-plugin path))) %own-plugins)
+          (map (match-lambda
+                 ((path download)
+                  (list path (if (member path %patched-files) (patched-jar path download) download))))
+               %downloads)))
 
 ;; also keeps downloads from guix gc
 (define %download-lines
@@ -153,6 +134,15 @@
              (call-with-output-file "pack/assets/welcome/font/pork.json"
                (lambda (port)
                  (display "{\"providers\":[{\"type\":\"bitmap\",\"file\":\"welcome:pork.png\",\"height\":128,\"ascent\":7,\"chars\":[\"p\"]},{\"type\":\"bitmap\",\"file\":\"welcome:pork.png\",\"height\":80,\"ascent\":80,\"chars\":[\"c\"]}]}" port)))
+             ;; matcha has glow berry mash as rotten flesh ∴ what zombies drop needs its own model, mc-server-pack.sh
+             (mkdir-p "pack/assets/server/items")
+             (mkdir-p "pack/assets/server/models/item")
+             (call-with-output-file "pack/assets/server/items/rotten_flesh.json"
+               (lambda (port)
+                 (display "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"server:item/rotten_flesh\"}}" port)))
+             (call-with-output-file "pack/assets/server/models/item/rotten_flesh.json"
+               (lambda (port)
+                 (display "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"minecraft:item/rotten_flesh\"}}" port)))
              (mkdir #$output)
              ;; fixed dates + order ∴ same content = same sha1, copy on mc-packs.net stays valid
              (with-directory-excursion "pack"
@@ -213,18 +203,9 @@
        (register-services
         (list (server 'purpur '() 180)
               (server 'velocity '(purpur) 30)
-              (service '(mc-watch)
-                       #:documentation "Answers !status, !backup + !help in minecraft chat."
-                       #:start (make-forkexec-constructor
-                                (list #$%sh "/etc/minecraft/mc-watch.sh")
-                                #:directory "/home/minecraft"
-                                #:log-file "/home/minecraft/.local/state/mc-watch.log")
-                       #:stop (make-kill-destructor)
-                       #:respawn? #t
-                       #:respawn-delay 5)
               ;; weekly, console logs above grow forever
               (log-rotation-service)))
-       (start-in-the-background '(purpur velocity mc-watch log-rotation)))))
+       (start-in-the-background '(purpur velocity log-rotation)))))
 
 ;; new subvolume belongs to root. shepherd wants socket folder 700
 ;; 750 ∵ login db + secrets are in there, my user reads through group
@@ -253,7 +234,6 @@
                                           ("mc" ,(local-file "../../../home/dot_local/bin/executable_mc" "mc"))
                                           ("mc-run.sh" ,(local-file "mc-run.sh"))
                                           ("mc-deploy.sh" ,(local-file "mc-deploy.sh"))
-                                          ("mc-watch.sh" ,(local-file "mc-watch.sh"))
                                           ("mc-files.sh" ,(local-file "mc-files.sh"))
                                           ("files" ,(local-file "minecraft-files.txt"))
                                           ("downloads" ,%download-lines)
@@ -291,7 +271,7 @@
                         (list (shepherd-service
                                (provision '(minecraft))
                                (requirement '(networking user-processes user-homes sops-secrets))
-                               (documentation "The minecraft users shepherd: purpur, velocity, mc-watch (mc).")
+                               (documentation "The minecraft users shepherd: purpur + velocity (mc).")
                                (start #~(make-forkexec-constructor
                                          (list #$(file-append %shepherd "/bin/shepherd")
                                                "--socket" #$%socket

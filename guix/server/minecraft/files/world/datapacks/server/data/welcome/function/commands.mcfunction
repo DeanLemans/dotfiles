@@ -1,7 +1,7 @@
 # on every join (first_join + rejoin). same dialog on the quick actions key + esc menu
 tellraw @s ["whats different vanilla, cool commands, goat horns, + even fucking more: ",{text:"CLICK HERE IF YOUR NOT OMNISCIENT",color:"aqua",underlined:true,click_event:{action:"show_dialog",dialog:"welcome:help"}}," or press ",{keybind:"key.quickActions",color:"aqua"}]
 tellraw @s ["press ",{keybind:"key.advancements",color:"aqua"}," to see achiements"]
-tellraw @s {text:"he is calling...",color:"aqua",underlined:true,click_event:{action:"run_command",command:"trigger john_pork set 2"}}
+tellraw @s {text:"he is calling...",color:"aqua",underlined:true,click_event:{action:"run_command",command:"johnpork answer"}}
 # vanes: only the useful ones, RecipeUnlock in its config = every recipe of the game
 recipe give @s vane_trifles:trowel.generic
 recipe give @s vane_trifles:file.generic

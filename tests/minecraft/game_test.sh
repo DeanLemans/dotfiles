@@ -20,8 +20,7 @@ oneTimeSetUp() {
 			return 1
 		}
 	done
-	patched=$(grep -oE '"(purpur-server/plugins|velocity/plugins|world/datapacks)/[^"]*\.(jar|zip)"' "$server/minecraft.scm" |
-		tr -d '"' | grep -vE '/(pack-fallback|sort|repair|totem|admin)\.jar$')
+	patched=$(grep -v '^#' "$server/patched-files.txt")
 	packs=$SHUNIT_TMPDIR/packs
 	mkdir "$packs"
 	grep -v '^#' "$manifest" > "$SHUNIT_TMPDIR/lines"
@@ -46,7 +45,8 @@ oneTimeSetUp() {
 
 testDatapacksLoad() {
 	own=$server/files/world/datapacks/server
-	cp -r "$own" "$packs"
+	made=$own-generated
+	cp -r "$own" "$made" "$packs"
 	for pack in $(printf '%s\n' "$patched" | grep '^world/datapacks/'); do
 		java "$server/patch-jar.java" "$cache/$pack" "$packs/${pack##*/}" || fail "patch-jar.java doesnt fit $pack"
 	done
@@ -57,7 +57,7 @@ testDatapacksLoad() {
 	cp "$own/pack.mcmeta" "$packs/vane"
 	bsdtar -xOf "$(find "$SHUNIT_TMPDIR/game" -name 'server-*.jar')" data/minecraft/enchantment/unbreaking.json > "$SHUNIT_TMPDIR/enchantment.json"
 	jq -r '.values[] | select(startswith("vane_enchantments:")) | sub(".*:"; "")' \
-		"$own/data/minecraft/tags/enchantment/in_enchanting_table.json" |
+		"$made/data/minecraft/tags/enchantment/in_enchanting_table.json" |
 		while IFS= read -r name; do cp "$SHUNIT_TMPDIR/enchantment.json" "$vane/$name.json"; done
 
 	loader=$PWD/tests/minecraft/LoadDatapacks.java
@@ -74,7 +74,7 @@ testDatapacksLoad() {
 }
 
 testJarsPatched() {
-	assertNotNull "no patched jars in minecraft.scm" "$patched"
+	assertNotNull "nothing in patched-files.txt" "$patched"
 	for jar in $patched; do
 		assertTrue "patch-jar.java doesnt fit $jar" \
 			"java $server/patch-jar.java '$cache/$jar' '$SHUNIT_TMPDIR/patched.jar'"
@@ -85,10 +85,54 @@ testJarsPatched() {
 testOwnPluginsCompile() {
 	bsdtar -xf "$cache/purpur-server/purpur.jar" -C "$SHUNIT_TMPDIR" META-INF/libraries
 	api=$cache/velocity/velocity.jar:$(find "$SHUNIT_TMPDIR/META-INF" -name '*.jar' | tr '\n' ':')
-	for source in pack-fallback/PackFallback.java sort/Sort.java repair/Repair.java totem/Totem.java admin/Admin.java; do
-		assertTrue "$source doesnt fit the servers" \
-			"javac -proc:none -d '$SHUNIT_TMPDIR/classes' -cp '$api' $server/plugins/$source"
+	for plugin in "$server"/plugins/*; do
+		name=${plugin##*/}
+		assertContains "not in minecraft.scm" "$(cat "$server/minecraft.scm")" "/$name.jar\""
+		assertTrue "$name doesnt fit the servers" \
+			"javac -proc:none -d '$SHUNIT_TMPDIR/classes/$name' -cp '$api' '$plugin'/*.java"
 	done
+}
+
+# whole page would flood chat
+testStatusInChatIsShort() {
+	cat > "$SHUNIT_TMPDIR/ShowStatus.java" << 'EOF'
+class ShowStatus {
+	static void main(String[] page) {
+		ChatQuestions.forPlayers(java.util.List.of(page)).forEach(System.out::println);
+	}
+}
+EOF
+	classes=$SHUNIT_TMPDIR/classes/server-tweaks
+	javac -proc:none -d "$classes" -cp "$classes:$api" "$SHUNIT_TMPDIR/ShowStatus.java" || fail "ChatQuestions.forPlayers is gone"
+	assertEquals "$(printf 'written 2026-12-22 12:00:00, every 10 min\nlast backup: 2026-12-22 03:00\nminecraft 26.3, players online: 1\npurpur running')" \
+		"$(java -cp "$classes:$api" ShowStatus 'written 2026-12-22 12:00:00, every 10 min' 'last backup: 2026-12-22 03:00' \
+			'minecraft 26.3, players online: 1' 'purpur plugins' '  purpur      running' '  purpur  build 2662  ok' '  LuckPerms   5.5  ok')"
+}
+
+# 8th goon within a minute = too much, big pictures keep about their shape
+testGoonLimitAndImageSize() {
+	cat > "$SHUNIT_TMPDIR/ShowLimits.java" << 'EOF'
+import java.time.Instant;
+import java.util.List;
+
+class ShowLimits {
+	static void main(String[] sizes) {
+		for (var seconds : new int[] {8, 20}) {
+			var times = List.<Instant>of();
+			for (var goon = 0; goon < 8; goon++) times = Goon.recent(times, Instant.ofEpochSecond(goon * seconds));
+			System.out.println("every " + seconds + "s: " + times.size());
+		}
+		for (var size : sizes) {
+			var sides = size.split("x");
+			System.out.println(size + " > " + ImageSize.smaller(new ImageSize.Size(Integer.parseInt(sides[0]), Integer.parseInt(sides[1])), 16));
+		}
+	}
+}
+EOF
+	classes=$SHUNIT_TMPDIR/classes/server-tweaks
+	javac -proc:none -d "$classes" -cp "$classes:$api" "$SHUNIT_TMPDIR/ShowLimits.java" || fail "Goon.recent or ImageSize.smaller is gone"
+	assertEquals "$(printf 'every 8s: 8\nevery 20s: 3\n4x4 > 4x4\n6x2 > 6x2\n8x2 > 6x2\n7x3 > 6x2\n12x12 > 4x4\n100x1 > 6x1\n9999x9999 > 4x4')" \
+		"$(java -cp "$classes:$api" ShowLimits 4x4 6x2 8x2 7x3 12x12 100x1 9999x9999)"
 }
 
 . shunit2

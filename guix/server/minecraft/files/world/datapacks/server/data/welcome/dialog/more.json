@@ -114,7 +114,7 @@
 				{ "text": "&a, &c ETC before text on signs + in anvils:", "color": "aqua" },
 				" colors it\n",
 				{ "text": "/imageframe create <name> <url> <width> <height>", "color": "aqua" },
-				" own picture on wall, costs empty maps\n",
+				" own picture on wall, max 16 maps, you get them for free\n",
 				{ "text": "portals", "color": "aqua" },
 				" obsidian frame, netherite block in bottom, 3 air above it. sneak + right click enchanting table, then frame. table picks where it goes, lever on frame opens it\n",
 				{ "text": "spawners", "color": "aqua" },
@@ -171,11 +171,12 @@
 	],
 	"columns": 2,
 	"actions": [
-		{ "label": "find workstation", "tooltip": "of villager within 5 blocks, /trigger vwh_findStation", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger vwh_findStation" } },
+		{ "label": "find workstation", "tooltip": "of villager within 5 blocks, /findstation", "width": 100, "action": { "type": "minecraft:run_command", "command": "findstation" } },
 		{ "label": "/marry kiss", "tooltip": "or sneak + right click your partner", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry kiss" } },
-		{ "label": "your own head", "tooltip": "free, /trigger give_own_head", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger give_own_head" } },
-		{ "label": "name color", "tooltip": "/trigger color, pick one in chat", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger color" } },
-		{ "label": "hide name tag", "tooltip": "again = visible. /hidename", "width": 100, "action": { "type": "minecraft:run_command", "command": "trigger hide_name" } },
+		{ "label": "your own head", "tooltip": "free, 1 per day. /giveownhead", "width": 100, "action": { "type": "minecraft:run_command", "command": "giveownhead" } },
+		{ "label": "name color", "tooltip": "pick one in chat, /namecolor", "width": 100, "action": { "type": "minecraft:run_command", "command": "namecolor" } },
+		{ "label": "hide name tag", "tooltip": "again = visible. /hidename", "width": 100, "action": { "type": "minecraft:run_command", "command": "hidename" } },
+		{ "label": "owners manual", "tooltip": "book about the build tools, /ownersmanual", "width": 100, "action": { "type": "minecraft:run_command", "command": "ownersmanual" } },
 		{ "label": "john pork", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:pork" } },
 		{ "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }
 	]

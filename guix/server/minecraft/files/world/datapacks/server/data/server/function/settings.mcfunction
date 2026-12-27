@@ -34,17 +34,12 @@ scoreboard objectives add deaths_in_tab dummy
 # for the welcome:rejoin advancement, already there = error, changes nothing
 scoreboard objectives add left_game minecraft.custom:minecraft.leave_game
 
+# /giveownhead of server-tweaks has a limit, trigger of player-drops-head doesnt ∴ off
+scoreboard objectives add player_drops_head.config trigger
+scoreboard players set &give_own_head player_drops_head.config 0
+
 scoreboard objectives add overpowered_worn dummy
 function server:overpowered_worn/check
 
 scoreboard objectives add different_meals dummy
 function server:metal_armor/check
-
-scoreboard objectives add last_yaw dummy
-scoreboard objectives add checks_without_looking dummy
-function server:slow_healing/check
-
-scoreboard objectives add hide_name trigger
-scoreboard objectives add goon trigger
-scoreboard objectives add john_pork trigger
-function server:triggers

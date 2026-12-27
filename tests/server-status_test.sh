@@ -311,7 +311,7 @@ testPublicPage() {
 		assertNotContains "$private is public" "$page" "$private"
 	done
 	for detail in sshd LuckPerms "reachable at"; do assertContains "$page" "$detail"; done
-	# mc-watch.sh shows it in chat, also when its too old
+	# ChatQuestions.java shows it in chat, also when its too old
 	days_ago 3 "$backups/last-success"
 	assertEquals 1 "$(server_status public | grep -c '^last backup: ')"
 }

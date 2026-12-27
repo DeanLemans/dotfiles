@@ -1,7 +1,9 @@
 #!/bin/sh
-# main pc, by mc-files.sh update: server pack parts made from other packs. packs load by name ∴ it wins from all before "server"
-# ⚠ world w/ this pack already in it: packs added later load after it, whatever name. then in console, nobody online:
-#   datapack disable "file/server", datapack enable "file/server" last, restart
+# main pc, by mc-files.sh update: makes the whole server-generated pack from other packs, never edit that by hand.
+# by hand = server pack next to it, a file is only in 1 of both.
+# packs load by name ∴ both win from all before "server"
+# ⚠ world w/ these packs already in it: packs added later load after them, whatever name. then in console, nobody online:
+#   datapack disable + enable "file/server", same for "file/server-generated", restart
 # - loot tables matcha + 5555ff-lib both replace: matchas + lib pools w/o vanilla copy
 # - frost_walker + piglin_bartering: matchas + head parts of mob-heads-powers
 # - mob-heads-powers: head off = matchas Hearts, not always 10 hearts
@@ -18,21 +20,27 @@
 #   recipe/vanilla. matcha has other things in some vanilla items (cookie = cheese) ∴ not always same item
 # - redstone: ores (fossil + sulfur deposit in matcha) + witches drop it like vanilla, next to matchas drops.
 #   block > dust is by hand in recipe/vanilla
+# - zombies drop rotten flesh + iron, blazes blaze rods, next to matchas drops
+# - village chests: vanilla by hand in loot_table/chests/village ∵ matcha empties them
+# - days: 2.75x vanilla (55 min), matcha has 3x. sleeping counts in same ticks
 # - recipe_unlocks: recipes no advancement puts in the recipe book, got w/ any item its made of. join counts whats in inventory,
 #   backpack + chests count when taken out
 # - new_meal/* + meal_eaten + different_meals/all: matcha food that heals 3 hearts or more
 # - matchas overworld + nether + 48 blocks build height (the_end isnt in matcha ∴ its file is vanilla + 48 by hand)
 # format = matchas. fails when packs replace same file + it isnt merged here
 set -eu
+set -o pipefail
 manifest=${1:-}
 [ -f "$manifest" ] || {
 	echo "usage: mc-server-pack.sh <minecraft-files.txt>" >&2
 	exit 1
 }
-pack=${manifest%/*}/files/world/datapacks/server
+hand=${manifest%/*}/files/world/datapacks/server
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir "$work/packs"
+# replaces the old one when everything worked
+pack=$work/generated
+mkdir "$work/packs" "$pack"
 : > "$work/priced"
 : > "$work/merged"
 
@@ -79,12 +87,6 @@ effective() { # name path
 		[ ! -f "$layer/$2" ] || echo "$layer/$2"
 	done | tail -n 1
 }
-
-rm -rf "$pack/data/minecraft/loot_table" "$pack/data/minecraft/tags/enchantment/in_enchanting_table.json" \
-	"$pack/data/matcha/function/setup" "$pack"/data/*/enchantment "$pack/data/matcha/recipe/kiln" \
-	"$pack/data/matcha/recipe/blast" "$pack/data/matcha/recipe/food" \
-	"$pack/data/server/recipe/blast" "$pack/data/server/recipe/furnace" "$pack/data/server/advancement/new_meal" \
-	"$pack/data/server/advancement/recipe_unlocks"
 
 layers 5555ff-lib | while IFS= read -r layer; do
 	[ ! -d "$layer/data/minecraft/loot_table" ] || (cd "$layer" && find data/minecraft/loot_table -name '*.json')
@@ -135,7 +137,6 @@ if [ -d "$work/packs/mob-heads-powers" ]; then
 	echo "$path" >> "$work/merged"
 	merged=$((merged + 1))
 
-	rm -rf "$pack/data/mob_heads_powers"
 	(cd "$work/packs/mob-heads-powers" && grep -rl 'max_health base set 20$' data) > "$work/heads" || {
 		echo "mc-server-pack: mob-heads-powers doesnt reset max_health to 20 anymore" >&2
 		exit 1
@@ -164,7 +165,7 @@ for unzipped in "$work/packs"/*; do
 	name=${unzipped##*/}
 	[ "$name" != vane-resourcepack ] || continue
 	layers "$name" | while IFS= read -r layer; do
-		[ ! -d "$layer/data" ] || (cd "$layer" && find data -type f | grep -v '^data/[^/]*/tags/')
+		[ ! -d "$layer/data" ] || (cd "$layer" && find data -type f | sed '/^data\/[^/]*\/tags\//d')
 	done | sort -u | sed "s|^|$name |"
 done > "$work/files"
 awk '{ packs[$2] = packs[$2] " " $1; count[$2]++ } END { for (path in count) if (count[path] > 1) print path, count[path] packs[path] }' \
@@ -180,7 +181,7 @@ done > "$work/conflicts"
 }
 
 for tag in overpowered strong; do
-	jq -r '.values[]' "$pack/data/server/tags/enchantment/$tag.json" > "$work/$tag"
+	jq -r '.values[]' "$hand/data/server/tags/enchantment/$tag.json" > "$work/$tag"
 done
 
 # minecraft ones are in non_treasure/treasure on purpose
@@ -188,7 +189,7 @@ for unzipped in "$work/packs"/*; do
 	name=${unzipped##*/}
 	[ "$name" != vane-resourcepack ] || continue
 	layers "$name" | while IFS= read -r layer; do
-		[ ! -d "$layer/data" ] || (cd "$layer" && find data -name '*.json' | grep '^data/[^/]*/enchantment/')
+		[ ! -d "$layer/data" ] || (cd "$layer" && find data -name '*.json' | sed -n '/^data\/[^/]*\/enchantment\//p')
 	done | sort -u | while IFS= read -r path; do
 		namespace=${path#data/}
 		namespace=${namespace%%/*}
@@ -242,7 +243,7 @@ awk -F: '$1 == "vane_enchantments" {
 	tag = FILENAME
 	sub(/.*\//, "", tag)
 	printf "s/\\(\"vane_enchantments\\.Enchantment%s\\.Name\": *\"[^\"]*\\)\"/\\1 \\\\u00a7%s[%s]\"/\n", name, tag == "strong" ? "6" : "c", tag
-}' "$work/overpowered" "$work/strong" > "${manifest%/*}/vane-names.sed"
+}' "$work/overpowered" "$work/strong" > "$work/vane-names.sed"
 mkdir -p "$pack/data/server/function/overpowered_worn"
 {
 	sed 's|.*|function server:overpowered_worn/count {enchantment:"&"}|' "$work/overpowered"
@@ -388,6 +389,33 @@ jq --tab '
 	| if ($glowstone | length) != 1 then error("witch: not 1 glowstone pool") else . end
 	| .pools += ($glowstone | map(.entries[0].name = "minecraft:redstone"))' "$pack/$path" > "$work/witch"
 cp "$work/witch" "$pack/$path"
+# matcha uses rotten flesh for glow berry mash + turns all w/o version 1 into it when held. own name + picture ∴ (minecraft.scm)
+path=data/minecraft/loot_table/entities/zombie.json
+jq --tab '
+	[.pools[0].condition.terms[]? | select(tostring | contains("NoDrops"))] as $drops
+	| if ($drops | length) != 1 then error("zombie: no NoDrops condition in first pool") else . end
+	| .pools += [
+		{rolls: 1, condition: $drops[0], entries: [{type: "minecraft:item", name: "minecraft:rotten_flesh",
+			modifier: {type: "minecraft:sequence", functions: [
+				{type: "minecraft:set_count", count: {type: "minecraft:uniform", min: 0, max: 2}},
+				{type: "minecraft:enchanted_count_increase", enchantment: "minecraft:looting", count: {type: "minecraft:uniform", min: 0, max: 1}},
+				{type: "minecraft:set_components", components: {"minecraft:item_name": "Rotten Flesh",
+					"minecraft:item_model": "server:rotten_flesh", "minecraft:custom_data": {version: 1}}}]}}]},
+		{rolls: 1, entries: [{type: "minecraft:item", name: "minecraft:iron_ingot"}],
+			condition: {type: "minecraft:all_of", terms: [$drops[0], {type: "minecraft:killed_by_player"},
+				{type: "minecraft:random_chance_with_enchanted_bonus", enchantment: "minecraft:looting", unenchanted_chance: 0.025,
+					enchanted_chance: {type: "minecraft:linear", base: 0.035, per_level_above_first: 0.01}}]}}]' "$pack/$path" > "$work/zombie"
+cp "$work/zombie" "$pack/$path"
+# blaze rod = stabilized estus in matcha, same components as crafted ones ∴ they stack
+path=data/minecraft/loot_table/entities/blaze.json
+jq --tab --slurpfile crafted "$(effective matcha-flavoured data/matcha/recipe/crafting/stabilised_estus.json)" '
+	if $crafted[0].result.id != "minecraft:blaze_rod" then error("matchas stabilised_estus isnt a blaze rod") else . end
+	| .pools += [{rolls: 1, condition: {type: "minecraft:killed_by_player"}, entries: [{type: "minecraft:item", name: "minecraft:blaze_rod",
+		modifier: {type: "minecraft:sequence", functions: [
+			{type: "minecraft:set_count", count: {type: "minecraft:uniform", min: 0, max: 1}},
+			{type: "minecraft:enchanted_count_increase", enchantment: "minecraft:looting", count: {type: "minecraft:uniform", min: 0, max: 1}},
+			{type: "minecraft:set_components", components: $crafted[0].result.components}]}}]}]' "$pack/$path" > "$work/blaze"
+cp "$work/blaze" "$pack/$path"
 
 # regeneration 3 heals 1 heart per 24 ticks
 mkdir -p "$pack/data/server/advancement/new_meal"
@@ -433,11 +461,40 @@ for dimension in overworld the_nether; do
 		> "$pack/data/minecraft/dimension_type/$dimension.json"
 done
 
-# path + file, last pack wins, own one after all others
+# 72000 ticks > 66000
+mkdir -p "$pack/data/minecraft/timeline"
+for timeline in day moon villager_schedule early_game; do
+	jq --tab --arg timeline "$timeline" '
+		def shorter: . * 11 / 12 | round;
+		if $timeline == "day" and .period_ticks != 72000 then error("matchas day isnt 72000 ticks anymore") else . end
+		| (.period_ticks | values) |= shorter
+		| (.time_markers[]? | if type == "object" then .ticks else . end) |= shorter
+		| .tracks[].keyframes[].ticks |= shorter' \
+		"$(effective matcha-flavoured "data/minecraft/timeline/$timeline.json")" > "$pack/data/minecraft/timeline/$timeline.json"
+done
+sleeping=data/matcha/function/mechanics/sleeping
+mkdir -p "$pack/$sleeping"
+while read -r function old new; do
+	file=$pack/$sleeping/$function.mcfunction
+	[ -f "$file" ] || tr -d '\r' < "$(effective matcha-flavoured "$sleeping/$function.mcfunction")" > "$file"
+	grep -q "^[^#].*$old" "$file" || {
+		echo "mc-server-pack: no $old in matchas $function anymore" >&2
+		exit 1
+	}
+	sed "/^#/!s/$old/$new/" "$file" > "$work/sleeping"
+	cp "$work/sleeping" "$file"
+done << 'EOF'
+calculate_sleep_duration 36000 33000
+calculate_sleep_duration 69000 63250
+calculate_sleep_duration 72000 66000
+calculate_sleep_rate 300 275
+EOF
+
+# path + file, last pack wins, own ones after all others
 all_packs() { # recipe|advancement
 	{
 		find "$work/packs" -mindepth 1 -maxdepth 1 ! -name vane-resourcepack | LC_ALL=C sort | while read -r unzipped; do layers "${unzipped##*/}"; done
-		echo "$pack"
+		printf '%s\n' "$hand" "$pack"
 	} | while read -r layer; do
 		[ ! -d "$layer/data" ] || (cd "$layer" && find data -name '*.json') |
 			sed -n "s|^data/[^/]*/$1/.*|& $layer/&|p"
@@ -465,18 +522,34 @@ all_packs recipe | grep -vE '^data/(minecraft|debug)/' | while read -r path file
 done
 find "$pack/data/server/advancement/recipe_unlocks" -type d -empty -delete
 
+own_files() { # pack
+	(cd "$1" && find data -type f | sed '/^data\/[^/]*\/tags\//d' | sort)
+}
+own_files "$hand" > "$work/by-hand"
+own_files "$pack" > "$work/generated-files"
+comm -12 "$work/by-hand" "$work/generated-files" > "$work/twice"
+[ ! -s "$work/twice" ] || {
+	echo "mc-server-pack: made here + by hand in the server pack, 1 of them does nothing:" >&2
+	cat "$work/twice" >&2
+	exit 1
+}
 # packs after "server" win from it ∴ its version does nothing
-(cd "$pack" && find data -type f | grep -v '^data/[^/]*/tags/') > "$work/own"
+cat "$work/by-hand" "$work/generated-files" > "$work/own"
 LC_ALL=C awk 'NR == FNR { own[$1]; next } $1 > "server" && $2 in own { print $2 ": " $1 }' "$work/own" "$work/files" > "$work/late"
 [ ! -s "$work/late" ] || {
-	echo "mc-server-pack: these packs load after the server pack, its file does nothing:" >&2
+	echo "mc-server-pack: these packs load after the server packs, file of those does nothing:" >&2
 	cat "$work/late" >&2
 	exit 1
 }
 
+jq --tab '{pack: {description: "server tweaks made from other packs", min_format: .pack.min_format, max_format: .pack.max_format}}' \
+	"$work/packs/matcha-flavoured/pack.mcmeta" > "$pack/pack.mcmeta"
 {
 	echo "# made by guix/server/minecraft/mc-server-pack.sh from these zips (sha512 path)"
 	cat "$work/made-from"
 } > "$pack/made-from.txt"
+rm -rf "$hand-generated"
+cp -R "$pack" "$hand-generated"
+cp "$work/vane-names.sed" "${manifest%/*}/vane-names.sed"
 echo "format $format: $merged merged files, $(sort -u "$work/enchantments" | wc -l) enchantments in the table," \
 	"$(wc -l < "$work/priced") w/ own costs"

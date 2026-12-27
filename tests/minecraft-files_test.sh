@@ -29,11 +29,16 @@ testOnePurpurLine() {
 
 # mc-server-pack.sh made parts from these zips
 testServerPackFromTheseZips() {
-	made_from=guix/server/minecraft/files/world/datapacks/server/made-from.txt
-	assertTrue "no made-from.txt in the server pack" "[ -s $made_from ]"
+	made_from=guix/server/minecraft/files/world/datapacks/server-generated/made-from.txt
+	assertTrue "no made-from.txt in the server-generated pack" "[ -s $made_from ]"
 	awk '$2 ~ /^world\/datapacks\/[^\/]+\.zip$/ || $2 == "resourcepack/vane.zip" { print $1, $2 }' "$SHUNIT_TMPDIR/lines" | sort > "$SHUNIT_TMPDIR/listed"
 	grep -v '^#' "$made_from" | sort > "$SHUNIT_TMPDIR/made"
 	assertEquals "run: sh guix/server/minecraft/mc-server-pack.sh guix/server/minecraft/minecraft-files.txt" "" "$(diff "$SHUNIT_TMPDIR/listed" "$SHUNIT_TMPDIR/made")"
+}
+
+testPatchedFilesAreListed() {
+	cut -d' ' -f2 "$SHUNIT_TMPDIR/lines" > "$SHUNIT_TMPDIR/paths"
+	assertEquals "not in minecraft-files.txt" "" "$(grep -v '^#' guix/server/minecraft/patched-files.txt | grep -vxF -f "$SHUNIT_TMPDIR/paths")"
 }
 
 . shunit2

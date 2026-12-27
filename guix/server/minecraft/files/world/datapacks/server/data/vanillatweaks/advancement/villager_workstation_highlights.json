@@ -19,7 +19,7 @@
 				"color": "gold"
 			},
 			{
-				"text": "/trigger vwh_findStation",
+				"text": "/findstation",
 				"color": "yellow"
 			},
 			{

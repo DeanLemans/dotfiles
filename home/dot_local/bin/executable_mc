@@ -23,12 +23,6 @@ server_dir() {
 	esac
 }
 
-start_servers() {
-	herd start velocity
-	# keeps running while servers are stopped ∴ restart = script of last apply
-	herd restart mc-watch
-}
-
 server_state() { # server
 	if ! status=$(herd status "$1" 2> /dev/null); then
 		# no answer ≠ stopped, backup.sh would copy half written world. no socket = its shepherd is off
@@ -178,7 +172,7 @@ USAGE
 
 case ${1:-} in
 	start)
-		start_servers
+		herd start velocity
 		;;
 	stop)
 		warn_players 10 "server stops in 10 seconds" 0
@@ -188,7 +182,7 @@ case ${1:-} in
 	restart)
 		warn_players 30 "DE DEANSTE DEAN IS RESTARTING THE FUCKING SERVER, YOU GUYS GET 30 SECOND TO LEAVE, SHOULD BE BACK UP LIKE WITHIN 10 SECONDS!!!" 10
 		herd stop purpur
-		start_servers
+		herd start velocity
 		;;
 	status)
 		print_status

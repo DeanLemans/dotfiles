@@ -1,8 +1,3 @@
-# short commands, run as the player who types them ∴ they need permission for the real one
-aliases:
-  goon:
-    - trigger goon
-  hidename:
-    - trigger hide_name
-  johnpork:
-    - trigger john_pork
+# own commands are in plugins/server-tweaks. ⚠ file stays till the next apply: mc-deploy.sh only takes the old aliases
+# out of the servers own copy when its still here
+aliases: {}
