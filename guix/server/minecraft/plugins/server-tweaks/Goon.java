@@ -89,15 +89,16 @@ public final class Goon implements BasicCommand, Listener {
 		return ServerTweaks.suggestPlayers(plugin.getServer(), arguments, JOHN_PORK);
 	}
 
-	// also /johnpork answer
+	// also /johnpork answer. doesnt count for TOO_MUCH
 	void goonToJohnPork(Player player) {
-		if (!goon(player, " is gooning to john pork!")) return;
+		if (!show(player, " is gooning to john pork!")) return;
 		var left = player.getCooldown(JOHN_PORK_BUFF);
 		if (left > 0) {
 			player.sendMessage(Component.text("john pork needs a break, next buff in " + (left / ServerTweaks.SECOND / 60 + 1) + " min", NamedTextColor.RED));
 			return;
 		}
 		player.setCooldown(JOHN_PORK_BUFF, 5 * 60 * ServerTweaks.SECOND);
+		JohnPork.countWorship(plugin, player);
 		player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30 * ServerTweaks.SECOND, 1));
 		player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30 * ServerTweaks.SECOND, 2));
 		player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 30 * ServerTweaks.SECOND, 0));
@@ -108,7 +109,16 @@ public final class Goon implements BasicCommand, Listener {
 
 	// false = still punished
 	boolean goon(Player player, String what) {
+		if (!show(player, what)) return false;
 		var now = Instant.now();
+		var recent = recent(gooned.getOrDefault(player.getUniqueId(), List.of()), now);
+		gooned.put(player.getUniqueId(), recent);
+		if (recent.size() >= TOO_MUCH) punish(player, now);
+		return true;
+	}
+
+	// false = still punished
+	private boolean show(Player player, String what) {
 		if (isPunished(player)) {
 			player.sendMessage(Component.text("god is still watching you, wait a bit", NamedTextColor.RED));
 			return false;
@@ -118,10 +128,6 @@ public final class Goon implements BasicCommand, Listener {
 		player.getWorld().playSound(player.getLocation(), sound, SoundCategory.PLAYERS, 1, 1);
 		player.getWorld().spawnParticle(Particle.WHITE_SMOKE, player.getLocation().add(0, 0.7, 0), 50, 0.15, 0.1, 0.15, 0.1);
 		colorGround(player);
-
-		var recent = recent(gooned.getOrDefault(player.getUniqueId(), List.of()), now);
-		gooned.put(player.getUniqueId(), recent);
-		if (recent.size() >= TOO_MUCH) punish(player, now);
 		return true;
 	}
 

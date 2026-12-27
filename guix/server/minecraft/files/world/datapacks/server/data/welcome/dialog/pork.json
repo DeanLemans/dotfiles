@@ -1,5 +1,5 @@
 {
-	"type": "minecraft:notice",
+	"type": "minecraft:multi_action",
 	"title": "john pork is calling",
 	"body": {
 		"type": "minecraft:plain_message",
@@ -8,5 +8,12 @@
 			"\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
 		]
 	},
-	"action": { "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }
+	"columns": 2,
+	"actions": [
+		{ "label": "accept call", "tooltip": "/goon johnpork", "width": 120, "action": { "type": "minecraft:run_command", "command": "goon johnpork" } },
+		{ "label": "call a friend", "tooltip": "sends john pork to them, /johnpork call <player>", "width": 120, "action": { "type": "minecraft:run_command", "command": "johnpork call" } },
+		{ "label": "sacrifice porkchop", "tooltip": "costs 1 cooked porkchop, gives a random buff. or he gets offended", "width": 120, "action": { "type": "minecraft:run_command", "command": "johnpork sacrifice" } },
+		{ "label": "top worshippers", "tooltip": "who gooned to him the most", "width": 120, "action": { "type": "minecraft:run_command", "command": "johnpork top" } },
+		{ "label": "back", "width": 120, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }
+	]
 }

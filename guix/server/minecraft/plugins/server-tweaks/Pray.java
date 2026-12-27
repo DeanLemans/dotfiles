@@ -66,11 +66,15 @@ public final class Pray implements BasicCommand {
 		for (var id : mostPrayedFor(prayers)) {
 			var target = plugin.getServer().getPlayer(id);
 			ServerTweaks.announce(target, " got struck by god! prayed for by " + String.join(", ", prayers.get(id)));
-			// only looks real ∴ no fire in somebodys base, damage is by hand
-			target.getWorld().strikeLightningEffect(target.getLocation());
-			target.damage(DAMAGE, DamageSource.builder(DamageType.LIGHTNING_BOLT).build());
+			strike(target);
 		}
 		prayers.clear();
+	}
+
+	// only looks real ∴ no fire in somebodys base, damage is by hand
+	static void strike(Player target) {
+		target.getWorld().strikeLightningEffect(target.getLocation());
+		target.damage(DAMAGE, DamageSource.builder(DamageType.LIGHTNING_BOLT).build());
 	}
 
 	// same amount = all of them

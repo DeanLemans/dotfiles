@@ -25,6 +25,12 @@ class github:
     gdpr_dir = "~/backups/github/*.tar.gz"
 
 
+class discord:
+    class data_export:
+        # package.zip from discord settings > data & privacy, no need to unpack
+        export_path = "~/backups/discord"
+
+
 class time:
     class tz:
         # CEST is some african timezone otherwise, 1 hour off

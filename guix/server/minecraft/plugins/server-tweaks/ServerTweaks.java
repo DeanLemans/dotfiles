@@ -47,12 +47,7 @@ public final class ServerTweaks extends JavaPlugin {
 		registerCommand("diddy", "baby oil, /diddy <player> = for them", new Diddy(this, goon));
 		command("epstein", "releases the files, watch out after", epstein::release);
 		registerCommand("pray", "/pray <player>, most prayers = struck by lightning", new Pray(this));
-		registerCommand("johnpork", "john pork is calling", (source, arguments) -> {
-			var player = source.getPlayerOrThrow();
-			showDialog(player, "pork");
-			// clicked "he is calling..." (welcome:commands)
-			if (List.of(arguments).equals(List.of("answer"))) goon.goonToJohnPork(player);
-		});
+		registerCommand("johnpork", "john pork is calling, /johnpork call <player> = sends him", new JohnPork(this, goon));
 		getServer().getScheduler().runTaskTimer(this, this::heal, 45 * SECOND, 45 * SECOND);
 	}
 

@@ -4,6 +4,7 @@ import mailbox
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from subprocess import run
 
 from my.core.cachew import mcachew
 from promnesia.common import Loc, Source, Visit, iter_urls
@@ -35,6 +36,30 @@ def index_fish():
                     yield Visit(url, datetime.fromtimestamp(int(value), UTC), Loc.make("fish"), context=command)
 
 
+def index_commits():
+    # my.coding.commits crashes on shallow clones + misses new commits until the next fetch
+    def git(repo, *command):
+        return run(["git", "-C", repo, *command], capture_output=True, text=True).stdout.strip()
+
+    for repo in (HOME / ".local/share/chezmoi", *(HOME / "repositories").iterdir()):
+        website = git(repo, "remote", "get-url", "origin").replace(":", "/").replace("git@", "https://").removesuffix(".git")
+        for commit in git(repo, "log", "--all", f"--author={git(HOME, 'config', '--global', 'user.email')}", "--format=%H %ct %B%x00").split("\0"):
+            if "://" in commit:
+                commit_hash, seconds, message = commit.split(maxsplit=2)
+                for url in iter_urls(message):
+                    if "://" in url:
+                        yield Visit(url, datetime.fromtimestamp(int(seconds), UTC), Loc.make(f"commit in {repo.name}", f"{website}/commit/{commit_hash}"), context=message)
+
+
+def index_discord():
+    from my.discord.data_export import messages
+
+    for message in messages():
+        for url in iter_urls(message.content):
+            if "://" in url:
+                yield Visit(url, message.timestamp, Loc.make(message.channel.description, message.link), context=message.content)
+
+
 # takes 10+ seconds ∴ only again when there is new mail
 @mcachew(depends_on=lambda: [box.stat().st_mtime for box in MAIL])
 def index_mail() -> Iterator[Visit]:
@@ -57,6 +82,7 @@ SOURCES = [
     Source(browser.index, name="floorp"),
     Source(index_fish, name="fish"),
     Source(index_mail, name="mail"),
+    Source(index_commits, name="commits"),
     Source(
         auto.index,
         f"{HOME}/repositories/deanlemans.github.io/content/",
@@ -79,7 +105,7 @@ SOURCES = [
 # folders in ~/backups, see promnesia-export. empty = crash or warnings every hour ∴ skipped
 SOURCES += [
     Source(index, name=name)
-    for name, index in (("google", takeout.index), ("reddit", reddit.index), ("github", index_github))
+    for name, index in (("google", takeout.index), ("reddit", reddit.index), ("github", index_github), ("discord", index_discord))
     if any((HOME / "backups" / name).glob("*"))
 ]
 HOST = "127.0.0.1"
