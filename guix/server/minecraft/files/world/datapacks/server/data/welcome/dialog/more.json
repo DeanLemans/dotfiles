@@ -175,6 +175,7 @@
 		{ "label": "/marry kiss", "tooltip": "or sneak + right click your partner", "width": 100, "action": { "type": "minecraft:run_command", "command": "marry kiss" } },
 		{ "label": "your own head", "tooltip": "free, 1 per day. /giveownhead", "width": 100, "action": { "type": "minecraft:run_command", "command": "giveownhead" } },
 		{ "label": "name color", "tooltip": "pick one in chat, /namecolor", "width": 100, "action": { "type": "minecraft:run_command", "command": "namecolor" } },
+		{ "label": "skin", "tooltip": "pick one, /skins. of a mojang name: /skin <name>, own png: /skin url \"<link>\"", "width": 100, "action": { "type": "minecraft:run_command", "command": "skins" } },
 		{ "label": "hide name tag", "tooltip": "again = visible. /hidename", "width": 100, "action": { "type": "minecraft:run_command", "command": "hidename" } },
 		{ "label": "owners manual", "tooltip": "book about the build tools, /ownersmanual", "width": 100, "action": { "type": "minecraft:run_command", "command": "ownersmanual" } },
 		{ "label": "john pork", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:pork" } },

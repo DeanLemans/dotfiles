@@ -1,0 +1,10 @@
+server:
+  proxyMode:
+    # else it waits for itself on velocity
+    detection: DISABLED
+commands:
+  # heads are /heads + /giveownhead
+  disableSkullCommand: true
+api:
+  # else pictures of /skin url are in the public gallery of mineskin
+  mineskinSecretSkins: true

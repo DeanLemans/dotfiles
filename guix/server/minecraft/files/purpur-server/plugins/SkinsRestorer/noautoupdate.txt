@@ -1,0 +1,1 @@
+versions are in minecraft-files.txt, w/o this file it downloads new ones itself
