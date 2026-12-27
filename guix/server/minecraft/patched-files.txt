@@ -1,4 +1,5 @@
 # files from minecraft-files.txt that go through patch-jar.java
+purpur-server/plugins/GSit.jar
 purpur-server/plugins/Veinminer.jar
 purpur-server/plugins/vane-enchantments.jar
 velocity/plugins/HyperZoneLogin.jar

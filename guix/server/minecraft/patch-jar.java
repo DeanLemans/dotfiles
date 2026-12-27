@@ -31,6 +31,9 @@ class PatchJar {
 	static final ClassDesc VALUED = ClassDesc.of("io.papermc.paper.datacomponent.DataComponentType$Valued");
 	static final ClassDesc COST = ClassDesc.of("io.papermc.paper.registry.data.EnchantmentRegistryEntry$EnchantmentCost");
 
+	static final ClassDesc PLAYER = ClassDesc.of("org.bukkit.entity.Player");
+	static final ClassDesc UUID = ClassDesc.of("java.util.UUID");
+
 	static final ClassDesc CONNECTION = ClassDesc.of("com.velocitypowered.proxy.connection.MinecraftConnection");
 	static final ClassDesc ENCODER = ClassDesc.of("com.velocitypowered.proxy.protocol.netty.MinecraftEncoder");
 	static final ClassDesc STATE = ClassDesc.of("com.velocitypowered.proxy.protocol.StateRegistry");
@@ -84,6 +87,21 @@ class PatchJar {
 			return false;
 		});
 
+	// /lay shows a fake player w/ random uuid, clients pick the default skin by uuid.hashCode() ∴ other skin every time.
+	// own uuid w/ its halves swapped = different uuid, same hash. new GSit = maybe other version in the class name
+	static final Patch LAY = new Patch("dev/geco/gsit/mcv/v26_3/model/Pose", "createNPC", List.of("randomUUID"),
+		(code, owner, method) -> {
+			if (!method.equals("randomUUID")) return false;
+			code.new_(UUID).dup();
+			for (var half : List.of("getLeastSignificantBits", "getMostSignificantBits"))
+				code.aload(0)
+					.getfield(ClassDesc.of("dev.geco.gsit.mcv.v26_3.model.Pose"), "seatPlayer", PLAYER)
+					.invokeinterface(PLAYER, "getUniqueId", MethodTypeDesc.of(UUID))
+					.invokevirtual(UUID, half, MethodTypeDesc.of(ConstantDescs.CD_long));
+			code.invokespecial(UUID, "<init>", MethodTypeDesc.of(ConstantDescs.CD_void, ConstantDescs.CD_long, ConstantDescs.CD_long));
+			return true;
+		});
+
 	// vane has a trowel + xp bottles (flask) ∴ no recipes or manual page. functions stay, jbt.main calls them
 	static final String VANE_HAS = "data/jbt\\.(experience_flask|trowel)/(recipe/.+|advancement/(recipe[./].+|visible/.+))";
 	static final Pattern VANE_HAS_PAGE = Pattern.compile(
@@ -122,7 +140,7 @@ class PatchJar {
 					continue;
 				}
 				var bytes = in.getInputStream(entry).readAllBytes();
-				for (var patch : List.of(VEINMINER, VANE, LOGIN)) {
+				for (var patch : List.of(VEINMINER, VANE, LOGIN, LAY)) {
 					if (!entry.getName().equals(patch.className() + ".class")) continue;
 					bytes = patched(bytes, patch);
 					patched++;
