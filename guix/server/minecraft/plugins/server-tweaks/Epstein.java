@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -76,7 +78,13 @@ public final class Epstein implements Listener {
 
 			we looked at everything + found nothing
 
-			rest of the pages got lost""");
+			rest of the pages got lost
+
+			""");
+	// us justice department, goes at the end of the last page
+	private static final Component REAL_ONES = Component.text("found them", NamedTextColor.BLUE, TextDecoration.UNDERLINED)
+		.clickEvent(ClickEvent.openUrl("https://www.justice.gov/epstein"))
+		.hoverEvent(Component.text("the real ones"));
 	private final Goon goon;
 	private final Map<UUID, Instant> inDangerUntil = new HashMap<>();
 
@@ -107,6 +115,7 @@ public final class Epstein implements Listener {
 			meta.title(Component.text("the epstein files"));
 			meta.author(Component.text("██████ ████"));
 			meta.addPages(PAGES.stream().map(Component::text).toArray(Component[]::new));
+			meta.page(PAGES.size(), meta.page(PAGES.size()).append(REAL_ONES));
 		});
 		return files;
 	}
