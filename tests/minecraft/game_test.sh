@@ -27,7 +27,7 @@ oneTimeSetUp() {
 	while read -r hash path url; do
 		case $path in
 			world/datapacks/*) ;;
-			purpur-server/purpur.jar | velocity/velocity.jar) ;;
+			purpur-server/purpur.jar | velocity/velocity.jar | purpur-server/plugins/ImageFrame.jar) ;;
 			*) printf '%s\n' "$patched" | grep -qxF -- "$path" || continue ;;
 		esac
 		download sha512sum "$hash" "$url" "$cache/$path" || return 1
@@ -95,6 +95,23 @@ testOwnPluginsCompile() {
 		assertTrue "$name doesnt fit the servers" \
 			"javac -proc:none -d '$SHUNIT_TMPDIR/classes/$name' -cp '$api' '$plugin'/*.java"
 	done
+}
+
+# 1 exception in onEnable = purpur turns the whole plugin off, compiling doesnt see that
+testServerTweaksStarts() {
+	start=$SHUNIT_TMPDIR/start
+	mkdir -p "$start/cache" "$start/plugins/ImageFrame"
+	bsdtar -xOf "$cache/purpur-server/plugins/ImageFrame.jar" config.yml > "$start/plugins/ImageFrame/config.yml"
+	# only unpacks the server code, starts nothing. w/o vanilla in cache/ it downloads it again
+	version=$(sed -n 's|.*/v2/purpur/\([^/]*\)/.*|\1|p' "$manifest")
+	cp "$cache/vanilla.jar" "$start/cache/mojang_$version.jar"
+	(cd "$start" && java -Dpaperclip.patchonly=true -jar "$cache/purpur-server/purpur.jar") > "$start/log" 2>&1 || fail "cant unpack purpur: $(cat "$start/log")"
+	code=$(find "$start/versions" "$start/libraries" -name '*.jar' | tr '\n' ':')
+	javac -proc:none -d "$start" -cp "$code" tests/minecraft/StartPlugin.java || fail "StartPlugin.java doesnt fit purpur"
+	plugin=$PWD/$server/plugins/server-tweaks/plugin.yml
+	# game writes logs/ where it runs
+	(cd "$start" && java -cp "$start:$code" StartPlugin "$SHUNIT_TMPDIR/classes/server-tweaks" "$plugin" plugins) > "$start/log" 2>&1
+	assertEquals "server-tweaks crashes on start: $(grep -v WARN "$start/log")" started "$(tail -n 1 "$start/log")"
 }
 
 # whole page would flood chat

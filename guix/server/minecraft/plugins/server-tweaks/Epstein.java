@@ -18,7 +18,6 @@ import org.bukkit.inventory.ItemStack;
 public final class Epstein implements Listener {
 	private static final Duration IN_DANGER = Duration.ofMinutes(5);
 	private static final int CAMERAS_SEEN_FROM = 48;
-	private static final ItemStack FILES = files();
 	private final Goon goon;
 	private final Map<UUID, Instant> inDangerUntil = new HashMap<>();
 
@@ -29,7 +28,8 @@ public final class Epstein implements Listener {
 	void release(Player player) {
 		if (!goon.goon(player, " released the epstein files!")) return;
 		inDangerUntil.put(player.getUniqueId(), Instant.now().plus(IN_DANGER));
-		if (!player.getInventory().containsAtLeast(FILES, 1)) player.give(FILES.clone());
+		var files = files();
+		if (!player.getInventory().containsAtLeast(files, 1)) player.give(files);
 	}
 
 	@EventHandler

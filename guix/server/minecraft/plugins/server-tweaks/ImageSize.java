@@ -1,7 +1,9 @@
+import java.io.File;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -28,7 +30,9 @@ public final class ImageSize implements Listener {
 	}
 
 	ImageSize(Plugin plugin) {
-		maxMaps = plugin.getServer().getPluginManager().getPlugin("ImageFrame").getConfig().getInt("Settings.MaxSize");
+		// ⚠ its getConfig() is always null, it loads config.yml w/ its own code
+		var config = new File(plugin.getServer().getPluginManager().getPlugin("ImageFrame").getDataFolder(), "config.yml");
+		maxMaps = YamlConfiguration.loadConfiguration(config).getInt("Settings.MaxSize");
 		if (maxMaps < 1) throw new IllegalStateException("no Settings.MaxSize in ImageFrames config.yml");
 	}
 
