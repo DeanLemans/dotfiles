@@ -11,6 +11,9 @@ Active=true
 DayTemperature=6000
 NightTemperature=3600
 
+[Plugins]
+blurEnabled=false
+
 [TabBoxAlternative]
 LayoutName=compact
 

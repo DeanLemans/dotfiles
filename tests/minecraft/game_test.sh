@@ -130,11 +130,13 @@ EOF
 			'minecraft 26.3, players online: 1' 'purpur plugins' '  purpur      running' '  purpur  build 2662  ok' '  LuckPerms   5.5  ok')"
 }
 
-# 8th goon within a minute = too much, big pictures keep about their shape
+# 8th goon within a minute = too much, most prayers get struck, big pictures keep about their shape
 testGoonLimitAndImageSize() {
 	cat > "$SHUNIT_TMPDIR/ShowLimits.java" << 'EOF'
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 class ShowLimits {
 	static void main(String[] sizes) {
@@ -143,6 +145,9 @@ class ShowLimits {
 			for (var goon = 0; goon < 8; goon++) times = Goon.recent(times, Instant.ofEpochSecond(goon * seconds));
 			System.out.println("every " + seconds + "s: " + times.size());
 		}
+		var two = List.of("a", "b");
+		var struck = Pray.mostPrayedFor(Map.of(new UUID(0, 1), two, new UUID(0, 2), List.of("c"), new UUID(0, 3), two));
+		System.out.println("struck: " + struck.stream().map(UUID::getLeastSignificantBits).sorted().toList());
 		for (var size : sizes) {
 			var sides = size.split("x");
 			System.out.println(size + " > " + ImageSize.smaller(new ImageSize.Size(Integer.parseInt(sides[0]), Integer.parseInt(sides[1])), 16));
@@ -151,8 +156,8 @@ class ShowLimits {
 }
 EOF
 	classes=$SHUNIT_TMPDIR/classes/server-tweaks
-	javac -proc:none -d "$classes" -cp "$classes:$api" "$SHUNIT_TMPDIR/ShowLimits.java" || fail "Goon.recent or ImageSize.smaller is gone"
-	assertEquals "$(printf 'every 8s: 8\nevery 20s: 3\n4x4 > 4x4\n6x2 > 6x2\n8x2 > 6x2\n7x3 > 6x2\n12x12 > 4x4\n100x1 > 6x1\n9999x9999 > 4x4')" \
+	javac -proc:none -d "$classes" -cp "$classes:$api" "$SHUNIT_TMPDIR/ShowLimits.java" || fail "Goon.recent, Pray.mostPrayedFor or ImageSize.smaller is gone"
+	assertEquals "$(printf 'every 8s: 8\nevery 20s: 3\nstruck: [1, 3]\n4x4 > 4x4\n6x2 > 6x2\n8x2 > 6x2\n7x3 > 6x2\n12x12 > 4x4\n100x1 > 6x1\n9999x9999 > 4x4')" \
 		"$(java -cp "$classes:$api" ShowLimits 4x4 6x2 8x2 7x3 12x12 100x1 9999x9999)"
 }
 

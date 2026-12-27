@@ -10,7 +10,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,6 +18,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -38,7 +38,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-// /goon + /goon <player>, offline ones hear it when they join. from github.com/Bazzeman/KaasCore
+// /goon, /goon johnpork + /goon <player>, offline ones hear it when they join. from github.com/Bazzeman/KaasCore
 public final class Goon implements BasicCommand, Listener {
 	private static final int TOO_MUCH = 8;
 	private static final Duration WITHIN = Duration.ofMinutes(1);
@@ -47,6 +47,8 @@ public final class Goon implements BasicCommand, Listener {
 	private static final int CROSS_ARM = 3;
 	private static final int CROSS_SEEN_FROM = 48;
 	private static final int CROSS_TICKS = 5 * ServerTweaks.SECOND;
+	private static final String JOHN_PORK = "johnpork";
+	private static final Key JOHN_PORK_BUFF = Key.key("server_tweaks", "john_pork");
 	private final Plugin plugin;
 	private final List<Material> colors = List.copyOf(Tag.CONCRETE.getValues());
 	private final Map<UUID, List<Instant>> gooned = new HashMap<>();
@@ -62,6 +64,10 @@ public final class Goon implements BasicCommand, Listener {
 		var player = source.getPlayerOrThrow();
 		if (arguments.length == 0) {
 			goon(player, " is gooning!");
+			return;
+		}
+		if (arguments[0].equalsIgnoreCase(JOHN_PORK)) {
+			goonToJohnPork(player);
 			return;
 		}
 		// w/o asking mojang ∴ only who was here before
@@ -80,10 +86,24 @@ public final class Goon implements BasicCommand, Listener {
 
 	@Override
 	public Collection<String> suggest(CommandSourceStack source, String[] arguments) {
-		if (arguments.length > 1) return List.of();
-		var typed = Stream.of(arguments).findFirst().orElse("").toLowerCase(Locale.ROOT);
-		return plugin.getServer().getOnlinePlayers().stream().map(Player::getName)
-			.filter(name -> name.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
+		return ServerTweaks.suggestPlayers(plugin.getServer(), arguments, JOHN_PORK);
+	}
+
+	// also /johnpork answer
+	void goonToJohnPork(Player player) {
+		if (!goon(player, " is gooning to john pork!")) return;
+		var left = player.getCooldown(JOHN_PORK_BUFF);
+		if (left > 0) {
+			player.sendMessage(Component.text("john pork needs a break, next buff in " + (left / ServerTweaks.SECOND / 60 + 1) + " min", NamedTextColor.RED));
+			return;
+		}
+		player.setCooldown(JOHN_PORK_BUFF, 5 * 60 * ServerTweaks.SECOND);
+		player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30 * ServerTweaks.SECOND, 1));
+		player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30 * ServerTweaks.SECOND, 2));
+		player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 30 * ServerTweaks.SECOND, 0));
+		player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PIG_AMBIENT, SoundCategory.PLAYERS, 1, 1);
+		player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1, 0), 15, 0.5, 0.5, 0.5);
+		player.sendMessage(Component.text("john pork is proud of you, fly little piggy", NamedTextColor.YELLOW));
 	}
 
 	// false = still punished

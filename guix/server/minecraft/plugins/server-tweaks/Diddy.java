@@ -30,18 +30,15 @@ public final class Diddy implements BasicCommand {
 	@Override
 	public void execute(CommandSourceStack source, String[] arguments) throws CommandSyntaxException {
 		var player = source.getPlayerOrThrow();
-		var guest = arguments.length == 0 ? player : plugin.getServer().getPlayerExact(arguments[0]);
-		if (guest == null) {
-			player.sendMessage(Component.text(arguments[0] + " isnt online", NamedTextColor.RED));
-			return;
-		}
+		var guest = arguments.length == 0 ? player : ServerTweaks.findOnline(player, arguments[0]);
+		if (guest == null) return;
 		var what = guest.equals(player) ? " is throwing a diddy party!" : " invited " + guest.getName() + " to a diddy party!";
 		if (goon.goon(player, what)) oil(guest);
 	}
 
 	@Override
 	public Collection<String> suggest(CommandSourceStack source, String[] arguments) {
-		return goon.suggest(source, arguments);
+		return ServerTweaks.suggestPlayers(plugin.getServer(), arguments);
 	}
 
 	private void oil(Player guest) {

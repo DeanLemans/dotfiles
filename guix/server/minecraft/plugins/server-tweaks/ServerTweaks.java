@@ -2,14 +2,14 @@ import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
+import org.bukkit.Server;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -23,9 +23,8 @@ public final class ServerTweaks extends JavaPlugin {
 	static final int SECOND = 20;
 	// blocks a name tag is seen from, vanilla
 	private static final int NAME_TAG_DISTANCE = 64;
-	// cooldowns, w/ own names ∴ items stay usable
+	// cooldown, w/ own name ∴ item stays usable
 	private static final Key ITEM_FRAME = Key.key("server_tweaks", "item_frame");
-	private static final Key JOHN_PORK = Key.key("server_tweaks", "john_pork");
 
 	@Override
 	public void onEnable() {
@@ -44,14 +43,15 @@ public final class ServerTweaks extends JavaPlugin {
 		triggerCommand("findstation", "shows workstation of villager within 5 blocks", "vwh_findStation");
 		triggerCommand("namecolor", "pick color of your name in chat", "color");
 		triggerCommand("updateitem", "old matcha item in your hand gets its newest version", "update_item");
-		registerCommand("goon", "shits crazy, /goon <player> = to them", goon);
+		registerCommand("goon", "shits crazy, /goon <player> = to them, /goon johnpork = buff", goon);
 		registerCommand("diddy", "baby oil, /diddy <player> = for them", new Diddy(this, goon));
 		command("epstein", "releases the files, watch out after", epstein::release);
+		registerCommand("pray", "/pray <player>, most prayers = struck by lightning", new Pray(this));
 		registerCommand("johnpork", "john pork is calling", (source, arguments) -> {
 			var player = source.getPlayerOrThrow();
 			showDialog(player, "pork");
 			// clicked "he is calling..." (welcome:commands)
-			if (List.of(arguments).equals(List.of("answer")) && goon.goon(player, " is gooning to john pork!")) blessByJohnPork(player);
+			if (List.of(arguments).equals(List.of("answer"))) goon.goonToJohnPork(player);
 		});
 		getServer().getScheduler().runTaskTimer(this, this::heal, 45 * SECOND, 45 * SECOND);
 	}
@@ -79,6 +79,21 @@ public final class ServerTweaks extends JavaPlugin {
 		player.getServer().broadcast(Component.textOfChildren(player.teamDisplayName(), Component.text(what, NamedTextColor.YELLOW)));
 	}
 
+	// null = told them
+	static Player findOnline(Player asking, String name) {
+		var found = asking.getServer().getPlayerExact(name);
+		if (found == null) asking.sendMessage(Component.text(name + " isnt online", NamedTextColor.RED));
+		return found;
+	}
+
+	// 1st argument = online player or one of others
+	static List<String> suggestPlayers(Server server, String[] arguments, String... others) {
+		if (arguments.length > 1) return List.of();
+		var typed = Stream.of(arguments).findFirst().orElse("").toLowerCase(Locale.ROOT);
+		return Stream.concat(server.getOnlinePlayers().stream().map(Player::getName), Stream.of(others))
+			.filter(name -> name.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
+	}
+
 	private static void giveItemFrame(Player player) {
 		var left = player.getCooldown(ITEM_FRAME);
 		if (left > 0) {
@@ -87,17 +102,6 @@ public final class ServerTweaks extends JavaPlugin {
 		}
 		player.setCooldown(ITEM_FRAME, 10 * SECOND);
 		player.give(ItemStack.of(Material.ITEM_FRAME));
-	}
-
-	private static void blessByJohnPork(Player player) {
-		if (player.getCooldown(JOHN_PORK) > 0) return;
-		player.setCooldown(JOHN_PORK, 5 * 60 * SECOND);
-		player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30 * SECOND, 1));
-		player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30 * SECOND, 2));
-		player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 30 * SECOND, 0));
-		player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PIG_AMBIENT, SoundCategory.PLAYERS, 1, 1);
-		player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1, 0), 15, 0.5, 0.5, 0.5);
-		player.sendMessage(Component.text("john pork is proud of you, fly little piggy", NamedTextColor.YELLOW));
 	}
 
 	// 1 heart per 1.5 minutes, food is way faster. afk = player-idle-timeout in server.properties

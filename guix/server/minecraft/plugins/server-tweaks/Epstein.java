@@ -1,23 +1,82 @@
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BookMeta;
 
 // /epstein: you release the files, die soon after = you didnt kill yourself. counts as gooning ∴ same limit
 public final class Epstein implements Listener {
 	private static final Duration IN_DANGER = Duration.ofMinutes(5);
 	private static final int CAMERAS_SEEN_FROM = 48;
+	private static final List<String> PAGES = List.of(
+		"""
+			TOP SECRET
+
+			page 1 of 3000000
+
+			███████████
+			████ ██████
+			██ ████████
+			███████ ███
+
+			released by:
+			███████""",
+		"""
+			flight log
+
+			███████ ████
+			████ ██████
+			██████ (again)
+			█████ ███
+			██████ (again)
+			███ ███████
+			pilot
+
+			luggage:
+			██████████""",
+		"""
+			guest list
+
+			███████████
+			██████ ████
+			████ ███████
+			████████ ██
+			███ ████████
+			steve
+			██████████
+			████ ██████""",
+		"""
+			night of ██/██
+
+			22:00 all fine
+			23:00 all fine
+			00:00 ████████
+			01:00 ████████
+			02:00 ████████
+			03:00 all fine
+
+			camera 1: off
+			camera 2: off
+			guard: asleep""",
+		"""
+			███████████
+			███████████
+			███████████
+			███████████
+
+			we looked at everything + found nothing
+
+			rest of the pages got lost""");
 	private final Goon goon;
 	private final Map<UUID, Instant> inDangerUntil = new HashMap<>();
 
@@ -43,11 +102,11 @@ public final class Epstein implements Listener {
 	}
 
 	private static ItemStack files() {
-		var files = ItemStack.of(Material.PAPER);
-		files.editMeta(meta -> {
-			meta.itemName(Component.text("the epstein files"));
-			meta.lore(Stream.of("██████ ███ ████████", "███ ███████ █████", "█████████ ██ ██████", "████ ██████████ ██")
-				.map(line -> Component.text(line, NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false)).toList());
+		var files = ItemStack.of(Material.WRITTEN_BOOK);
+		files.editMeta(BookMeta.class, meta -> {
+			meta.title(Component.text("the epstein files"));
+			meta.author(Component.text("██████ ████"));
+			meta.addPages(PAGES.stream().map(Component::text).toArray(Component[]::new));
 		});
 		return files;
 	}
