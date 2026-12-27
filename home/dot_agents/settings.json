@@ -30,7 +30,7 @@
     "pr": "",
     "sessionUrl": false
   },
-  "autoCompactWindow": 200000,
+  "autoCompactWindow": 400000,
   "disableClaudeAiConnectors": true,
   "syncClaudeAiSkills": false
 }

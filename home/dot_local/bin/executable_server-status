@@ -298,6 +298,8 @@ print_java() {
 print_log_problems() {
 	awk -v yellow="$yellow" -v plain="$plain" '
 		!since { since = substr($1, 2, 5) }
+		# rest of stack trace, 1 problem ≠ 1 per line
+		/^\[[0-9:]+\] \[[^]]*\]: (\t|Caused by: )/ { next }
 		/^\[[0-9:]+\] \[[^]]*\/WARN\]: / { warnings++ }
 		/^\[[0-9:]+\] \[Server thread\/WARN\]: Can.t keep up!/ { slow++ }
 		/^\[[0-9:]+\] \[[^]]*\/ERROR\]: / {

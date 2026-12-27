@@ -228,6 +228,10 @@ testMinecraftLog() {
 [00:05:00] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2500ms or 50 ticks behind
 [00:06:00] [Server thread/ERROR]: Could not pass event X
 [00:07:00] [Server thread/ERROR]: Could not pass event X
+[00:08:00] [Craft Scheduler Thread - 53 - ImageFrame/WARN]: java.io.IOException: Unable to download image
+[00:08:00] [Craft Scheduler Thread - 53 - ImageFrame/WARN]: 	at java.base/java.lang.Thread.run(Unknown Source)
+[00:08:00] [Craft Scheduler Thread - 53 - ImageFrame/WARN]: Caused by: java.io.IOException: Image over max file size
+[00:08:00] [Craft Scheduler Thread - 53 - ImageFrame/WARN]: 	... 6 more
 LOG
 	cat > "$purpur/gc.log" << GC
 [2026-01-01T00:00:00.000+0100][info][gc] GC(1) Pause Young (Normal) (G1 Evacuation Pause) 2781M->1215M(4096M) 900.714ms
@@ -238,7 +242,7 @@ GC
 	assertContains "$page" ".bob 00:02"
 	assertNotContains "left" "$page" "alice"
 	assertContains "$page" "needs 1.0 of 4.0 GiB, longest pause 30 ms in 1h"
-	assertContains "$page" "2 errors, 1 warnings, 1x cant keep up since 00:01"
+	assertContains "$page" "2 errors, 2 warnings, 1x cant keep up since 00:01"
 	assertContains "$page" "2x Could not pass event X"
 	log_page=$(WTF_WIDGET_WIDTH=0 server_status part minecraft_log)
 	assertContains "$log_page" "00:06:00 $(printf '\033[31m')Could not pass event X"

@@ -80,11 +80,17 @@
   (own-plugin "totem.jar" (local-file "plugins/totem" "totem" #:recursive? #t)
               "Totem.java" "plugin.yml"))
 
+;; few op commands for players w/ tag admin
+(define %admin
+  (own-plugin "admin.jar" (local-file "plugins/admin" "admin" #:recursive? #t)
+              "Admin.java" "plugin.yml"))
+
 (define %deployed
   (cons* (list "velocity/plugins/pack-fallback.jar" %pack-fallback)
          (list "purpur-server/plugins/sort.jar" %sort)
          (list "purpur-server/plugins/repair.jar" %repair)
          (list "purpur-server/plugins/totem.jar" %totem)
+         (list "purpur-server/plugins/admin.jar" %admin)
          (map (match-lambda
                 ((path download)
                  (list path
