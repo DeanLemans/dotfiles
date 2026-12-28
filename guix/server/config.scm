@@ -224,7 +224,7 @@
          %server-status)
    ;; players use name ∵ ip changes
    (list 'dns-update "*/5 * * * *" "4m" '(networking user-processes)
-         (script "dns-update" (local-file "dns-update.sh") "coreutils" "curl" "grep")
+         (script "dns-update" (local-file "dns-update.sh") "coreutils" "curl" "grep" "sed")
          (shared "publicName") (shared "publicNameBackup"))
    (list 'backup "30 4 * * *" "8h" '(user-processes)
          (script "backup" (local-file "backup/backup.sh")
