@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_agents/skills/imsleeping/guard.jq
 guard=${GUARD:-$PWD/home/dot_agents/skills/imsleeping/guard.jq}
 
 decision() { # <command> [jq args]

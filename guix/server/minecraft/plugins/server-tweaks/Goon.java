@@ -26,7 +26,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
-import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
@@ -38,7 +37,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-// /goon, /goon johnpork + /goon <player>, offline ones hear it when they join. from github.com/Bazzeman/KaasCore
+// /goon, /goon johnpork + /goon <player>, offline ones hear it when they join, yourself = paradox. from github.com/Bazzeman/KaasCore
 public final class Goon implements BasicCommand, Listener {
 	private static final int TOO_MUCH = 8;
 	private static final Duration WITHIN = Duration.ofMinutes(1);
@@ -47,16 +46,19 @@ public final class Goon implements BasicCommand, Listener {
 	private static final int CROSS_ARM = 3;
 	private static final int CROSS_SEEN_FROM = 48;
 	private static final int CROSS_TICKS = 5 * ServerTweaks.SECOND;
+	private static final List<Material> WHITES = List.of(Material.WHITE_CONCRETE, Material.WHITE_WOOL, Material.SNOW_BLOCK,
+		Material.QUARTZ_BLOCK, Material.CALCITE, Material.BONE_BLOCK);
 	private static final String JOHN_PORK = "johnpork";
 	private static final Key JOHN_PORK_BUFF = Key.key("server_tweaks", "john_pork");
 	private final Plugin plugin;
-	private final List<Material> colors = List.copyOf(Tag.CONCRETE.getValues());
+	private final Paradox paradox;
 	private final Map<UUID, List<Instant>> gooned = new HashMap<>();
 	// chat reads it from another thread
 	private final Map<UUID, Instant> punishedUntil = new ConcurrentHashMap<>();
 
 	Goon(Plugin plugin) {
 		this.plugin = plugin;
+		paradox = new Paradox(plugin);
 	}
 
 	@Override
@@ -68,6 +70,10 @@ public final class Goon implements BasicCommand, Listener {
 		}
 		if (arguments[0].equalsIgnoreCase(JOHN_PORK)) {
 			goonToJohnPork(player);
+			return;
+		}
+		if (arguments[0].equalsIgnoreCase(player.getName())) {
+			if (goon(player, " is gooning to themself!")) paradox.create(player);
 			return;
 		}
 		// w/o asking mojang ∴ only who was here before
@@ -91,7 +97,9 @@ public final class Goon implements BasicCommand, Listener {
 
 	// also /johnpork answer. doesnt count for TOO_MUCH
 	void goonToJohnPork(Player player) {
-		if (!show(player, " is gooning to john pork!")) return;
+		if (isStillPunished(player)) return;
+		ServerTweaks.announce(player, " is gooning to john pork!");
+		show(player);
 		var left = player.getCooldown(JOHN_PORK_BUFF);
 		if (left > 0) {
 			player.sendMessage(Component.text("john pork needs a break, next buff in " + (left / ServerTweaks.SECOND / 60 + 1) + " min", NamedTextColor.RED));
@@ -108,8 +116,16 @@ public final class Goon implements BasicCommand, Listener {
 	}
 
 	// false = still punished
-	boolean goon(Player player, String what) {
-		if (!show(player, what)) return false;
+	private boolean goon(Player player, String what) {
+		if (!announce(player, what)) return false;
+		show(player);
+		return true;
+	}
+
+	// also /diddy + /epstein: same limit, but doesnt look like gooning. false = still punished
+	boolean announce(Player player, String what) {
+		if (isStillPunished(player)) return false;
+		ServerTweaks.announce(player, what);
 		var now = Instant.now();
 		var recent = recent(gooned.getOrDefault(player.getUniqueId(), List.of()), now);
 		gooned.put(player.getUniqueId(), recent);
@@ -117,18 +133,18 @@ public final class Goon implements BasicCommand, Listener {
 		return true;
 	}
 
-	// false = still punished
-	private boolean show(Player player, String what) {
-		if (isPunished(player)) {
-			player.sendMessage(Component.text("god is still watching you, wait a bit", NamedTextColor.RED));
-			return false;
-		}
-		ServerTweaks.announce(player, what);
+	// true = told them
+	private boolean isStillPunished(Player player) {
+		if (!isPunished(player)) return false;
+		player.sendMessage(Component.text("god is still watching you, wait a bit", NamedTextColor.RED));
+		return true;
+	}
+
+	private void show(Player player) {
 		var sound = ThreadLocalRandom.current().nextBoolean() ? Sound.BLOCK_SLIME_BLOCK_BREAK : Sound.BLOCK_HONEY_BLOCK_BREAK;
 		player.getWorld().playSound(player.getLocation(), sound, SoundCategory.PLAYERS, 1, 1);
 		player.getWorld().spawnParticle(Particle.WHITE_SMOKE, player.getLocation().add(0, 0.7, 0), 50, 0.15, 0.1, 0.15, 0.1);
 		colorGround(player);
-		return true;
 	}
 
 	// only what players see, real blocks stay. full blocks only, else they stand in it
@@ -138,7 +154,7 @@ public final class Goon implements BasicCommand, Listener {
 			.flatMap(way -> IntStream.rangeClosed(0, CROSS_ARM).mapToObj(steps -> middle.getRelative(way, steps)))
 			.distinct().filter(block -> block.getType().isOccluding()).toList();
 		if (cross.isEmpty()) return;
-		var color = colors.get(ThreadLocalRandom.current().nextInt(colors.size())).createBlockData();
+		var color = WHITES.get(ThreadLocalRandom.current().nextInt(WHITES.size())).createBlockData();
 		var viewers = middle.getWorld().getNearbyPlayers(player.getLocation(), CROSS_SEEN_FROM);
 		for (var viewer : viewers) viewer.sendMultiBlockChange(blocks(cross, block -> color));
 		plugin.getServer().getScheduler().runTaskLater(plugin, () -> {

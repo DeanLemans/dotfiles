@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/backup/backup.sh
 # ⚠ backup thats only half there has to say so, but 1 broken part doesnt cost the others
 # btrbk, btrfs + age are fake, rest is real. fake age copies ≠ encrypts
 oneTimeSetUp() {

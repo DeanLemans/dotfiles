@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/minecraft/minecraft-files.txt guix/server/minecraft/patched-files.txt guix/server/minecraft/files/world/datapacks/server-generated/made-from.txt
 # else bad line only fails in server build, minutes later
 oneTimeSetUp() {
 	grep -v '^#' guix/server/minecraft/minecraft-files.txt | grep -v '^ *$' > "$SHUNIT_TMPDIR/lines"

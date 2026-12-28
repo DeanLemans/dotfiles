@@ -32,7 +32,7 @@ public final class ServerTweaks extends JavaPlugin {
 		var goon = new Goon(this);
 		var epstein = new Epstein(goon);
 		for (var listener : List.of(totem, goon, epstein, new Repair(), new AdminTag(this), new ChatQuestions(this), new AfkVote(this),
-			new ImageSize(this), new OwnersManual(), new DeathScroll(), new NamedMobs()))
+			new ImageSize(this), new OwnersManual(), new DeathScroll(), new NamedMobs(), new RawFood()))
 			getServer().getPluginManager().registerEvents(listener, this);
 		command("sort", "sorts your inventory + backpack, hotbar stays", Sort::sort);
 		command("totem", "totems work anywhere in your inventory, on/off", totem::toggle);
@@ -44,7 +44,7 @@ public final class ServerTweaks extends JavaPlugin {
 		triggerCommand("namecolor", "pick color of your name in chat", "color");
 		triggerCommand("updateitem", "old matcha item in your hand gets its newest version", "update_item");
 		registerCommand("goon", "shits crazy, /goon <player> = to them, /goon johnpork = buff", goon);
-		registerCommand("diddy", "baby oil, /diddy <player> = for them", new Diddy(this, goon));
+		registerCommand("diddy", "baby oil, /diddy <player> = invites them", new Diddy(this, goon));
 		command("epstein", "releases the files, watch out after", epstein::release);
 		registerCommand("pray", "/pray <player>, most prayers = struck by lightning", new Pray(this));
 		registerCommand("johnpork", "john pork is calling, /johnpork call <player> = sends him", new JohnPork(this, goon));

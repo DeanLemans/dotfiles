@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/nftables.conf
 # broken rules = nft loads nothing = server w/o firewall. own network namespace ∴ no root + firewall here stays the same
 testRulesLoad() {
 	# placeholders filled like config.scm does it

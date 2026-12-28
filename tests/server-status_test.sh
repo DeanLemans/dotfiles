@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_local/bin/executable_server-status home/dot_config/wtf/config.yml guix/server/monitoring/status-snapshot.sh
 # monit answers w/ colors + box lines, services run it w/o locale
 oneTimeSetUp() {
 	bin=$SHUNIT_TMPDIR/bin

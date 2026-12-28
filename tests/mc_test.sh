@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_local/bin/executable_mc guix/server/minecraft/files/world/datapacks/server/data/welcome/function/pork.mcfunction
 # log lines as purpur 26.3 writes them
 oneTimeSetUp() {
 	PURPUR_DIR=$SHUNIT_TMPDIR

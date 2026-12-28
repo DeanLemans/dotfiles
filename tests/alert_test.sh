@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/monitoring/alert.sh
 # s6-setuidgid = runs it as is, curl = keeps the mail
 oneTimeSetUp() {
 	bin=$SHUNIT_TMPDIR/bin

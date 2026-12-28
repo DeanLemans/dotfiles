@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/monitoring/watchdog.sh
 # fake /sys/class/watchdog, watchdogd only prints which device it got
 oneTimeSetUp() {
 	mkdir "$SHUNIT_TMPDIR/bin" "$SHUNIT_TMPDIR/sys" "$SHUNIT_TMPDIR/sys/watchdog0" "$SHUNIT_TMPDIR/sys/watchdog1"

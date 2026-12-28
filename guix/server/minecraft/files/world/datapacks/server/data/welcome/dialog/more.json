@@ -179,7 +179,7 @@
 		{ "label": "hide name tag", "tooltip": "again = visible. /hidename", "width": 100, "action": { "type": "minecraft:run_command", "command": "hidename" } },
 		{ "label": "owners manual", "tooltip": "book about the build tools, /ownersmanual", "width": 100, "action": { "type": "minecraft:run_command", "command": "ownersmanual" } },
 		{ "label": "free item frame", "tooltip": "1 per 10 seconds, /itemframe", "width": 100, "action": { "type": "minecraft:run_command", "command": "itemframe" } },
-		{ "label": "/diddy", "tooltip": "baby oil, /diddy <player> = for them", "width": 100, "action": { "type": "minecraft:run_command", "command": "diddy" } },
+		{ "label": "/diddy", "tooltip": "baby oil, /diddy <player> = invites them", "width": 100, "action": { "type": "minecraft:run_command", "command": "diddy" } },
 		{ "label": "/epstein", "tooltip": "releases the files, watch out after", "width": 100, "action": { "type": "minecraft:run_command", "command": "epstein" } },
 		{ "label": "john pork", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:pork" } },
 		{ "label": "back", "width": 100, "action": { "type": "minecraft:show_dialog", "dialog": "welcome:help" } }

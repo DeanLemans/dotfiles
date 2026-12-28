@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/backup/git-mirror.sh
 # real git, fake github = folder
 # git sets GIT_INDEX_FILE ETC in hooks ∴ w/o unset this commits in real repo
 for variable in $(git rev-parse --local-env-vars); do unset "$variable"; done

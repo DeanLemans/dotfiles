@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: .githooks/pre-commit
 # git sets GIT_DIR ETC in hooks ∴ w/o unset this commits in real repo
 for variable in $(git rev-parse --local-env-vars); do unset "$variable"; done
 

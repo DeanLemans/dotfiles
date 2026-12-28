@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_local/bin/executable_server-apply
 # only the end, where it asks to restart minecraft
 oneTimeSetUp() {
 	calls=$SHUNIT_TMPDIR/calls

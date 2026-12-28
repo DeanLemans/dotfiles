@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_local/lib/daemon-lock.sh
 # real daemons, sleep = their work
 oneTimeSetUp() {
 	lib=$PWD/home/dot_local/lib/daemon-lock.sh

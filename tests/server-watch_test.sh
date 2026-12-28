@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_local/bin/executable_server-watch.tmpl home/dot_local/lib/daemon-lock.sh
 # real script, curl + notify-send + sleep are fake. each sleep = next line of $answers: server own-internet (1 = up)
 oneTimeSetUp() {
 	mkdir "$SHUNIT_TMPDIR/bin" "$SHUNIT_TMPDIR/home" "$SHUNIT_TMPDIR/home/.local" "$SHUNIT_TMPDIR/home/.local/lib"

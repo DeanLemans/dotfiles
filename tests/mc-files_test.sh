@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/minecraft/mc-files.sh
 # curl answers from saved responses
 oneTimeSetUp() {
 	bin=$SHUNIT_TMPDIR/bin

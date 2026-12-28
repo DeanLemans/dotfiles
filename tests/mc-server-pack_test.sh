@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/minecraft/mc-server-pack.sh
 # zips from file:// urls, made w/ bsdtar
 oneTimeSetUp() {
 	repo=$SHUNIT_TMPDIR/repo

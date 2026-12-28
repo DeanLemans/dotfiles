@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/site/smolnet.sh
 # requests come from anyone ∴ nothing outside site gets served
 oneTimeSetUp() {
 	site=$SHUNIT_TMPDIR/site

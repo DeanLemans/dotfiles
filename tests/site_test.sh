@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: site
 # awk + jq of site/ w/ small input, no lowdown/vault/build needed
 site=site
 tab=$(printf '\t')

@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/newer-versions.sh guix/server
 # real versions of guix/server, fake git
 oneTimeSetUp() {
 	mkdir "$SHUNIT_TMPDIR/bin"

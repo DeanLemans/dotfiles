@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: home/dot_local/bin/executable_server-backup-fetch.tmpl
 # rsync = copies from a local folder instead of the server, ssh = runs it here w/ other home, age = fails on files w/ rotten in them
 oneTimeSetUp() {
 	bin=$SHUNIT_TMPDIR/bin

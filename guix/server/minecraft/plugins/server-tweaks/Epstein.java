@@ -16,7 +16,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 
-// /epstein: you release the files, die soon after = you didnt kill yourself. counts as gooning ∴ same limit
+// /epstein: you release the files, die soon after = you didnt kill yourself. same limit as gooning
 public final class Epstein implements Listener {
 	private static final Duration IN_DANGER = Duration.ofMinutes(5);
 	private static final int CAMERAS_SEEN_FROM = 48;
@@ -93,7 +93,7 @@ public final class Epstein implements Listener {
 	}
 
 	void release(Player player) {
-		if (!goon.goon(player, " released the epstein files!")) return;
+		if (!goon.announce(player, " released the epstein files!")) return;
 		inDangerUntil.put(player.getUniqueId(), Instant.now().plus(IN_DANGER));
 		var files = files();
 		if (!player.getInventory().containsAtLeast(files, 1)) player.give(files);

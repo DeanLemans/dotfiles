@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/minecraft/mc-deploy.sh
 # ⚠ mc-deploy.sh deletes files ∴ only what repo dropped may go
 oneTimeSetUp() {
 	etc=$SHUNIT_TMPDIR/etc

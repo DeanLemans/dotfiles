@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/server-job.sh
 # around every timer of server ∴ broken job has to end up in its status file
 oneTimeSetUp() {
 	sed "s|/var/log/|$SHUNIT_TMPDIR/|; s|/run/|$SHUNIT_TMPDIR/|" guix/server/server-job.sh > "$SHUNIT_TMPDIR/server-job.sh"

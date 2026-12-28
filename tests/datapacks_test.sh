@@ -1,4 +1,5 @@
 #!/bin/sh
+# checks: guix/server/minecraft/files/world/datapacks
 # server only logs broken reference ∴ checked here
 packs=guix/server/minecraft/files/world/datapacks
 # other packs + vanilla
